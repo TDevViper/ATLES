@@ -1,0 +1,11 @@
+method,seed,labeled_states,distinct_maps,val_success
+dagger_v2,0,5917,605,0.6145833333333334
+bc_matched_states,0,5928,573,0.6145833333333334
+dagger_v2,1,5826,613,0.6041666666666666
+bc_matched_states,1,5826,560,0.6666666666666666
+dagger_v2,2,6192,624,0.625
+bc_matched_states,2,6193,592,0.65625
+dagger_v2,3,6151,623,0.6145833333333334
+bc_matched_states,3,6158,603,0.625
+dagger_v2,4,5878,623,0.59375
+bc_matched_states,4,5886,566,0.5520833333333334

@@ -1,0 +1,5 @@
+stage,sampled_sr_on_all
+static_maze,0.675
+traps,0.7
+keys_doors,0.75
+all_balanced,0.825

@@ -1,0 +1,5 @@
+step,timesteps,sampled_sr
+1_single_static_shaped,50000,1.0
+2_ten_static_shaped,100000,1.0
+3_ten_static_sparse,100000,0.3
+4_curriculum_final,160000,0.825

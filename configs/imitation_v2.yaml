@@ -1,0 +1,42 @@
+experiment_name: imitation_v2
+memory_limit_gb: 9.0
+cpu_threads: 4
+
+split_dir: data/generated/splits_v2
+demo_dir: data/generated/demos_astar_v2
+include_hazard_phase: true
+max_steps: 100
+
+bc:
+  demo_counts: [5, 10, 25, 50, 100, 250, 500, 1000, 1500]
+  seeds: [0, 1, 2, 3, 4]
+  lr: 0.001
+  weight_decay: 0.00001
+  entropy_coef: 0.001
+  batch_size: 256
+  # Single frozen step count across all seeds (no val double-dipping!).
+  fixed_grad_steps: 600
+  use_class_weights: true
+  arch: agent_vin
+  channels: 32
+  n_layers: 6
+  features_dim: 64
+  device: cpu
+
+dagger:
+  init_episodes: 250
+  rounds: 5
+  maps_per_round: 100
+  expert_mix_start: 0.5
+  expert_mix_end: 0.0
+  max_labels_per_ep: 15
+  max_labels_per_map: 30
+  max_state_revisits: 3
+  seeds: [0, 1, 2, 3, 4]
+
+outputs:
+  sweep_dir: reports/imitation_v2/e1_sweep
+  wrapper_dir: reports/imitation_v2/wrappers
+  dagger_dir: reports/imitation_v2/e4_dagger
+  checkpoints_dir: checkpoints/imitation_v2
+  baselines_summary: reports/baselines_v1/summary.csv
