@@ -15,9 +15,13 @@ bc:
   entropy_coef: 0.001
   batch_size: 256
   # Fixed gradient steps across demo counts ensures small datasets aren't under-trained.
-  fixed_grad_steps: 1200
-  eval_every_steps: 200
+  fixed_grad_steps: 600
+  eval_every_steps: 150
   use_class_weights: true
+  arch: agent_vin
+  channels: 32
+  n_layers: 6
+  features_dim: 64
   device: cpu
 
 dagger:
@@ -25,14 +29,14 @@ dagger:
   rounds: 3
   labels_per_round: 600
   seeds: [0, 1, 2, 3, 4]
-  fixed_grad_steps: 1000
-  eval_every_steps: 250
+  fixed_grad_steps: 600
+  eval_every_steps: 200
 
 obs_ablation:
   demo_episodes: 150
   seeds: [0, 1, 2, 3, 4]
-  fixed_grad_steps: 1000
-  eval_every_steps: 250
+  fixed_grad_steps: 600
+  eval_every_steps: 200
 
 outputs:
   sweep_dir: reports/imitation_v1/e1_sweep

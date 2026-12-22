@@ -80,6 +80,10 @@ def train_bc(
     task: TaskConfig | None = None,
     include_hazard_phase: bool = True,
     seed: int = 0,
+    arch: str = "agent_vin",
+    channels: int = 32,
+    n_layers: int = 6,
+    features_dim: int = 64,
     lr: float = 1e-3,
     weight_decay: float = 1e-5,
     entropy_coef: float = 0.001,
@@ -104,7 +108,15 @@ def train_bc(
         task=env_task,
         include_hazard_phase=include_hazard_phase,
     )
-    model = build_ppo_model(dummy_env, seed=seed, device=device)
+    model = build_ppo_model(
+        dummy_env,
+        arch=arch,
+        channels=channels,
+        n_layers=n_layers,
+        features_dim=features_dim,
+        seed=seed,
+        device=device,
+    )
     policy = model.policy
     policy.train()
 

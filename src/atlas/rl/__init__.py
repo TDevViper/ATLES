@@ -1,6 +1,19 @@
-"""Shared RL policy architecture and agent wrappers."""
+"""Shared RL policy architectures and agent wrappers."""
 
 from atlas.rl.agent import PolicyAgent
-from atlas.rl.policy import GridCNN, build_ppo_model, default_policy_kwargs
+from atlas.rl.policy import (
+    EXTRACTOR_REGISTRY,
+    AgentReadoutVIN,
+    GridCNN,
+    build_ppo_model,
+    default_policy_kwargs,
+)
 
-__all__ = ["GridCNN", "PolicyAgent", "build_ppo_model", "default_policy_kwargs"]
+__all__ = [
+    "AgentReadoutVIN",
+    "EXTRACTOR_REGISTRY",
+    "GridCNN",
+    "PolicyAgent",
+    "build_ppo_model",
+    "default_policy_kwargs",
+]

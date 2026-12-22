@@ -1,0 +1,11 @@
+method,seed,total_labels,test_success,peak_rss_gb
+dagger,0,2384,0.13333333333333333,1.633
+bc_matched_labels,0,2393,0.575,1.633
+dagger,1,2363,0.075,1.754
+bc_matched_labels,1,2368,0.525,1.754
+dagger,2,2352,0.09166666666666666,1.713
+bc_matched_labels,2,2361,0.4666666666666667,1.713
+dagger,3,2347,0.1,1.541
+bc_matched_labels,3,2355,0.6,1.541
+dagger,4,2304,0.09166666666666666,1.44
+bc_matched_labels,4,2305,0.3,1.44
