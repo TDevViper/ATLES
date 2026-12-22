@@ -1,0 +1,44 @@
+experiment_name: imitation_v1
+memory_limit_gb: 9.0
+cpu_threads: 4
+
+split_dir: data/generated/splits_v1
+demo_dir: data/generated/demos_astar_v1
+include_hazard_phase: true
+max_steps: 100
+
+bc:
+  demo_counts: [5, 10, 25, 50, 100, 250, 500]
+  seeds: [0, 1, 2, 3, 4]
+  lr: 0.001
+  weight_decay: 0.00001
+  entropy_coef: 0.001
+  batch_size: 256
+  # Fixed gradient steps across demo counts ensures small datasets aren't under-trained.
+  fixed_grad_steps: 1200
+  eval_every_steps: 200
+  use_class_weights: true
+  device: cpu
+
+dagger:
+  init_episodes: 50
+  rounds: 3
+  labels_per_round: 600
+  seeds: [0, 1, 2, 3, 4]
+  fixed_grad_steps: 1000
+  eval_every_steps: 250
+
+obs_ablation:
+  demo_episodes: 150
+  seeds: [0, 1, 2, 3, 4]
+  fixed_grad_steps: 1000
+  eval_every_steps: 250
+
+outputs:
+  sweep_dir: reports/imitation_v1/e1_sweep
+  dagger_dir: reports/imitation_v1/e4_dagger
+  ablation_dir: reports/imitation_v1/e6_obs_ablation
+  failure_dir: reports/imitation_v1/failure_analysis
+  checkpoints_dir: checkpoints/imitation_v1
+  baselines_summary: reports/baselines_v1/summary.csv
+  ppo_scratch_summary: reports/ppo_scratch_v1/eval_test/summary.csv

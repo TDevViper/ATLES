@@ -1,0 +1,22 @@
+experiment_name: ppo_scratch_v1
+memory_limit_gb: 9.0
+cpu_threads: 4
+
+split_dir: data/generated/splits_v1
+include_hazard_phase: true
+max_steps: 100
+
+ppo:
+  total_timesteps: 200000
+  seed: 0
+  n_steps: 512
+  batch_size: 64
+  n_epochs: 10
+  learning_rate: 0.0003
+  ent_coef: 0.01
+  features_dim: 128
+  hidden_dim: 64
+  device: cpu
+
+output_dir: reports/ppo_scratch_v1
+eval_seeds: [0, 1, 2, 3, 4]

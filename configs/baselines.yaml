@@ -1,0 +1,32 @@
+experiment_name: baselines_v1
+memory_limit_gb: 9.0
+cpu_threads: 4
+
+dataset:
+  output_dir: data/generated/splits_v1
+  grid_size: 10
+  master_seed: 2026
+  difficulties:
+    - static_maze
+    - keys_doors
+    - traps
+    - moving_hazards
+  # Strict split by map family so near-duplicate layouts never leak across splits.
+  # 50 train families * 3 variants * 4 difficulties = 600 unique train maps (>500 for E1 sweep).
+  families_per_difficulty:
+    train: 50
+    val: 8
+    test: 10
+  variants_per_family: 3
+  max_steps: 100
+
+evaluation:
+  split: test
+  seeds: [0, 1, 2, 3, 4]
+  output_dir: reports/baselines_v1
+  include_hazard_phase: true
+  agents:
+    - random
+    - rule
+    - static_astar
+    - astar

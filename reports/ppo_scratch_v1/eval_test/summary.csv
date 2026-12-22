@@ -1,0 +1,5 @@
+agent,difficulty,n_seeds,episodes_per_seed,success_rate_mean,success_rate_std,success_rate_seed_ci95,success_boot_ci_low,success_boot_ci_high,path_ratio_mean,path_ratio_std,n_success_episodes,reward_mean,reward_std,trap_rate_mean,hazard_rate_mean,peak_rss_gb
+ppo_scratch,keys_doors,5,30,0.0,0.0,0.0,0.0,0.0,,0.0,0,-1.6439999999999988,0.0,0.0,0.0,0.615
+ppo_scratch,moving_hazards,5,30,0.0,0.0,0.0,0.0,0.0,,0.0,0,-1.0253333333333337,0.0,0.16666666666666666,0.26666666666666666,0.615
+ppo_scratch,static_maze,5,30,0.0,0.0,0.0,0.0,0.0,,0.0,0,-1.4619999999999995,0.0,0.0,0.0,0.615
+ppo_scratch,traps,5,30,0.0,0.0,0.0,0.0,0.0,,0.0,0,-1.5983333333333323,0.0,0.1,0.0,0.615
