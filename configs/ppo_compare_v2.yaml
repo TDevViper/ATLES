@@ -1,0 +1,34 @@
+experiment_name: ppo_compare_v2
+memory_limit_gb: 9.0
+cpu_threads: 4
+
+split_dir: data/generated/splits_v2
+bc_ckpt_dir: checkpoints/imitation_v2
+bc_demo_count: 1500
+include_hazard_phase: true
+max_steps: 100
+
+shaping_coef: 0.1
+
+ppo:
+  total_timesteps: 100000
+  eval_every_steps: 25000
+  seeds: [0, 1, 2, 3, 4]
+  arch: agent_vin
+  channels: 32
+  n_layers: 6
+  features_dim: 64
+  hidden_dim: 64
+  learning_rate: 0.0003
+  n_steps: 512
+  batch_size: 64
+  n_epochs: 10
+  gamma: 0.99
+  gae_lambda: 0.95
+  ent_coef: 0.01
+  device: cpu
+
+outputs:
+  report_dir: reports/ppo_compare_v2
+  checkpoints_dir: checkpoints/ppo_compare_v2
+  baselines_summary: reports/baselines_v1/summary.csv
