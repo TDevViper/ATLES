@@ -24,14 +24,21 @@ Frozen **before** running the stratified BC sweep, wrapper comparison, fixed DAg
 - Evaluation split during sweep: **`val` only**.
 
 ## 4. Inference Wrapper Candidates (Selected on `val`)
+All wrappers read **only the observation tensor** (never environment internals). `INTERACT` is allowed iff `(has_key and an adjacent locked door is visible in obs[CH_DOOR])` **or** `obs[CH_HAZARD].sum() > 0` (waiting on moving-hazard maps).
+
 Evaluated on the exact same `val` maps across 5 seeds using **paired map-level bootstrap 95% CIs** for the difference vs raw `argmax`:
 1. `argmax` (raw learned policy)
 2. `sample` (stochastic policy sampling)
-3. `argmax+mask` (mask invalid moves into walls/locked doors/OOB; allow `INTERACT` only when unlocking or on hazard maps)
+3. `argmax+mask` (mask invalid moves into walls/locked doors/OOB using `obs` only)
 4. `sample+mask`
-5. `argmax+mask+no_loop` (mask invalid moves + downweight immediate 1-step backtrack when an alternative has `>= 1%` probability)
+5. `argmax+mask+no_loop` (obs-only mask + downweight returning to the immediately previous `obs[CH_AGENT]` cell by `0.01x` when another valid action has `>= 1%` probability)
 
-**Winner selection rule**: Select the wrapper maximizing `val` success rate subject to trap hit rate not exceeding `argmax` trap rate by more than `+2.0` percentage points (ties broken by lower timeout rate, then lower path ratio). Freeze the winner before touching `test_v2`.
+**Winner selection rule**: Claim a wrapper beats raw `argmax` **only if the paired map-level bootstrap 95% CI for `(wrapper - argmax)` excludes zero**. Select the wrapper maximizing `val` success rate subject to trap hit rate not exceeding `argmax` trap rate by more than `+2.0` percentage points (ties broken by lower timeout rate, then lower path ratio). If no wrapper's paired CI excludes zero, report raw `argmax` as the main result and wrappers as secondary. Freeze the winner before touching `test_v2`.
+
+## 4b. Generalization & Archetype Disclosures
+- **"Unseen" scope**: Report the count/fraction of `test_v2` maps within `0.05` full-grid cell-diff distance of any train map. State honestly that "unseen" means new placements/configurations on familiar wall structures (minimum full-grid distance `0.02` across `val`, `dev_test`, and `test_v2`).
+- **Archetype confounding**: `keys_doors` and `locked_room` are the exact same maps (`400` train, `80` `test_v2`), so there is no separate archetype hold-out test for `keys_doors`. Archetype hold-out remains possible for the other five archetypes (`corridor_h`, `corridor_v`, `pillars`, `random_obstacles`, `rooms_2x2`).
+- **No checkpoint double-dipping**: Use a single frozen training step count across all seeds (fixed `fixed_grad_steps=600`, taking the final step checkpoint rather than per-seed best-on-val selection when reporting val numbers). Never select checkpoints using `test_v2`.
 
 ## 5. Fixed DAgger Settings (Evaluated on `val`)
 - Initial policy: BC trained on `100` or `250` stratified demos (exact choice fixed before running).

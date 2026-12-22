@@ -48,6 +48,34 @@ def map_level_bootstrap_ci(
     return (float(lo), float(hi))
 
 
+def paired_map_bootstrap_diff_ci(
+    df_a: pd.DataFrame,
+    df_b: pd.DataFrame,
+    value_col: str = "success",
+    *,
+    n_bootstrap: int = 2000,
+    ci: float = 0.95,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Compute paired map-level bootstrap CI for mean(A - B) across the exact same maps."""
+    a_map = df_a.groupby("map_id")[value_col].mean()
+    b_map = df_b.groupby("map_id")[value_col].mean()
+    common = sorted(set(a_map.index) & set(b_map.index))
+    if not common:
+        return (np.nan, np.nan, np.nan)
+    diffs = (a_map.loc[common] - b_map.loc[common]).to_numpy(float)
+    point = float(diffs.mean())
+    n_maps = len(diffs)
+    if n_maps == 1 or np.all(diffs == diffs[0]):
+        return (point, point, point)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n_maps, size=(n_bootstrap, n_maps))
+    boot = diffs[idx].mean(axis=1)
+    alpha = (1.0 - ci) / 2.0
+    lo, hi = np.quantile(boot, [alpha, 1.0 - alpha])
+    return (point, float(lo), float(hi))
+
+
 def evaluate_agents(
     *,
     agents: dict[str, Callable[[int], Agent]],
