@@ -9,7 +9,13 @@ from atlas.env.astar import (
     solve_spacetime_astar,
     solve_static_astar,
 )
-from atlas.env.dataset import load_split, save_splits, verify_no_family_leakage
+from atlas.env.dataset import (
+    compute_file_sha256,
+    load_split,
+    save_splits,
+    verify_cross_split_report,
+    verify_no_family_leakage,
+)
 from atlas.env.generator import generate_map_family, generate_splits
 from atlas.env.gridworld import (
     NUM_BASE_CHANNELS,
@@ -32,6 +38,7 @@ __all__ = [
     "NUM_OBS_CHANNELS",
     "NUM_PHASE_CHANNELS",
     "TaskConfig",
+    "compute_file_sha256",
     "generate_map_family",
     "generate_splits",
     "hazard_period",
@@ -41,5 +48,6 @@ __all__ = [
     "solve_expert",
     "solve_spacetime_astar",
     "solve_static_astar",
+    "verify_cross_split_report",
     "verify_no_family_leakage",
 ]

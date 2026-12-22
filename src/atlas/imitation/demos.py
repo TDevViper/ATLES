@@ -170,6 +170,8 @@ def save_demos(
         "git_commit": get_git_commit_hash(),
         "dropped_maps": list(dropped_maps),
         "action_counts": action_distribution(episodes),
+        "difficulty_counts": dict(sorted(Counter(ep.difficulty for ep in episodes).items())),
+        "unique_families": len({ep.family_id for ep in episodes}),
         "extra_metadata": extra_metadata or {},
         "episodes": ep_index,
     }
@@ -209,10 +211,13 @@ def verify_demo_leakage(
     episodes: Sequence[DemoEpisode],
     val_maps: Sequence[MapSpec],
     test_maps: Sequence[MapSpec],
+    *,
+    extra_forbidden_maps: Sequence[MapSpec] = (),
 ) -> None:
-    """Ensure no demonstration map_id or family_id overlaps with val or test splits."""
-    forbidden_families = {m.family_id for m in val_maps} | {m.family_id for m in test_maps}
-    forbidden_maps = {m.map_id for m in val_maps} | {m.map_id for m in test_maps}
+    """Ensure no demonstration map_id or family_id overlaps with any eval split."""
+    forbidden = list(val_maps) + list(test_maps) + list(extra_forbidden_maps)
+    forbidden_families = {m.family_id for m in forbidden}
+    forbidden_maps = {m.map_id for m in forbidden}
     for ep in episodes:
         if ep.family_id in forbidden_families:
             raise ValueError(f"Demo family leakage: {ep.family_id} ({ep.map_id})")
@@ -262,32 +267,60 @@ def order_episodes_family_stratified(
     episodes: Sequence[DemoEpisode],
     seed: int,
 ) -> list[DemoEpisode]:
-    """Order episodes round-robin across map families and difficulties for diversity.
+    """Order episodes strictly interleaved by difficulty and map family.
 
-    Guarantees nested prefixes maximize distinct families covered before repeating a family.
+    Algorithm (Section 1 of spec):
+      1. Group episodes by difficulty, then by family_id within each difficulty.
+      2. Shuffle family IDs inside each difficulty and episodes inside each family.
+      3. Within each difficulty, form a family round-robin queue (maximizing unique families).
+      4. Interleave round-robin across sorted difficulties (one from each difficulty per cycle).
+
+    Guarantees:
+      - Every prefix of length k has difficulty counts differing by at most 1 (as long as each
+        difficulty still has remaining episodes).
+      - Subsets are strictly nested: subset(k) is always a prefix of subset(k') for k < k'.
     """
     rng = np.random.default_rng(seed)
-    by_family: dict[str, list[DemoEpisode]] = defaultdict(list)
+    by_diff_fam: dict[str, dict[str, list[DemoEpisode]]] = defaultdict(lambda: defaultdict(list))
     for ep in episodes:
-        by_family[ep.family_id].append(ep)
+        by_diff_fam[ep.difficulty][ep.family_id].append(ep)
 
-    family_ids = list(by_family.keys())
-    rng.shuffle(family_ids)
-    for fid in family_ids:
-        rng.shuffle(by_family[fid])
+    diff_names = sorted(by_diff_fam.keys())
+    rng.shuffle(diff_names)
+
+    diff_queues: list[list[DemoEpisode]] = []
+    for diff in diff_names:
+        fam_map = by_diff_fam[diff]
+        fids = list(fam_map.keys())
+        rng.shuffle(fids)
+        for fid in fids:
+            rng.shuffle(fam_map[fid])
+
+        queue: list[DemoEpisode] = []
+        round_idx = 0
+        while True:
+            added = False
+            for fid in fids:
+                bucket = fam_map[fid]
+                if round_idx < len(bucket):
+                    queue.append(bucket[round_idx])
+                    added = True
+            if not added:
+                break
+            round_idx += 1
+        diff_queues.append(queue)
 
     ordered: list[DemoEpisode] = []
-    round_idx = 0
+    idx = 0
     while True:
         added_any = False
-        for fid in family_ids:
-            bucket = by_family[fid]
-            if round_idx < len(bucket):
-                ordered.append(bucket[round_idx])
+        for q in diff_queues:
+            if idx < len(q):
+                ordered.append(q[idx])
                 added_any = True
         if not added_any:
             break
-        round_idx += 1
+        idx += 1
     return ordered
 
 
