@@ -21,7 +21,7 @@ All evaluations executed strictly on `splits_v2/train`, frozen `val`, and disjoi
 | `bc_n1500_ens5` | **`0.940`** `[0.846, 0.993]` | **`0.946`** `[0.862, 0.993]` | `0.886` | `0.055` | `0.159` / `0.126` |
 | `bc_ppo_warmup_ens5` | **`0.930`** `[0.859, 0.981]` | **`0.976`** `[0.929, 1.000]` | `0.883` | **`0.049`** | `0.211` / `0.119` |
 
-- **Abstention payoff** (`bc_n1500_ens5`): keeping the 65% lowest-uncertainty episodes raises success from **`75.0%` → `98.4%`** (`coverage_success_curve.png`).
+- **Selective prediction (coverage vs success)** (`bc_n1500_ens5` on `val`): keeping the 65% lowest-uncertainty episodes (**`~62` of `96` maps**, abstaining on the other `~34`) gives **`98.4%`** success on the accepted subset (`coverage_success_curve.png`). This is selective prediction, **not** `98.4%` overall accuracy; the final threshold is re-selected on `val_b` (Task 4).
 - **Honest note**: Simpler policy entropy (`ent_mean`) slightly edged ensemble disagreement (`mi_mean`) on failure AUROC (`0.976` vs `0.930` for BC+PPO), though both exceed `0.92` even across all 288 pooled seen+unseen+OOD episodes.
 
 ## 2. Module 6b — Active Learning (`reports/active_learning_v2/`)
@@ -36,8 +36,10 @@ Setup: `init=80` stratified demos, `batch_size=80`, `3` rounds (`80 → 160 → 
 | **`uncertainty` (ensemble MI)** | `19.8%` | **`44.4%`** | `45.6%` | **`53.8% ± 5.2%` `[45.8%, 61.7%]`** | `211.4` | **Yes (`320`)** |
 
 ### Paired Map-Bootstrap Diffs vs `random` at `320` Demos
-- `uncertainty − random`: **`+4.0% [+0.0%, +7.7%]`** *(barely excludes zero — modest edge, warrants larger budgets/more rounds before strong label-efficiency claims)*
-- `hybrid − random`: `+0.2% [-4.0%, +4.6%]` *(no significant difference)*
-- `diversity − random`: `-4.6% [-9.6%, +0.4%]` *(k-center in structural space likely over-selects extreme outlier layouts)*
+- `uncertainty − random`: **`+4.0% [+0.0%, +7.7%]`** — **suggestive, not significant** (lower CI bound sits at `0.0%`; do **not** claim fewer demonstrations needed until confirmed on larger budgets/sets).
+- `hybrid − random`: `+0.2% [-4.0%, +4.6%]` — **no clear difference**.
+- `diversity − random`: `-4.6% [-9.6%, +0.4%]` — **no clear difference** (k-center in structural space may over-select extreme outlier layouts).
+- **Seed provenance verified**: All 5 seeds (`seed_0..seed_4`) executed sequentially in one single run (`09:08–09:39` local time, commit `129681c` with the per-seed-resumable edit committed immediately after in `5ee5539`, zero stale cached seeds).
+- **Scope reminder**: "Unseen" means new placements on familiar wall archetypes; the count of `test_v2` maps within `0.05` cell-diff distance of any `train` map is computed and saved inside `final_eval.py` without evaluating or viewing `test_v2` beforehand.
 
 Plot: `reports/active_learning_v2/active_learning_curves.png`.

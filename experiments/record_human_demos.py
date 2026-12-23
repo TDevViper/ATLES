@@ -1,4 +1,4 @@
-"""Interactive terminal recorder for human demonstrations on train maps only."""
+"""Interactive terminal recorder for human demos on train maps (stratified A* order)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,13 @@ from pathlib import Path
 import numpy as np
 
 from atlas.env import Action, GridWorldEnv, TaskConfig, load_split
-from atlas.imitation import DemoEpisode, save_demos, verify_demo_leakage
+from atlas.imitation import (
+    DemoEpisode,
+    build_nested_subsets,
+    load_demos,
+    save_demos,
+    verify_demo_leakage,
+)
 from atlas.utils import set_global_seed
 
 KEY_TO_ACTION: dict[str, Action] = {
@@ -42,31 +48,30 @@ def read_key() -> str:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Record human demonstrations on train maps.")
-    parser.add_argument("--split-dir", type=Path, default=Path("data/generated/splits_v1"))
-    parser.add_argument("--output-dir", type=Path, default=Path("data/generated/demos_human_v1"))
-    parser.add_argument("--episodes", type=int, default=50)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--max-steps", type=int, default=100)
+    parser = argparse.ArgumentParser(description="Record human demos in stratified A* order.")
+    parser.add_argument("--split-dir", type=Path, default=Path("data/generated/splits_v2"))
     parser.add_argument(
-        "--match-astar-dir",
-        type=Path,
-        default=None,
-        help="Optional A* demo dir to sample the exact same map order/set for fair E2 comparison.",
+        "--astar-demo-dir", type=Path, default=Path("data/generated/demos_astar_v2")
     )
+    parser.add_argument("--output-dir", type=Path, default=Path("data/generated/demos_human_v2"))
+    parser.add_argument("--episodes", type=int, default=60)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--max-steps", type=int, default=100)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    rng = set_global_seed(args.seed, seed_torch=False)
+    set_global_seed(args.seed, seed_torch=False)
     train_maps = load_split(args.split_dir, "train")
     val_maps = load_split(args.split_dir, "val")
-    test_maps = load_split(args.split_dir, "test")
+    dev_test_maps = load_split(args.split_dir, "dev_test")
+    map_by_id = {m.map_id: m for m in train_maps}
 
-    indices = np.arange(len(train_maps))
-    rng.shuffle(indices)
-    selected_maps = [train_maps[int(i)] for i in indices[: args.episodes]]
+    # Exact SAME difficulty-stratified, family-interleaved ordering as A* subsets!
+    astar_eps, _ = load_demos(args.astar_demo_dir)
+    ordered = build_nested_subsets(astar_eps, [args.episodes], seed=args.seed)[args.episodes]
+    selected_maps = [map_by_id[ep.map_id] for ep in ordered]
 
     task = TaskConfig(max_steps=args.max_steps)
     env = GridWorldEnv(
@@ -78,10 +83,11 @@ def main() -> None:
 
     recorded: list[DemoEpisode] = []
     skipped = 0
+    failed = 0
 
-    print("=== ATLAS Human Demonstration Recorder ===")
-    print("Controls: WASD / Arrow keys = move | E / Space = interact | R = skip | Q = quit & save")
-    print(f"Target: {len(selected_maps)} randomized TRAIN maps (never val/test).\n")
+    print("=== ATLAS Human Demonstration Recorder (E2, Stratified Match to A*) ===")
+    print("Controls: WASD / Arrows = move | E / Space = interact | R = skip | Q = quit & save")
+    print(f"Order: EXACT stratified prefix (seed={args.seed}, k={args.episodes}) of TRAIN maps.\n")
 
     for i, spec in enumerate(selected_maps):
         obs, info = env.reset(seed=spec.seed, options={"map_index": i})
@@ -119,12 +125,13 @@ def main() -> None:
 
         if quit_all:
             break
-        if aborted or not info["success"] or not act_buf:
+        if aborted or not act_buf:
             skipped += 1
-            print(f"Skipped/failed ({info['termination_reason']}). Press any key to continue...")
-            read_key()
             continue
 
+        is_success = bool(info["success"])
+        if not is_success:
+            failed += 1
         recorded.append(
             DemoEpisode(
                 map_id=spec.map_id,
@@ -134,24 +141,35 @@ def main() -> None:
                 obs=np.asarray(obs_buf, dtype=np.float16),
                 actions=np.asarray(act_buf, dtype=np.int64),
                 episode_return=float(info["total_reward"]),
-                success=True,
+                success=is_success,
                 astar_steps=spec.astar_steps,
-                metadata={"recorded_seed": args.seed},
+                metadata={
+                    "recorded_seed": args.seed,
+                    "termination_reason": info["termination_reason"],
+                },
             )
         )
-        print(f"Saved success in {len(act_buf)} steps (A*: {spec.astar_steps})!")
+        status = "SUCCESS" if is_success else f"FAILED ({info['termination_reason']})"
+        print(f"Recorded {status} in {len(act_buf)} steps (A*: {spec.astar_steps}).")
 
-    verify_demo_leakage(recorded, val_maps, test_maps)
+    verify_demo_leakage(recorded, val_maps, dev_test_maps)
+    n_succ = sum(1 for ep in recorded if ep.success)
     save_demos(
         recorded,
         args.output_dir,
         seed=args.seed,
         include_hazard_phase=True,
-        extra_metadata={"skipped_or_failed": skipped},
+        extra_metadata={
+            "matched_astar_dir": str(args.astar_demo_dir),
+            "order_seed": args.seed,
+            "n_success": n_succ,
+            "n_failed": failed,
+            "n_skipped": skipped,
+        },
     )
     print(
-        f"\nSaved {len(recorded)} successful human demos to {args.output_dir} "
-        f"(skipped: {skipped})"
+        f"\nSaved {len(recorded)} human demos ({n_succ} success, {failed} failed, "
+        f"{skipped} skipped) to {args.output_dir}"
     )
 
 

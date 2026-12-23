@@ -1,0 +1,22 @@
+{
+  "git_commit": "5ee5539",
+  "config_path": "configs/imitation_v2.yaml (bc_v2_n1500 checkpoints)",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "library_versions": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.17.1",
+    "sklearn": "1.9.1",
+    "torch": "2.16.0",
+    "gymnasium": "1.4.0",
+    "stable_baselines3": "2.9.2"
+  },
+  "extra": {}
+}

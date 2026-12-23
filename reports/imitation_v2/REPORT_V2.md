@@ -47,7 +47,7 @@ All tuning, sweeps, wrapper comparisons, DAgger, and PPO sanity checks in this r
 | **`argmax+mask+no_loop`** | **No** | **`80.4% ± 2.4%`** | **`+12.7% [+9.0%, +16.5%]`** | **Yes** | **`11.3%`** | **`+0.6%`** | **`1.085x`** |
 
 - **Frozen wrapper winner** (per `PROTOCOL.md` rule): **`argmax+mask+no_loop`** (ties `sample` at `80.4%`, paired CI excludes zero, trap Δ `+0.6% <= +2.0%`, wins tie-break on lower timeout `11.3%` vs `13.3%` and lower path ratio `1.085x` vs `1.431x`).
-- **Reporting rule**: Raw `argmax` (`67.7%`) and wrapped `argmax+mask+no_loop` (`80.4%`) are ALWAYS reported as separate rows.
+- **Reporting rule**: Raw `argmax` (`67.7%`) is the **learned-policy** number. The wrappers (`mask`, `no_loop`) are **hand-coded inference logic**, always reported as separate rows.
 
 ## 4. Fixed DAgger v2 vs Labeled-State-Matched BC (`val`, 5 Seeds)
 
@@ -58,7 +58,7 @@ Settings: `init=250` demos, `5` rounds, `100` balanced train maps/round, sampled
 | `bc_matched_states` | `5998.2` | `578.8` | `62.3% ± 4.5%` | `[54.6%, 69.6%]` |
 | `dagger_v2` | `5992.8` | `617.6` | `61.0% ± 1.2%` | `[52.9%, 68.1%]` |
 
-- **Paired `(DAgger - BC)` 95% CI**: **`-1.2% [-5.8%, +3.3%]`** (no significant difference in mean success; DAgger reduced seed-to-seed variance nearly **4×**, `4.5% → 1.2%`, and improved from the retracted buggy `9.8%` to `61.0%`).
+- **Paired `(DAgger - BC)` 95% CI**: **`-1.2% [-5.8%, +3.3%]`** — **no clear difference** in mean success (5 seeds is too few for variance claims; recovered from the retracted buggy `9.8%` to `61.0%`).
 - Learner-expert agreement across final round rollouts: **`83.9%–87.1%`**, timeout rate: **`12.0%–20.0%`**.
 
 ## 5. PPO Sanity Ladder (`AgentReadoutVIN`, Sampled Evaluation)
@@ -75,4 +75,4 @@ Settings: `init=250` demos, `5` rounds, `100` balanced train maps/round, sampled
 
 Plot: `reports/ppo_ladder_v2/ppo_curriculum_curve.png`.
 
-The PPO sanity ladder passes cleanly — we are **ready to run warm-started PPO vs PPO-from-scratch** (matched `AgentReadoutVIN`, shaped reward `coef=0.1`, identical step budget) AND ready for **E2 human demos** before unlocking `final_eval.py` on `test_v2`!
+- **Ladder Step 4 disclosure**: Steps `4a–4d` in `run_ppo_ladder.py` were evaluated on 40 **seen training maps** (`20 static_maze + 20 traps`, `0 keys_doors`, `0 moving_hazards`), and Stages 2–3 accidentally sliced `static_maze` only. Task 1 (`run_task1_curriculum_scratch.py`) fixes all three issues on unseen `val`.

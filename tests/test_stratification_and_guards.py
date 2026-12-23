@@ -92,3 +92,17 @@ def test_splits_v2_leakage_and_sha256_integrity() -> None:
     expected = (v2_dir / "test_v2.sha256").read_text(encoding="utf-8").split()[0]
     actual = compute_file_sha256(v2_dir / "test_v2.json")
     assert actual == expected, "test_v2.json SHA-256 mismatch!"
+
+
+def test_only_select_on_val_b_may_load_val_b() -> None:
+    """Fail if any script outside select_on_val_b/build_val_b/final_eval loads val_b."""
+    allowed = {"select_on_val_b.py", "build_val_b.py", "final_eval.py"}
+    offenders: list[str] = []
+    for folder in (REPO_ROOT / "src", REPO_ROOT / "experiments"):
+        for path in folder.rglob("*.py"):
+            if path.name in allowed:
+                continue
+            text = path.read_text(encoding="utf-8")
+            if "val_b" in text:
+                offenders.append(str(path.relative_to(REPO_ROOT)))
+    assert not offenders, f"Unauthorized references to val_b in: {offenders}"
