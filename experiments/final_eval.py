@@ -1,15 +1,18 @@
 """Locked final evaluation script — the ONLY script allowed to load test_v2.json.
 
-Guards executed BEFORE parsing test_v2.json:
-  1. Working tree must be completely clean (no staged, unstaged, or untracked changes).
-  2. SHA-256 of test_v2.json must match data/generated/splits_v2/test_v2.sha256 exactly.
-  3. Caller must pass --confirm-final-eval explicitly.
+Guards executed BEFORE opening test_v2.json:
+  1. Working tree must be clean (git status --porcelain is empty).
+  2. Required git tag (default: protocol-final) must exist and point to HEAD.
+  3. SHA-256 of test_v2.json must match data/generated/splits_v2/test_v2.sha256.
+  4. Every listed checkpoint file must exist on disk.
+  5. Caller must pass --confirm-final-eval explicitly.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -19,8 +22,9 @@ import pandas as pd
 from stable_baselines3 import PPO
 
 from atlas.baselines import AStarAgent, RandomAgent, RuleAgent
-from atlas.env import TaskConfig, load_split
+from atlas.env import GridWorldEnv, TaskConfig, load_split
 from atlas.rl.wrappers import WrappedPolicyAgent
+from atlas.uncertainty import PolicyEnsemble
 from atlas.utils import configure_runtime, load_yaml_config, start_memory_guard
 from atlas.utils.eval import (
     evaluate_agents,
@@ -28,6 +32,10 @@ from atlas.utils.eval import (
     map_level_bootstrap_ci,
     paired_map_bootstrap_diff_ci,
 )
+from atlas.utils.provenance import write_provenance
+
+SEEDS = [0, 1, 2, 3, 4]
+VAL_B_ENT_THRESHOLD = 0.47539418732048944
 
 
 def _check_clean_working_tree() -> None:
@@ -40,6 +48,30 @@ def _check_clean_working_tree() -> None:
             file=sys.stderr,
         )
         raise SystemExit(2)
+
+
+def _check_tag_on_head(required_tag: str) -> None:
+    try:
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        tag_commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{required_tag}^{{commit}}"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except subprocess.CalledProcessError:
+        print(
+            f"ERROR: Required git tag '{required_tag}' does not exist. "
+            "Aborting before reading test_v2.",
+            file=sys.stderr,
+        )
+        raise SystemExit(6) from None
+    if tag_commit != head:
+        print(
+            f"ERROR: Required git tag '{required_tag}' ({tag_commit[:7]}) does not point "
+            f"to HEAD ({head[:7]}). Aborting before reading test_v2.",
+            file=sys.stderr,
+        )
+        raise SystemExit(6)
 
 
 def _verify_sha256_before_load(split_dir: Path, filename: str = "test_v2.json") -> None:
@@ -69,6 +101,21 @@ def _verify_sha256_before_load(split_dir: Path, filename: str = "test_v2.json") 
         raise SystemExit(4)
 
 
+def _verify_checkpoints_exist(ckpt_groups: dict[str, list[Path]]) -> None:
+    missing: list[str] = []
+    for name, paths in ckpt_groups.items():
+        for p in paths:
+            if not p.exists():
+                missing.append(f"{name}: {p}")
+    if missing:
+        print(
+            "ERROR: Missing required checkpoints. Aborting before reading test_v2:\n"
+            + "\n".join(missing),
+            file=sys.stderr,
+        )
+        raise SystemExit(7)
+
+
 def _distance_within_threshold(train_maps: list, test_maps: list, thresh: float = 0.05) -> dict:
     tr_grids = np.stack([m.grid for m in train_maps])
     dists = [float((tr_grids != m.grid[None, :, :]).mean(axis=(1, 2)).min()) for m in test_maps]
@@ -85,13 +132,33 @@ def _distance_within_threshold(train_maps: list, test_maps: list, thresh: float 
     }
 
 
+def _check_val_b_overlap(val_b_dir: Path, test_maps: list) -> dict:
+    vb_path = val_b_dir / "val_b.json"
+    if not vb_path.exists():
+        return {"checked": False}
+    raw = json.loads(vb_path.read_text(encoding="utf-8"))
+    vb_fams = {item["family_id"] for item in raw}
+    from atlas.env.types import MapSpec
+
+    vb_hashes = {MapSpec.from_dict(item).layout_hash() for item in raw}
+    tv_fams = {m.family_id for m in test_maps}
+    tv_hashes = {m.layout_hash() for m in test_maps}
+    return {
+        "checked": True,
+        "shared_families": len(vb_fams & tv_fams),
+        "shared_layout_hashes": len(vb_hashes & tv_hashes),
+    }
+
+
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Locked final evaluation on test_v2.")
+    parser = argparse.ArgumentParser(description="Locked one-shot final evaluation on test_v2.")
     parser.add_argument("--config", type=Path, default=Path("configs/imitation_v2.yaml"))
     parser.add_argument("--split-dir", type=Path, default=Path("data/generated/splits_v2"))
-    parser.add_argument("--checkpoints", nargs="*", type=Path, default=[])
-    parser.add_argument("--checkpoint-groups", nargs="*", default=[])
+    parser.add_argument("--val-b-dir", type=Path, default=Path("data/generated/val_b"))
+    parser.add_argument("--required-tag", type=str, default="protocol-final")
     parser.add_argument("--frozen-wrapper", type=str, default="argmax+mask+no_loop")
+    parser.add_argument("--abstention-ent-threshold", type=float, default=VAL_B_ENT_THRESHOLD)
+    parser.add_argument("--human-ckpt-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=Path("reports/final_eval_test_v2"))
     parser.add_argument("--confirm-final-eval", action="store_true")
     return parser.parse_args()
@@ -102,11 +169,27 @@ def main() -> None:
 
     # Guard 1: Clean working tree
     _check_clean_working_tree()
-
-    # Guard 2: SHA-256 integrity BEFORE loading test_v2.json
+    # Guard 2: Required git tag exists and points to HEAD
+    _check_tag_on_head(args.required_tag)
+    # Guard 3: SHA-256 integrity BEFORE opening test_v2.json
     _verify_sha256_before_load(args.split_dir, "test_v2.json")
 
-    # Guard 3: Explicit opt-in flag
+    # Guard 4: Every listed checkpoint exists (all 5 seeds per learned method)
+    ckpt_groups: dict[str, list[Path]] = {
+        "bc_n1500": [Path(f"checkpoints/imitation_v2/bc_v2_n1500_seed{s}.zip") for s in SEEDS],
+        "warmstart_keyaware": [
+            Path(f"checkpoints/ppo_warmup_v2/warmstart_keyaware_seed{s}.zip") for s in SEEDS
+        ],
+        "curriculum_scratch": [
+            Path(f"checkpoints/task1_curriculum_scratch/curriculum_scratch_seed{s}.zip")
+            for s in SEEDS
+        ],
+    }
+    if args.human_ckpt_dir is not None:
+        ckpt_groups["human_bc"] = [args.human_ckpt_dir / f"human_seed{s}.zip" for s in SEEDS]
+    _verify_checkpoints_exist(ckpt_groups)
+
+    # Guard 5: Explicit confirmation flag
     if not args.confirm_final_eval:
         print(
             "ERROR: Pass --confirm-final-eval to execute the one-shot test_v2 evaluation.",
@@ -125,12 +208,16 @@ def main() -> None:
         include_phase = bool(cfg.get("include_hazard_phase", True))
 
         dist_stats = _distance_within_threshold(train_maps, maps, thresh=0.05)
+        vb_overlap = _check_val_b_overlap(args.val_b_dir, maps)
 
         out = Path(args.output_dir)
         out.mkdir(parents=True, exist_ok=True)
         pd.DataFrame([dist_stats]).to_csv(out / "test_v2_distance_to_train.csv", index=False)
+        (out / "val_b_vs_test_v2_overlap.json").write_text(
+            json.dumps(vb_overlap, indent=2), encoding="utf-8"
+        )
 
-        # Baselines (5 seeds)
+        # Baselines (all 5 seeds)
         base_agents = {
             "random": lambda s: RandomAgent(seed=s),
             "rule": lambda s: RuleAgent(seed=s),
@@ -141,42 +228,90 @@ def main() -> None:
         base_ep, _, base_sum = evaluate_agents(
             agents=base_agents,
             maps=maps,
-            seeds=[0, 1, 2, 3, 4],
+            seeds=SEEDS,
             task=task,
             include_hazard_phase=include_phase,
             output_dir=out / "baselines",
         )
         ep_chunks.append(base_ep)
 
-        # Model checkpoints: each evaluated separately as RAW (argmax) and FROZEN WRAPPER
+        # All 5 seeds per learned method: raw argmax AND frozen wrapper reported separately
         eval_modes = ("argmax", args.frozen_wrapper)
-        for ckpt in args.checkpoints:
-            name = ckpt.stem
-            model = PPO.load(str(ckpt), device="cpu")
-            model_agents = {
-                f"{name}::{md}": (
-                    lambda s, m=model, mode=md, lbl=f"{name}::{md}": WrappedPolicyAgent(
-                        m, mode=mode, name=lbl, seed=s
+        for group_name, paths in ckpt_groups.items():
+            for s, ckpt in zip(SEEDS, paths, strict=True):
+                model = PPO.load(str(ckpt), device="cpu")
+                model_agents = {
+                    f"{group_name}::{md}": (
+                        lambda sd, m=model, mode=md, lbl=f"{group_name}::{md}": WrappedPolicyAgent(
+                            m, mode=mode, name=lbl, seed=sd
+                        )
                     )
+                    for md in eval_modes
+                }
+                m_ep, _, _ = evaluate_agents(
+                    agents=model_agents,
+                    maps=maps,
+                    seeds=[s],
+                    task=task,
+                    include_hazard_phase=include_phase,
                 )
-                for md in eval_modes
-            }
-            m_ep, _, _ = evaluate_agents(
-                agents=model_agents,
-                maps=maps,
-                seeds=[0],
-                task=task,
-                include_hazard_phase=include_phase,
+                ep_chunks.append(m_ep)
+
+        # 5-seed BC ensemble + frozen val_b selective-prediction threshold
+        ens = PolicyEnsemble.from_checkpoints(
+            ckpt_groups["bc_n1500"], name="bc_n1500_ens5", device="cpu"
+        )
+        env = GridWorldEnv(maps=maps, task=task, include_hazard_phase=include_phase)
+        ens_rows = []
+        for idx, spec in enumerate(maps):
+            obs, _ = env.reset(seed=spec.seed, options={"map_index": idx})
+            ent_trace = []
+            done = False
+            info = {}
+            while not done:
+                est = ens.estimate(obs)
+                ent_trace.append(est.predictive_entropy)
+                obs, _, term, trunc, info = env.step(est.action)
+                done = term or trunc
+            mean_ent = float(np.mean(ent_trace))
+            ens_rows.append(
+                {
+                    "agent": "bc_n1500_ens5::ensemble_mean_argmax",
+                    "seed": 0,
+                    "map_id": spec.map_id,
+                    "family_id": spec.family_id,
+                    "difficulty": spec.difficulty.value,
+                    "split": "test_v2",
+                    "success": int(info["success"]),
+                    "steps": int(info["steps"]),
+                    "astar_steps": spec.astar_steps,
+                    "path_ratio": (
+                        float(info["steps"]) / float(spec.astar_steps)
+                        if info["success"] and spec.astar_steps
+                        else np.nan
+                    ),
+                    "total_reward": float(info["total_reward"]),
+                    "termination_reason": info["termination_reason"],
+                    "hit_trap": int(info["hit_trap"]),
+                    "hit_hazard": int(info["hit_hazard"]),
+                    "collected_key": int(info["collected_key"]),
+                    "opened_door": int(info["opened_door"]),
+                    "mean_entropy": mean_ent,
+                    "accepted": int(mean_ent <= args.abstention_ent_threshold),
+                }
             )
-            ep_chunks.append(m_ep)
+        ens_df = pd.DataFrame(ens_rows)
+        ens_df.to_csv(out / "ensemble_episodes.csv", index=False)
+        ep_chunks.append(ens_df.drop(columns=["mean_entropy", "accepted"]))
 
         all_ep = pd.concat(ep_chunks, ignore_index=True)
         all_ep.to_csv(out / "all_episodes.csv", index=False)
 
-        # Overall macro summary + paired wrapper-vs-raw check per checkpoint
+        bc_raw = all_ep[all_ep["agent"] == "bc_n1500::argmax"]
         rows = []
         for agent_name, grp in all_ep.groupby("agent"):
             lo, hi = map_level_bootstrap_ci(grp, "success", seed=42)
+            d, d_lo, d_hi = paired_map_bootstrap_diff_ci(grp, bc_raw, "success", seed=42)
             pr = grp.loc[grp["success"] == 1, "path_ratio"].dropna()
             rows.append(
                 {
@@ -184,6 +319,10 @@ def main() -> None:
                     "success_mean": float(grp["success"].mean()),
                     "boot_ci_low": lo,
                     "boot_ci_high": hi,
+                    "vs_bc_raw": d,
+                    "vs_bc_raw_lo": d_lo,
+                    "vs_bc_raw_hi": d_hi,
+                    "excl_zero": bool(d_lo > 0.0 or d_hi < 0.0),
                     "timeout_rate": float((grp["termination_reason"] == "timeout").mean()),
                     "trap_rate": float(grp["hit_trap"].mean()),
                     "hazard_rate": float(grp["hit_hazard"].mean()),
@@ -193,31 +332,39 @@ def main() -> None:
         summary_df = pd.DataFrame(rows).sort_values("success_mean", ascending=False)
         summary_df.to_csv(out / "overall_summary.csv", index=False)
 
-        # Paired wrapper vs raw diffs
-        paired_rows = []
-        for ckpt in args.checkpoints:
-            name = ckpt.stem
-            raw_df = all_ep[all_ep["agent"] == f"{name}::argmax"]
-            wrp_df = all_ep[all_ep["agent"] == f"{name}::{args.frozen_wrapper}"]
-            d, lo, hi = paired_map_bootstrap_diff_ci(wrp_df, raw_df, "success", seed=42)
-            paired_rows.append(
-                {
-                    "checkpoint": name,
-                    "wrapper": args.frozen_wrapper,
-                    "diff_vs_raw": d,
-                    "ci_low": lo,
-                    "ci_high": hi,
-                    "excludes_zero": bool(lo > 0.0 or hi < 0.0),
-                }
-            )
-        if paired_rows:
-            pd.DataFrame(paired_rows).to_csv(out / "paired_wrapper_vs_raw.csv", index=False)
+        acc = ens_df[ens_df["accepted"] == 1]
+        sel_pred = {
+            "threshold_ent_mean": args.abstention_ent_threshold,
+            "n_accepted": int(len(acc)),
+            "n_total": int(len(ens_df)),
+            "coverage": float(len(acc) / max(1, len(ens_df))),
+            "success_on_accepted": float(acc["success"].mean()) if len(acc) else float("nan"),
+            "full_coverage_success": float(ens_df["success"].mean()),
+        }
+        (out / "selective_prediction.json").write_text(
+            json.dumps(sel_pred, indent=2), encoding="utf-8"
+        )
 
-        print("=== test_v2 Distance to train (<= 0.05 threshold) ===")
+        write_provenance(
+            out,
+            config_path=str(args.config),
+            seeds=SEEDS,
+            extra={
+                "required_tag": args.required_tag,
+                "distance_to_train": dist_stats,
+                "val_b_vs_test_v2_overlap": vb_overlap,
+                "selective_prediction": sel_pred,
+            },
+        )
+        print("=== test_v2 Distance to train (<= 0.05) ===")
         print(dist_stats)
+        print("\n=== val_b vs test_v2 Overlap ===")
+        print(vb_overlap)
+        print("\n=== Selective Prediction (frozen val_b ent_mean threshold) ===")
+        print(json.dumps(sel_pred, indent=2))
         print("\n=== Baseline Breakdown ===")
         print(format_summary_markdown(base_sum))
-        print("\n=== Overall Summary (Raw and Wrapped Separated) ===")
+        print("\n=== Overall Summary (5 seeds, raw & wrapped separated) ===")
         print(summary_df.to_string(index=False))
     finally:
         stop_guard.set()

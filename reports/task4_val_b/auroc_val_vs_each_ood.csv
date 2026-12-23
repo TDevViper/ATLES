@@ -1,0 +1,7 @@
+ood_shift,signal,n_val,n_ood,auroc_val_vs_ood
+ood_combined_10x10,mi_mean,96,48,0.4644097222222222
+ood_combined_10x10,ent_mean,96,48,0.3689236111111111
+ood_combined_10x10,vote_mean,96,48,0.46907552083333337
+ood_size_12x12,mi_mean,96,48,0.6651475694444444
+ood_size_12x12,ent_mean,96,48,0.7274305555555556
+ood_size_12x12,vote_mean,96,48,0.6828342013888888

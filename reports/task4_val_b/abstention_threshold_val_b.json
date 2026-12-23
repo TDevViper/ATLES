@@ -1,0 +1,10 @@
+{
+  "signal": "ent_mean",
+  "threshold": 0.47539418732048944,
+  "val_b_coverage": 0.75,
+  "val_b_n_accepted": 120,
+  "val_b_n_total": 160,
+  "val_b_success_on_accepted": 0.9583333333333334,
+  "val_b_full_coverage_success": 0.75,
+  "val_b_aurc": 0.04349502855138497
+}

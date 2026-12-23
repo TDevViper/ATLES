@@ -1,0 +1,16 @@
+method,seed,inference_mode,val_success,peak_rss_gb
+curriculum_scratch,0,argmax,0.21875,0.567
+curriculum_scratch,0,sample,0.5104166666666666,0.567
+curriculum_scratch,0,argmax+mask+no_loop,0.4583333333333333,0.567
+curriculum_scratch,1,argmax,0.25,0.581
+curriculum_scratch,1,sample,0.4583333333333333,0.581
+curriculum_scratch,1,argmax+mask+no_loop,0.4479166666666667,0.581
+curriculum_scratch,2,argmax,0.2604166666666667,0.593
+curriculum_scratch,2,sample,0.46875,0.593
+curriculum_scratch,2,argmax+mask+no_loop,0.4375,0.593
+curriculum_scratch,3,argmax,0.28125,0.505
+curriculum_scratch,3,sample,0.5,0.505
+curriculum_scratch,3,argmax+mask+no_loop,0.53125,0.505
+curriculum_scratch,4,argmax,0.20833333333333334,0.534
+curriculum_scratch,4,sample,0.5,0.534
+curriculum_scratch,4,argmax+mask+no_loop,0.5208333333333334,0.534

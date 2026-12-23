@@ -1,0 +1,33 @@
+{
+  "git_commit": "2120cdd",
+  "config_path": "configs/imitation_v2.yaml + val_b",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "library_versions": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.17.1",
+    "sklearn": "1.9.1",
+    "torch": "2.16.0",
+    "gymnasium": "1.4.0",
+    "stable_baselines3": "2.9.2"
+  },
+  "extra": {
+    "abstention_threshold_val_b": {
+      "signal": "ent_mean",
+      "threshold": 0.47539418732048944,
+      "val_b_coverage": 0.75,
+      "val_b_n_accepted": 120,
+      "val_b_n_total": 160,
+      "val_b_success_on_accepted": 0.9583333333333334,
+      "val_b_full_coverage_success": 0.75,
+      "val_b_aurc": 0.04349502855138497
+    }
+  }
+}
