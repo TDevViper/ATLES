@@ -78,6 +78,7 @@ def _train_ensemble(
     base_seed: int,
     task: TaskConfig,
     grad_steps: int,
+    train_batch_size: int = 128,
 ) -> PolicyEnsemble:
     obs, act = flatten_episodes(selected_eps)
     models = []
@@ -96,7 +97,7 @@ def _train_ensemble(
             features_dim=64,
             lr=1e-3,
             weight_decay=1e-5,
-            batch_size=256,
+            batch_size=train_batch_size,
             fixed_grad_steps=grad_steps,
             eval_every_steps=grad_steps,
             use_class_weights=True,
@@ -118,12 +119,13 @@ def _demos_to_target(agg_df: pd.DataFrame, target: float) -> dict[str, float | N
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Module 6b active learning benchmark.")
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
-    parser.add_argument("--init-demos", type=int, default=60)
-    parser.add_argument("--batch-size", type=int, default=60)
-    parser.add_argument("--rounds", type=int, default=4)
+    parser.add_argument("--init-demos", type=int, default=80)
+    parser.add_argument("--batch-size", type=int, default=80)
+    parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--members", type=int, default=3)
-    parser.add_argument("--grad-steps", type=int, default=250)
-    parser.add_argument("--score-subsample", type=int, default=250)
+    parser.add_argument("--grad-steps", type=int, default=200)
+    parser.add_argument("--train-batch-size", type=int, default=128)
+    parser.add_argument("--score-subsample", type=int, default=180)
     parser.add_argument("--output-dir", type=Path, default=Path("reports/active_learning_v2"))
     return parser.parse_args()
 
@@ -148,13 +150,23 @@ def main() -> None:
 
         with PeakMemoryTracker() as mem:
             for seed in args.seeds:
+                seed_runs_path = args.output_dir / f"seed_{seed}_runs.csv"
+                seed_eps_path = args.output_dir / f"seed_{seed}_episodes.csv"
+                if seed_runs_path.exists() and seed_eps_path.exists():
+                    print(f"[AL | seed={seed}] loaded cached {seed_runs_path}", flush=True)
+                    run_rows.extend(pd.read_csv(seed_runs_path).to_dict(orient="records"))
+                    ep_rows.extend(pd.read_csv(seed_eps_path).to_dict(orient="records"))
+                    continue
+
+                seed_run_rows: list[dict] = []
+                seed_ep_rows: list[dict] = []
                 init_idx = _initial_stratified_indices(all_demos, args.init_demos, seed=seed)
                 for strategy in STRATEGIES:
                     rng = np.random.default_rng(seed * 1000 + STRATEGIES.index(strategy))
                     labeled = list(init_idx)
                     unlabeled = [i for i in range(len(all_demos)) if i not in set(labeled)]
 
-                    print(f"\n[AL | {strategy:11s} | seed={seed}] init={len(labeled)}")
+                    print(f"\n[AL | {strategy:11s} | seed={seed}] init={len(labeled)}", flush=True)
                     for r in range(args.rounds + 1):
                         sel_eps = [all_demos[i] for i in labeled]
                         ens = _train_ensemble(
@@ -164,26 +176,27 @@ def main() -> None:
                             base_seed=seed * 100 + r,
                             task=task,
                             grad_steps=args.grad_steps,
+                            train_batch_size=args.train_batch_size,
                         )
                         sr, outcomes = _eval_ensemble_val(ens, val_maps, task)
                         n_fams = len({ep.family_id for ep in sel_eps})
                         print(
                             f"  round={r} | n_demos={len(labeled):3d} | fams={n_fams:3d} | "
-                            f"val_sr={sr*100:5.1f}% | rss={mem.peak_gb:.2f}GB"
+                            f"val_sr={sr*100:5.1f}% | rss={mem.peak_gb:.2f}GB",
+                            flush=True,
                         )
-                        run_rows.append(
-                            {
-                                "strategy": strategy,
-                                "seed": seed,
-                                "round": r,
-                                "n_demos": len(labeled),
-                                "n_families": n_fams,
-                                "val_success": sr,
-                                "peak_rss_gb": round(mem.peak_gb, 3),
-                            }
-                        )
+                        row = {
+                            "strategy": strategy,
+                            "seed": seed,
+                            "round": r,
+                            "n_demos": len(labeled),
+                            "n_families": n_fams,
+                            "val_success": sr,
+                            "peak_rss_gb": round(mem.peak_gb, 3),
+                        }
+                        seed_run_rows.append(row)
                         for m_idx, spec in enumerate(val_maps):
-                            ep_rows.append(
+                            seed_ep_rows.append(
                                 {
                                     "strategy": strategy,
                                     "seed": seed,
@@ -193,10 +206,12 @@ def main() -> None:
                                     "success": outcomes[m_idx],
                                 }
                             )
+                        pd.DataFrame(run_rows + seed_run_rows).to_csv(
+                            args.output_dir / "runs_progress.csv", index=False
+                        )
 
                         if r < args.rounds and unlabeled:
                             if strategy in ("uncertainty", "hybrid"):
-                                # Subsample unlabeled pool for fast scoring on CPU.
                                 sub_n = min(len(unlabeled), args.score_subsample)
                                 cand = [
                                     int(x) for x in rng.choice(unlabeled, size=sub_n, replace=False)
@@ -225,9 +240,10 @@ def main() -> None:
                         del ens
                         cleanup_memory()
 
-                    pd.DataFrame(run_rows).to_csv(
-                        args.output_dir / "runs_progress.csv", index=False
-                    )
+                pd.DataFrame(seed_run_rows).to_csv(seed_runs_path, index=False)
+                pd.DataFrame(seed_ep_rows).to_csv(seed_eps_path, index=False)
+                run_rows.extend(seed_run_rows)
+                ep_rows.extend(seed_ep_rows)
 
         runs_df = pd.DataFrame(run_rows)
         ep_df = pd.DataFrame(ep_rows)
