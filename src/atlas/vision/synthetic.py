@@ -499,6 +499,26 @@ def _draw_unknown_mask(
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
+def _apply_crop_jitter(arr: np.ndarray, rng: np.random.Generator, paper: float) -> np.ndarray:
+    """Shift up to +/-3 px and scale 0.95-1.05 around cell center to mimic crop misalignment."""
+    h, w = arr.shape
+    cx, cy = w * 0.5, h * 0.5
+    scale = float(rng.uniform(0.95, 1.05))
+    tx = float(rng.uniform(-3.0, 3.0))
+    ty = float(rng.uniform(-3.0, 3.0))
+    inv_s = 1.0 / scale
+    coeffs = (inv_s, 0.0, cx - cx * inv_s - tx, 0.0, inv_s, cy - cy * inv_s - ty)
+    im = Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
+    im = im.transform(
+        (w, h),
+        Image.Transform.AFFINE,
+        coeffs,
+        resample=Image.Resampling.BILINEAR,
+        fillcolor=int(np.clip(paper, 0.7, 1.0) * 255),
+    )
+    return np.asarray(im, dtype=np.float32) / 255.0
+
+
 def _compose_cell_image(
     ink_mask: np.ndarray,
     pen_style: str,
@@ -507,6 +527,7 @@ def _compose_cell_image(
     apply_aug: bool = True,
     add_border: bool = True,
     rotation_deg: float = 10.0,
+    crop_jitter: bool = False,
 ) -> np.ndarray:
     """Apply fresh pen grain, border, stray marks, rotation, lighting, texture, blur, noise."""
     h, w = ink_mask.shape
@@ -563,6 +584,9 @@ def _compose_cell_image(
             if g_right > 0:
                 arr[:, -g_right:] = float(np.clip(base_gc + rng.uniform(-0.06, 0.06), 0.12, 0.70))
 
+        if crop_jitter:
+            arr = _apply_crop_jitter(arr, rng, paper)
+
     return ((arr - 0.5) / 0.5)[None, :, :].astype(np.float32)
 
 
@@ -573,6 +597,7 @@ def render_single_cell(
     rng: np.random.Generator | None = None,
     apply_aug: bool = True,
     add_border: bool = True,
+    crop_jitter: bool = False,
     font_path: str = DEFAULT_FALLBACK_FONT,
     pen_style: str | None = None,
     hazard_dir: str | None = None,
@@ -605,7 +630,9 @@ def render_single_cell(
             else _render_base_symbol_mask(skey, font_path, cell_px, pen)
         )
         mask = _apply_fresh_wobble_and_thickness(base, gen) if apply_aug else base
-    return _compose_cell_image(mask, pen, gen, apply_aug=apply_aug, add_border=add_border)
+    return _compose_cell_image(
+        mask, pen, gen, apply_aug=apply_aug, add_border=add_border, crop_jitter=crop_jitter
+    )
 
 
 def render_sketch_board(
@@ -620,6 +647,7 @@ def render_sketch_board(
     split: str = "val",
     hazard_dirs: dict[tuple[int, int], str] | None = None,
     only_unknown_subtype: str | None = None,
+    unknown_subtype_grid: np.ndarray | None = None,
 ) -> tuple[Image.Image, list[tuple[float, float]]]:
     """Render a full (H, W) SketchClass grid as a grayscale board image with perspective."""
     gen = rng if rng is not None else np.random.default_rng()
@@ -636,18 +664,25 @@ def render_sketch_board(
         for c in range(w):
             cls = int(labels[r, c])
             hdir = hazard_dirs.get((r, c)) if hazard_dirs else None
+            sub_override = None
+            if cls == SketchClass.UNKNOWN:
+                if unknown_subtype_grid is not None and int(unknown_subtype_grid[r, c]) >= 0:
+                    sub_override = REJECTION_SUBTYPES[int(unknown_subtype_grid[r, c])]
+                else:
+                    sub_override = only_unknown_subtype
             cell_norm = render_single_cell(
                 cls,
                 cell_px=cell_px,
                 rng=gen,
                 apply_aug=apply_aug,
                 add_border=False,
+                crop_jitter=False,
                 font_path=font,
                 pen_style=pen,
                 hazard_dir=hdir,
                 cache=cache,
                 split=split,
-                only_subtype=only_unknown_subtype if cls == SketchClass.UNKNOWN else None,
+                only_subtype=sub_override,
             )
             patch = np.clip(cell_norm[0] * 0.5 + 0.5, 0.0, 1.0)
             y0, x0 = margin + r * cell_px, margin + c * cell_px
@@ -760,10 +795,52 @@ def apply_stress_degradation(
                 p1 = (p0[0] + rng.uniform(-12, 12), p0[1] + rng.uniform(-12, 12))
                 draw.line([p0, p1], fill=int(rng.uniform(10, 70)), width=int(rng.integers(1, 3)))
             arr = np.asarray(im, dtype=np.float32) / 255.0
+        elif kind == "misalignment":
+            shift = float(level)
+            if shift > 0.0:
+                ang = float(rng.uniform(0.0, 2.0 * math.pi))
+                tx = shift * math.cos(ang)
+                ty = shift * math.sin(ang)
+                im = Image.fromarray((arr * 255.0).astype(np.uint8), mode="L")
+                fill = int(np.clip(np.percentile(arr, 85), 0.7, 1.0) * 255)
+                im = im.transform(
+                    (w, h),
+                    Image.Transform.AFFINE,
+                    (1.0, 0.0, -tx, 0.0, 1.0, -ty),
+                    resample=Image.Resampling.BILINEAR,
+                    fillcolor=fill,
+                )
+                arr = np.asarray(im, dtype=np.float32) / 255.0
         else:
             raise ValueError(f"Unknown stress degradation kind: {kind}")
         out[i, 0] = (arr - 0.5) / 0.5
     return out
+
+
+def inject_unknown_cells_with_subtypes(
+    labels: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    prob: float = 0.05,
+    only_subtype: str | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Copy label grid, flip non-start/goal cells to UNKNOWN, record subtype index (-1=known)."""
+    out = labels.copy()
+    sub_grid = np.full(out.shape, -1, dtype=np.int64)
+    only_idx = REJECTION_SUBTYPES.index(only_subtype) if only_subtype is not None else None
+    h, w = out.shape
+    for r in range(h):
+        for c in range(w):
+            if out[r, c] in (SketchClass.START, SketchClass.GOAL):
+                continue
+            if rng.random() < prob:
+                out[r, c] = SketchClass.UNKNOWN
+                sub_grid[r, c] = (
+                    only_idx
+                    if only_idx is not None
+                    else int(rng.integers(0, len(REJECTION_SUBTYPES)))
+                )
+    return out, sub_grid
 
 
 def inject_unknown_cells(
@@ -773,14 +850,7 @@ def inject_unknown_cells(
     prob: float = 0.05,
 ) -> np.ndarray:
     """Copy label grid and flip a small fraction of non-start/goal cells to UNKNOWN."""
-    out = labels.copy()
-    h, w = out.shape
-    for r in range(h):
-        for c in range(w):
-            if out[r, c] in (SketchClass.START, SketchClass.GOAL):
-                continue
-            if rng.random() < prob:
-                out[r, c] = SketchClass.UNKNOWN
+    out, _ = inject_unknown_cells_with_subtypes(labels, rng, prob=prob)
     return out
 
 
@@ -813,6 +883,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         balanced: bool = True,
         unknown_prob: float = 1.0 / 9.0,
         apply_aug: bool = True,
+        crop_jitter: bool = False,
         fonts: Sequence[str] = (DEFAULT_FALLBACK_FONT,),
         cache: GlyphMaskCache | None = None,
         split: str = "train",
@@ -826,6 +897,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         self.balanced = balanced
         self.unknown_prob = unknown_prob
         self.apply_aug = apply_aug
+        self.crop_jitter = crop_jitter
         self.fonts = tuple(fonts)
         self.cache = cache
         self.split = split
@@ -859,6 +931,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
             cell_px=self.cell_px,
             rng=rng,
             apply_aug=self.apply_aug,
+            crop_jitter=self.crop_jitter,
             font_path=font_path,
             cache=self.cache,
             split=self.split,

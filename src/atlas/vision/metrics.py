@@ -10,7 +10,13 @@ from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 from atlas.env.astar import solve_expert
 from atlas.env.types import MapSpec
-from atlas.vision.schema import CLASS_NAMES, NUM_CLASSES, SketchClass, cells_to_map_spec
+from atlas.vision.schema import (
+    CLASS_NAMES,
+    NUM_CLASSES,
+    REJECTION_SUBTYPES,
+    SketchClass,
+    cells_to_map_spec,
+)
 
 
 def _map_bootstrap_ci(
@@ -67,6 +73,7 @@ def evaluate_board_predictions(
     pred_probs_grids: Sequence[np.ndarray],
     reference_maps: Sequence[MapSpec] | None = None,
     *,
+    unknown_subtype_grids: Sequence[np.ndarray] | None = None,
     run_astar_check: bool = True,
     max_steps: int = 100,
     n_bootstrap: int = 2000,
@@ -108,6 +115,15 @@ def evaluate_board_predictions(
     f1s = f1_score(yt_cat, yp_cat, labels=list(range(NUM_CLASSES)), average=None, zero_division=0)
     per_class_f1 = {CLASS_NAMES[i]: float(f1s[i]) for i in range(NUM_CLASSES)}
 
+    # Overall unknown precision/recall
+    is_unk_all = yt_cat == SketchClass.UNKNOWN
+    pred_unk_all = yp_cat == SketchClass.UNKNOWN
+    unk_tp = int((is_unk_all & pred_unk_all).sum())
+    unk_fp = int((~is_unk_all & pred_unk_all).sum())
+    unk_fn = int((is_unk_all & ~pred_unk_all).sum())
+    unk_prec = float(unk_tp / max(1, unk_tp + unk_fp)) if (unk_tp + unk_fp) > 0 else 0.0
+    unk_rec = float(unk_tp / max(1, unk_tp + unk_fn)) if (unk_tp + unk_fn) > 0 else 0.0
+
     auroc_p_unk, p_lo, p_hi = _map_bootstrap_auroc(
         rej_y_list, rej_p_unk_list, n_bootstrap=min(1000, n_bootstrap), seed=seed
     )
@@ -121,6 +137,14 @@ def evaluate_board_predictions(
         "cell_acc": {"mean": acc_pt, "ci_low": acc_lo, "ci_high": acc_hi},
         "whole_map_exact_match": {"mean": ex_pt, "ci_low": ex_lo, "ci_high": ex_hi},
         "per_class_f1": per_class_f1,
+        "rejection_overall": {
+            "tp": unk_tp,
+            "fp": unk_fp,
+            "fn": unk_fn,
+            "precision": unk_prec,
+            "recall": unk_rec,
+            "f1": per_class_f1["unknown"],
+        },
         "rejection_auroc_p_unknown": {"mean": auroc_p_unk, "ci_low": p_lo, "ci_high": p_hi},
         "rejection_auroc_1_minus_max_known": {
             "mean": auroc_inv_max,
@@ -129,6 +153,42 @@ def evaluate_board_predictions(
         },
         "confusion_matrix": cm.tolist(),
     }
+
+    if unknown_subtype_grids is not None:
+        sub_cat = np.concatenate([sg.reshape(-1) for sg in unknown_subtype_grids])
+        p_unk_cat = np.concatenate(rej_p_unk_list)
+        inv_mk_cat = np.concatenate(rej_inv_max_known_list)
+        is_known = yt_cat != SketchClass.UNKNOWN
+        per_sub: dict[str, dict[str, Any]] = {}
+        for sub_idx, sub_name in enumerate(REJECTION_SUBTYPES):
+            is_sub = sub_cat == sub_idx
+            n_pos = int(is_sub.sum())
+            n_neg = int(is_known.sum())
+            if n_pos == 0:
+                continue
+            tp = int((pred_unk_all & is_sub).sum())
+            fn = int((~pred_unk_all & is_sub).sum())
+            fp = int((pred_unk_all & is_known).sum())
+            prec = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+            rec = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+            f1_s = float(2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
+            bin_mask = is_sub | is_known
+            yb = is_sub[bin_mask].astype(int)
+            au_p = float(roc_auc_score(yb, p_unk_cat[bin_mask])) if len(np.unique(yb)) > 1 else 0.0
+            au_m = float(roc_auc_score(yb, inv_mk_cat[bin_mask])) if len(np.unique(yb)) > 1 else 0.0
+            per_sub[sub_name] = {
+                "n_pos": n_pos,
+                "n_neg_known": n_neg,
+                "tp": tp,
+                "fp_known": fp,
+                "fn": fn,
+                "precision_vs_known": prec,
+                "recall": rec,
+                "f1_vs_known": f1_s,
+                "auroc_p_unknown": au_p,
+                "auroc_1_minus_max_known": au_m,
+            }
+        out["rejection_per_subtype"] = per_sub
 
     if run_astar_check and reference_maps is not None:
         n_invalid = 0

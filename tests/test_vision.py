@@ -123,16 +123,29 @@ def test_all_rejection_subtypes_and_streaming_dataset() -> None:
     assert abs(float(b_on.mean()) - float(b_off.mean())) < 1e-6
     assert abs(float(b_on.std()) - float(b_off.std())) < 1e-6
 
-    # Stress tests all 5 kinds
+    # Stress tests all 6 kinds (including misalignment)
     for kind, lvl in [
         ("blur", 1.0),
         ("rotation", 10.0),
         ("lighting_gradient", 0.3),
         ("contrast_drop", 0.5),
         ("stray_marks", 2.0),
+        ("misalignment", 4.0),
     ]:
         out = apply_stress_degradation(b_on[:2], kind, lvl, rng)
         assert out.shape == (2, 1, 48, 48)
+    id_out = apply_stress_degradation(b_on[:2], "misalignment", 0.0, rng)
+    np.testing.assert_array_equal(id_out, b_on[:2])
+
+    # Crop jitter enabled deterministically
+    j1 = render_single_cell(
+        int(SketchClass.KEY), cell_px=48, rng=np.random.default_rng(42), crop_jitter=True
+    )
+    j2 = render_single_cell(
+        int(SketchClass.KEY), cell_px=48, rng=np.random.default_rng(42), crop_jitter=True
+    )
+    np.testing.assert_array_equal(j1, j2)
+    assert j1.shape == (1, 48, 48)
 
     cell = render_single_cell(int(SketchClass.UNKNOWN), cell_px=48, rng=rng, apply_aug=True)
     assert cell.shape == (1, 48, 48)
@@ -231,10 +244,16 @@ def test_metrics_classical_baseline_and_astar_solvability() -> None:
     # Corrupt start cell into UNKNOWN -> invalid parse -> solvability changed 1.0
     bad_grid = lg0.copy()
     bad_grid[maps[0].start[0], maps[0].start[1]] = SketchClass.UNKNOWN
+    sub_grid = np.full(lg0.shape, -1, dtype=np.int64)
+    sub_grid[maps[0].start[0], maps[0].start[1]] = 0  # smudge
     probs_bad = np.eye(NUM_CLASSES, dtype=np.float32)[bad_grid]
-    res_bad = evaluate_board_predictions([lg0], [probs_bad], [maps[0]], run_astar_check=True)
+    res_bad = evaluate_board_predictions(
+        [bad_grid], [probs_bad], [maps[0]], unknown_subtype_grids=[sub_grid], run_astar_check=True
+    )
     assert res_bad["astar_solvability_check"]["invalid_parse_rate"] == 1.0
     assert res_bad["astar_solvability_check"]["solvability_changed_rate"]["mean"] == 1.0
+    assert res_bad["rejection_per_subtype"]["smudge"]["recall"] == 1.0
+    assert res_bad["rejection_per_subtype"]["smudge"]["precision_vs_known"] == 1.0
 
     # Classical baseline smoke
     rng = np.random.default_rng(5)
