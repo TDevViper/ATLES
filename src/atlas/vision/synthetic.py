@@ -343,10 +343,17 @@ def _apply_fresh_wobble_and_thickness(mask: np.ndarray, rng: np.random.Generator
         if er.any():
             mask = er.astype(np.float32) * mask.max()
 
-    # Smooth elastic wobble displacement field
-    amp = float(rng.uniform(0.3, 1.5))
-    dx = gaussian_filter(rng.normal(0.0, amp, (h, w)).astype(np.float32), sigma=6.0) * 3.0
-    dy = gaussian_filter(rng.normal(0.0, amp, (h, w)).astype(np.float32), sigma=6.0) * 3.0
+    # Fast smooth elastic wobble: sample coarse (6, 6) displacement & upsample bilinearly
+    amp = float(rng.uniform(0.6, 2.0))
+    ch, cw = max(3, h // 8), max(3, w // 8)
+    dx_c = rng.normal(0.0, amp, (ch, cw)).astype(np.float32)
+    dy_c = rng.normal(0.0, amp, (ch, cw)).astype(np.float32)
+    dx = np.asarray(
+        Image.fromarray(dx_c, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
+    )
+    dy = np.asarray(
+        Image.fromarray(dy_c, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
+    )
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     warped = map_coordinates(mask, [yy + dy, xx + dx], order=1, mode="constant", cval=0.0)
     return np.clip(warped, 0.0, 1.0).astype(np.float32)
@@ -465,17 +472,6 @@ def _compose_cell_image(
     paper = float(rng.uniform(0.86, 0.98)) if apply_aug else 0.96
 
     arr = np.full((h, w), paper, dtype=np.float32)
-    if apply_aug and add_border:
-        gw = int(rng.integers(1, 3))
-        gc = float(rng.uniform(0.25, 0.55))
-        if rng.random() < 0.9:
-            arr[:gw, :] = gc
-        if rng.random() < 0.9:
-            arr[-gw:, :] = gc
-        if rng.random() < 0.9:
-            arr[:, :gw] = gc
-        if rng.random() < 0.9:
-            arr[:, -gw:] = gc
 
     if ink_mask.max() > 1e-4:
         opacity = float(np.clip(base_opacity * rng.uniform(0.8, 1.15), 0.35, 1.0))
@@ -501,16 +497,25 @@ def _compose_cell_image(
         arr = np.asarray(im, dtype=np.float32) / 255.0
 
         # Fresh uneven lighting gradient + paper texture + pixel noise
-        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-        yy = yy / max(1, h - 1) - 0.5
-        xx = xx / max(1, w - 1) - 0.5
+        yy = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
+        xx = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
         light = 1.0 + float(rng.uniform(-0.22, 0.22)) * xx + float(rng.uniform(-0.22, 0.22)) * yy
-        coarse = gaussian_filter(
-            rng.normal(0.0, 0.04, (h // 4 + 1, w // 4 + 1)).astype(np.float32), 1.3
+        coarse_raw = rng.normal(0.0, 0.035, (max(2, h // 8), max(2, w // 8))).astype(np.float32)
+        coarse = np.asarray(
+            Image.fromarray(coarse_raw, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
         )
-        coarse = np.kron(coarse, np.ones((4, 4), dtype=np.float32))[:h, :w]
         noise = rng.normal(0.0, float(rng.uniform(0.008, 0.03)), (h, w)).astype(np.float32)
         arr = np.clip(arr * light + coarse + noise, 0.0, 1.0)
+
+        # Draw cell grid border AFTER rotation (0-2 px) so CNN is invariant to crop borders
+        if add_border:
+            gw = int(rng.choice([0, 1, 1, 2]))
+            gc = float(rng.uniform(0.22, 0.55))
+            if gw > 0:
+                arr[:gw, :] = gc
+                arr[-gw:, :] = gc
+                arr[:, :gw] = gc
+                arr[:, -gw:] = gc
 
     return ((arr - 0.5) / 0.5)[None, :, :].astype(np.float32)
 
@@ -521,6 +526,7 @@ def render_single_cell(
     cell_px: int = 48,
     rng: np.random.Generator | None = None,
     apply_aug: bool = True,
+    add_border: bool = True,
     font_path: str = DEFAULT_FALLBACK_FONT,
     pen_style: str | None = None,
     hazard_dir: str | None = None,
@@ -553,7 +559,7 @@ def render_single_cell(
             else _render_base_symbol_mask(skey, font_path, cell_px, pen)
         )
         mask = _apply_fresh_wobble_and_thickness(base, gen) if apply_aug else base
-    return _compose_cell_image(mask, pen, gen, apply_aug=apply_aug)
+    return _compose_cell_image(mask, pen, gen, apply_aug=apply_aug, add_border=add_border)
 
 
 def render_sketch_board(
@@ -589,6 +595,7 @@ def render_sketch_board(
                 cell_px=cell_px,
                 rng=gen,
                 apply_aug=apply_aug,
+                add_border=False,
                 font_path=font,
                 pen_style=pen,
                 hazard_dir=hdir,
