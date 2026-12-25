@@ -106,3 +106,57 @@ def test_only_select_on_val_b_may_load_val_b() -> None:
             if "val_b" in text:
                 offenders.append(str(path.relative_to(REPO_ROOT)))
     assert not offenders, f"Unauthorized references to val_b in: {offenders}"
+
+
+def test_final_eval_val_b_overlap_check_aborts(tmp_path: Path) -> None:
+    """Prove final_eval._check_val_b_overlap aborts on missing file, family, or hash overlap."""
+    import importlib.util
+
+    spec_mod = importlib.util.spec_from_file_location(
+        "final_eval_mod", REPO_ROOT / "experiments" / "final_eval.py"
+    )
+    assert spec_mod and spec_mod.loader
+    final_eval = importlib.util.module_from_spec(spec_mod)
+    spec_mod.loader.exec_module(final_eval)
+
+    # Create two synthetic maps (never reads real locked test split)
+    splits = generate_splits(
+        difficulties=[Difficulty.STATIC_MAZE],
+        families_per_difficulty={"train": 2},
+        variants_per_family=1,
+        size=10,
+        master_seed=12345,
+    )
+    m0, m1 = splits["train"][0], splits["train"][1]
+
+    # Case 1: missing val_b.json -> SystemExit(8)
+    with pytest.raises(SystemExit) as exc1:
+        final_eval._check_val_b_overlap(tmp_path / "missing", [m1])
+    assert exc1.value.code == 8
+
+    # Case 2: disjoint -> returns checked=True with 0 overlap
+    vb_disjoint = tmp_path / "disjoint"
+    vb_disjoint.mkdir()
+    (vb_disjoint / "val_b.json").write_text(json.dumps([m0.to_dict()]), encoding="utf-8")
+    res = final_eval._check_val_b_overlap(vb_disjoint, [m1])
+    assert res == {"checked": True, "shared_families": 0, "shared_layout_hashes": 0}
+
+    # Case 3: shared family_id (different layout hash via mutated copy) -> SystemExit(8)
+    m_same_fam = m1.to_dict()
+    m_same_fam["family_id"] = m0.family_id
+    vb_fam = tmp_path / "same_fam"
+    vb_fam.mkdir()
+    (vb_fam / "val_b.json").write_text(json.dumps([m_same_fam]), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc3:
+        final_eval._check_val_b_overlap(vb_fam, [m0])
+    assert exc3.value.code == 8
+
+    # Case 4: shared layout_hash (different family_id) -> SystemExit(8)
+    m_same_hash = m0.to_dict()
+    m_same_hash["family_id"] = "completely_different_family"
+    vb_hash = tmp_path / "same_hash"
+    vb_hash.mkdir()
+    (vb_hash / "val_b.json").write_text(json.dumps([m_same_hash]), encoding="utf-8")
+    with pytest.raises(SystemExit) as exc4:
+        final_eval._check_val_b_overlap(vb_hash, [m0])
+    assert exc4.value.code == 8

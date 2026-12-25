@@ -35,7 +35,8 @@ from atlas.utils.eval import (
 from atlas.utils.provenance import write_provenance
 
 SEEDS = [0, 1, 2, 3, 4]
-VAL_B_ENT_THRESHOLD = 0.47539418732048944
+# Online first-10-step threshold chosen in-sample on val_b (50.0% coverage, 95.0% accepted succ)
+VAL_B_ENT_FIRST10_THRESHOLD = 0.2782882208004594
 
 
 def _check_clean_working_tree() -> None:
@@ -135,7 +136,11 @@ def _distance_within_threshold(train_maps: list, test_maps: list, thresh: float 
 def _check_val_b_overlap(val_b_dir: Path, test_maps: list) -> dict:
     vb_path = val_b_dir / "val_b.json"
     if not vb_path.exists():
-        return {"checked": False}
+        print(
+            f"ERROR: Missing val_b split at {vb_path}. Aborting before any rollout.",
+            file=sys.stderr,
+        )
+        raise SystemExit(8)
     raw = json.loads(vb_path.read_text(encoding="utf-8"))
     vb_fams = {item["family_id"] for item in raw}
     from atlas.env.types import MapSpec
@@ -143,10 +148,20 @@ def _check_val_b_overlap(val_b_dir: Path, test_maps: list) -> dict:
     vb_hashes = {MapSpec.from_dict(item).layout_hash() for item in raw}
     tv_fams = {m.family_id for m in test_maps}
     tv_hashes = {m.layout_hash() for m in test_maps}
+    shared_fams = len(vb_fams & tv_fams)
+    shared_hashes = len(vb_hashes & tv_hashes)
+    if shared_fams > 0 or shared_hashes > 0:
+        print(
+            f"ERROR: Leakage detected between val_b and test_v2! "
+            f"shared_families={shared_fams}, shared_layout_hashes={shared_hashes}. "
+            "Aborting before any rollout.",
+            file=sys.stderr,
+        )
+        raise SystemExit(8)
     return {
         "checked": True,
-        "shared_families": len(vb_fams & tv_fams),
-        "shared_layout_hashes": len(vb_hashes & tv_hashes),
+        "shared_families": shared_fams,
+        "shared_layout_hashes": shared_hashes,
     }
 
 
@@ -157,7 +172,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--val-b-dir", type=Path, default=Path("data/generated/val_b"))
     parser.add_argument("--required-tag", type=str, default="protocol-final")
     parser.add_argument("--frozen-wrapper", type=str, default="argmax+mask+no_loop")
-    parser.add_argument("--abstention-ent-threshold", type=float, default=VAL_B_ENT_THRESHOLD)
+    parser.add_argument(
+        "--abstention-ent-first10-threshold", type=float, default=VAL_B_ENT_FIRST10_THRESHOLD
+    )
     parser.add_argument("--human-ckpt-dir", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=Path("reports/final_eval_test_v2"))
     parser.add_argument("--confirm-final-eval", action="store_true")
@@ -189,10 +206,12 @@ def main() -> None:
         ckpt_groups["human_bc"] = [args.human_ckpt_dir / f"human_seed{s}.zip" for s in SEEDS]
     _verify_checkpoints_exist(ckpt_groups)
 
-    # Guard 5: Explicit confirmation flag
+    # Guard 5: Explicit confirmation flag (prints dry-run pass before exiting)
     if not args.confirm_final_eval:
         print(
-            "ERROR: Pass --confirm-final-eval to execute the one-shot test_v2 evaluation.",
+            "DRY RUN PASS: Guards 1-4 passed (clean tree, tag on HEAD, SHA-256 verified, "
+            f"all {sum(len(v) for v in ckpt_groups.values())} checkpoints present). "
+            "Pass --confirm-final-eval to execute test_v2 evaluation.",
             file=sys.stderr,
         )
         raise SystemExit(5)
@@ -257,7 +276,7 @@ def main() -> None:
                 )
                 ep_chunks.append(m_ep)
 
-        # 5-seed BC ensemble + frozen val_b selective-prediction threshold
+        # 5-seed BC ensemble (exploratory: 5x parameters) + online first-10-step abstention rule
         ens = PolicyEnsemble.from_checkpoints(
             ckpt_groups["bc_n1500"], name="bc_n1500_ens5", device="cpu"
         )
@@ -273,7 +292,7 @@ def main() -> None:
                 ent_trace.append(est.predictive_entropy)
                 obs, _, term, trunc, info = env.step(est.action)
                 done = term or trunc
-            mean_ent = float(np.mean(ent_trace))
+            ent_first10 = float(np.mean(ent_trace[:10]))
             ens_rows.append(
                 {
                     "agent": "bc_n1500_ens5::ensemble_mean_argmax",
@@ -296,13 +315,13 @@ def main() -> None:
                     "hit_hazard": int(info["hit_hazard"]),
                     "collected_key": int(info["collected_key"]),
                     "opened_door": int(info["opened_door"]),
-                    "mean_entropy": mean_ent,
-                    "accepted": int(mean_ent <= args.abstention_ent_threshold),
+                    "ent_first10": ent_first10,
+                    "accepted": int(ent_first10 <= args.abstention_ent_first10_threshold),
                 }
             )
         ens_df = pd.DataFrame(ens_rows)
         ens_df.to_csv(out / "ensemble_episodes.csv", index=False)
-        ep_chunks.append(ens_df.drop(columns=["mean_entropy", "accepted"]))
+        ep_chunks.append(ens_df.drop(columns=["ent_first10", "accepted"]))
 
         all_ep = pd.concat(ep_chunks, ignore_index=True)
         all_ep.to_csv(out / "all_episodes.csv", index=False)
@@ -334,12 +353,17 @@ def main() -> None:
 
         acc = ens_df[ens_df["accepted"] == 1]
         sel_pred = {
-            "threshold_ent_mean": args.abstention_ent_threshold,
+            "rule": "online_first_10_steps_ent_mean",
+            "threshold_ent_first10": args.abstention_ent_first10_threshold,
             "n_accepted": int(len(acc)),
             "n_total": int(len(ens_df)),
-            "coverage": float(len(acc) / max(1, len(ens_df))),
+            "realized_coverage_test_v2": float(len(acc) / max(1, len(ens_df))),
             "success_on_accepted": float(acc["success"].mean()) if len(acc) else float("nan"),
             "full_coverage_success": float(ens_df["success"].mean()),
+            "note": (
+                "Ensemble is exploratory (5x parameters); "
+                "selective prediction is not overall accuracy."
+            ),
         }
         (out / "selective_prediction.json").write_text(
             json.dumps(sel_pred, indent=2), encoding="utf-8"
@@ -360,7 +384,7 @@ def main() -> None:
         print(dist_stats)
         print("\n=== val_b vs test_v2 Overlap ===")
         print(vb_overlap)
-        print("\n=== Selective Prediction (frozen val_b ent_mean threshold) ===")
+        print("\n=== Selective Prediction (frozen val_b online ent_first10 threshold) ===")
         print(json.dumps(sel_pred, indent=2))
         print("\n=== Baseline Breakdown ===")
         print(format_summary_markdown(base_sum))

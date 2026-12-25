@@ -7,13 +7,17 @@ All evaluations executed strictly on `splits_v2/train`, frozen `val`, and disjoi
 - **Ensembling alone** (`bc_n1500_ens5`, raw mean-prob `argmax`, zero wrapper) jumped unseen `val` from `67.7%` (single seed) to **`75.0%`** (`+7.3 pts`).
 - **Peak RSS memory**: **`0.487 GB`**.
 
-### OOD Shift Detection (`bc_n1500_ens5`)
-| Eval Set | Maps | Success Rate | Mean Mutual Info (nats) | Mean Entropy | Vote Disagree |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `seen_train_bal` (10×10) | `96` | `93.8%` | `0.041` | `0.211` | `0.039` |
-| `unseen_val` (10×10) | `96` | `75.0%` | `0.089` (**2.2×**) | `0.363` | `0.096` |
-| `ood_combined_10x10` *(all mechanics combined)* | `48` | `64.6%` | `0.085` (**2.1×**) | `0.298` | `0.089` |
-| `ood_size_12x12` *(zero-shot size transfer)* | `48` | `52.1%` *(58.3% BC+PPO)* | **`0.138` (3.4×)** | **`0.579`** | **`0.169`** |
+### OOD Shift Detection (`bc_n1500_ens5`, Exploratory — 5× Parameters)
+*(Retracted prior `"3.4x OOD detection"` phrasing: raw mean entropy/MI ratio is NOT OOD detection performance. Per-shift AUROC measured on `val` vs each OOD set below is the honest metric.)*
+
+| Eval Set | Maps | Success Rate | Mean MI (nats) | Mean Entropy | `AUROC(val vs OOD)` (`mi_mean` / `ent_mean` / `vote_mean`) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `seen_train_bal` (10×10) | `96` | `93.8%` | `0.041` | `0.211` | — |
+| `unseen_val` (10×10) | `96` | `75.0%` | `0.089` | `0.363` | — |
+| `ood_combined_10x10` *(all mechanics combined)* | `48` | `64.6%` | `0.085` | `0.298` | **`0.464` / `0.369` / `0.469`** *(does NOT detect shift)* |
+| `ood_size_12x12` *(zero-shot size transfer)* | `48` | `52.1%` *(58.3% BC+PPO)* | `0.138` | `0.579` | **`0.665` / `0.727` / `0.683`** *(moderate detection)* |
+
+*(Note: `bc_n1500_ens5` uses 5 independent policies — **`5×` the parameters** of a single model — and is reported as **exploratory**.)*
 
 ### Failure Prediction AUROC & Calibration (`unseen_val`, 96 maps)
 | Ensemble | `mi_mean` AUROC `[95% CI]` | `ent_mean` AUROC `[95% CI]` | `vote_mean` AUROC | Best AURC | ECE (10-bin) / Brier |
@@ -21,7 +25,9 @@ All evaluations executed strictly on `splits_v2/train`, frozen `val`, and disjoi
 | `bc_n1500_ens5` | **`0.940`** `[0.846, 0.993]` | **`0.946`** `[0.862, 0.993]` | `0.886` | `0.055` | `0.159` / `0.126` |
 | `bc_ppo_warmup_ens5` | **`0.930`** `[0.859, 0.981]` | **`0.976`** `[0.929, 1.000]` | `0.883` | **`0.049`** | `0.211` / `0.119` |
 
-- **Selective prediction (coverage vs success)** (`bc_n1500_ens5` on `val`): keeping the 65% lowest-uncertainty episodes (**`~62` of `96` maps**, abstaining on the other `~34`) gives **`98.4%`** success on the accepted subset (`coverage_success_curve.png`). This is selective prediction, **not** `98.4%` overall accuracy; the final threshold is re-selected on `val_b` (Task 4).
+- **Selective prediction (coverage vs success) — in-sample `val` / `val_b` notes**:
+  - Full-episode `ent_mean` on `val` (`~62/96` maps accepted, `98.4%` accepted success) was **confounded with episode length and state revisits** (`ep_len=1.000`, `revisits=1.000` on `keys_doors`, `static_maze`, and `traps` on `val_b`).
+  - Redefined as an **online rule over only the first 10 steps (`ent_first10`)**: on `val_b` (**in-sample**, `n=160`), `ent_first10` achieves AUROC **`0.917 [0.861, 0.966]`** overall (`AURC=0.0599`) and **`0.911 [0.808, 0.978]`** on `moving_hazards` (where `ep_len=0.574`, `revisits=0.735`). Frozen threshold: **`ent_first10 <= 0.2782882208004594`** (`50.0%` coverage = `80/160`, `95.0%` accepted success, **in-sample on `val_b`**); `final_eval.py` prints realized coverage on `test_v2`. This is selective prediction, **not** overall accuracy.
 - **Honest note**: Simpler policy entropy (`ent_mean`) slightly edged ensemble disagreement (`mi_mean`) on failure AUROC (`0.976` vs `0.930` for BC+PPO), though both exceed `0.92` even across all 288 pooled seen+unseen+OOD episodes.
 
 ## 2. Module 6b — Active Learning (`reports/active_learning_v2/`)
