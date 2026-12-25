@@ -1,0 +1,24 @@
+{
+  "master_seed_used": 777001,
+  "fallback_triggered": false,
+  "collision_check_vs_all_5_splits": {
+    "shared_families": 0,
+    "shared_layout_hashes": 0
+  },
+  "nn_cell_diff_vs_train": {
+    "n_maps": 40,
+    "min": 0.04,
+    "median": 0.1,
+    "max": 0.22,
+    "n_within_0_05": 4
+  },
+  "n_sheets": 40,
+  "n_finetune_sheets": 16,
+  "n_test_sheets": 24,
+  "n_expected_photos_finetune": 16,
+  "n_expected_photos_test": 48,
+  "pdf_path": "reports/vision_v1/real_drawing_sheets_40.pdf",
+  "pdf_sha256": "3c2a0ca42c483621adadfd348446cc67c0541e1ea541766bbb29539321002826",
+  "targets_path": "data/real_drawings_templates/assigned_40_targets.json",
+  "targets_sha256": "5200b1d4877135b894355cba48ceb52333b3204c2de68c4dc324028a91de800e"
+}

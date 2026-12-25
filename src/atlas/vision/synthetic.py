@@ -1,17 +1,24 @@
-"""On-the-fly synthetic hand-drawn grid sketch generator (PIL + numpy + scipy).
+"""On-the-fly synthetic hand-drawn grid sketch generator with RAM glyph-mask caching.
 
-Zero image files are written to disk. Uses only PIL/numpy/scipy so identical rendering
-and perspective rectification run on both macOS CPU and Colab CUDA VMs.
+Constraints enforced:
+- Caches ONLY base per-(font, symbol, pen_style) binary/grayscale glyph masks in RAM.
+- All stochastic effects (wobble, thickness, rotation, perspective, lighting, paper texture,
+  noise, stray marks, wall shading style) are freshly applied every epoch from seeded RNGs.
+- Train and val font sets must be strictly disjoint (verified by `GlyphMaskCache`).
+- Supports 4 pen styles (pen, pencil, marker, ballpoint), 3 wall-shading styles
+  (solid, hatched, scribbled), and moving hazards drawn as 'H' + directional arrow.
+- Zero image files are written to disk.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
-from scipy.ndimage import gaussian_filter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter, map_coordinates
 from torch.utils.data import Dataset
 
 from atlas.env.types import MapSpec
@@ -20,6 +27,11 @@ from atlas.vision.schema import (
     SketchClass,
     map_spec_to_label_grid,
 )
+
+PEN_STYLES: tuple[str, ...] = ("pen", "pencil", "marker", "ballpoint")
+WALL_STYLES: tuple[str, ...] = ("solid", "hatched", "scribbled")
+HAZARD_DIRS: tuple[str, ...] = ("up", "down", "left", "right")
+DEFAULT_FALLBACK_FONT = "BUILTIN_VECTOR"
 
 
 def find_perspective_coeffs(
@@ -37,409 +49,511 @@ def find_perspective_coeffs(
     return tuple(float(x) for x in coeffs)
 
 
-def _wobbly_line(
+def _pen_params(pen_style: str) -> tuple[int, float, float]:
+    """Return (base_stroke_w, base_ink_opacity, grain_sigma) for a pen style."""
+    if pen_style == "marker":
+        return (4, 0.96, 0.02)
+    if pen_style == "pencil":
+        return (2, 0.62, 0.14)
+    if pen_style == "ballpoint":
+        return (1, 0.80, 0.06)
+    return (2, 0.90, 0.04)  # "pen"
+
+
+def _draw_arrow_on_mask(
     draw: ImageDraw.ImageDraw,
-    p0: tuple[float, float],
-    p1: tuple[float, float],
-    rng: np.random.Generator,
-    *,
-    color: int,
+    direction: str,
+    cx: float,
+    cy: float,
+    span: float,
     width: int,
-    wobble: float = 1.4,
-    segments: int = 6,
 ) -> None:
-    x0, y0 = p0
-    x1, y1 = p1
-    dx, dy = x1 - x0, y1 - y0
-    length = math.hypot(dx, dy) + 1e-6
-    nx, ny = -dy / length, dx / length
-    pts = []
-    for i in range(segments + 1):
-        t = i / segments
-        jitter = rng.normal(0.0, wobble) if 0 < i < segments else rng.normal(0.0, wobble * 0.3)
-        pts.append((x0 + t * dx + nx * jitter, y0 + t * dy + ny * jitter))
-    draw.line(pts, fill=color, width=width, joint="curve")
+    if direction == "up":
+        p0, p1 = (cx, cy + span * 0.45), (cx, cy - span * 0.45)
+        h1, h2 = (cx - span * 0.30, cy - span * 0.10), (cx + span * 0.30, cy - span * 0.10)
+    elif direction == "down":
+        p0, p1 = (cx, cy - span * 0.45), (cx, cy + span * 0.45)
+        h1, h2 = (cx - span * 0.30, cy + span * 0.10), (cx + span * 0.30, cy + span * 0.10)
+    elif direction == "left":
+        p0, p1 = (cx + span * 0.45, cy), (cx - span * 0.45, cy)
+        h1, h2 = (cx - span * 0.10, cy - span * 0.30), (cx - span * 0.10, cy + span * 0.30)
+    else:  # right
+        p0, p1 = (cx - span * 0.45, cy), (cx + span * 0.45, cy)
+        h1, h2 = (cx + span * 0.10, cy - span * 0.30), (cx + span * 0.10, cy + span * 0.30)
+    draw.line([p0, p1], fill=255, width=width)
+    draw.line([p1, h1], fill=255, width=width)
+    draw.line([p1, h2], fill=255, width=width)
 
 
-def _wobbly_polyline(
-    draw: ImageDraw.ImageDraw,
-    pts: Sequence[tuple[float, float]],
-    rng: np.random.Generator,
+def _render_base_font_char_mask(
+    char: str,
+    font_path: str,
+    cell_px: int,
+    pen_style: str,
     *,
-    color: int,
-    width: int,
-    wobble: float = 1.2,
-) -> None:
-    for a, b in zip(pts[:-1], pts[1:], strict=True):
-        _wobbly_line(draw, a, b, rng, color=color, width=width, wobble=wobble, segments=4)
-
-
-def _draw_symbol(
-    canvas: Image.Image,
-    cls: int,
-    x0: float,
-    y0: float,
-    size: float,
-    rng: np.random.Generator,
-    *,
-    ink: int,
-    stroke_w: int,
-    wobble: float,
-) -> None:
+    shift_x: float = 0.0,
+    font_scale: float = 0.66,
+) -> np.ndarray:
+    """Rasterize one clean glyph mask in [0, 1] (no stochastic augmentation)."""
+    stroke_w, _, _ = _pen_params(pen_style)
+    canvas = Image.new("L", (cell_px, cell_px), color=0)
     draw = ImageDraw.Draw(canvas)
-    pad = size * rng.uniform(0.16, 0.24)
-    sx, sy = x0 + pad, y0 + pad
-    sw = size - 2 * pad
-    cx, cy = x0 + size * 0.5, y0 + size * 0.5
-    ox, oy = rng.uniform(-0.04, 0.04) * size, rng.uniform(-0.04, 0.04) * size
-    sx += ox
-    sy += oy
-    cx += ox
-    cy += oy
-
-    if cls == SketchClass.EMPTY:
-        # Occasional tiny stray fleck
-        if rng.random() < 0.25:
-            px = rng.uniform(x0 + 4, x0 + size - 4)
-            py = rng.uniform(y0 + 4, y0 + size - 4)
-            draw.ellipse([px - 1, py - 1, px + 1, py + 1], fill=min(220, ink + 70))
-        return
-
-    if cls == SketchClass.WALL:
-        style = int(rng.integers(0, 3))
-        if style == 0:
-            # Dense diagonal hatching
-            step = max(4.0, sw / rng.uniform(4.5, 6.5))
-            t = 0.0
-            while t <= sw * 2.0:
-                p_a = (sx + max(0.0, t - sw), sy + min(sw, t))
-                p_b = (sx + min(sw, t), sy + max(0.0, t - sw))
-                _wobbly_line(draw, p_a, p_b, rng, color=ink, width=stroke_w, wobble=wobble * 0.7)
-                t += step
-            _wobbly_polyline(
-                draw,
-                [(sx, sy), (sx + sw, sy), (sx + sw, sy + sw), (sx, sy + sw), (sx, sy)],
-                rng,
-                color=ink,
-                width=max(1, stroke_w),
-                wobble=wobble * 0.6,
-            )
-        elif style == 1:
-            # Cross-hatched filled box
-            draw.rectangle([sx, sy, sx + sw, sy + sw], fill=min(120, ink + 25))
-            _wobbly_line(draw, (sx, sy), (sx + sw, sy + sw), rng, color=ink, width=stroke_w)
-            _wobbly_line(draw, (sx + sw, sy), (sx, sy + sw), rng, color=ink, width=stroke_w)
-        else:
-            # Solid dark hand-drawn block
-            draw.rectangle([sx, sy, sx + sw, sy + sw], fill=ink)
-        return
-
-    if cls == SketchClass.START:
-        # Letter 'S'
-        pts = [
-            (sx + sw * 0.82, sy + sw * 0.2),
-            (sx + sw * 0.45, sy + sw * 0.05),
-            (sx + sw * 0.16, sy + sw * 0.25),
-            (sx + sw * 0.35, sy + sw * 0.48),
-            (sx + sw * 0.78, sy + sw * 0.58),
-            (sx + sw * 0.82, sy + sw * 0.82),
-            (sx + sw * 0.45, sy + sw * 0.95),
-            (sx + sw * 0.14, sy + sw * 0.78),
-        ]
-        _wobbly_polyline(draw, pts, rng, color=ink, width=stroke_w, wobble=wobble * 0.7)
-        return
-
-    if cls == SketchClass.GOAL:
-        if rng.random() < 0.5:
-            # Letter 'G'
+    if font_path != DEFAULT_FALLBACK_FONT and Path(font_path).exists():
+        font_sz = max(12, int(round(cell_px * font_scale)))
+        font = ImageFont.truetype(font_path, font_sz)
+        bbox = draw.textbbox((0, 0), char, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        tx = (cell_px - tw) * 0.5 - bbox[0] + shift_x * cell_px
+        ty = (cell_px - th) * 0.5 - bbox[1]
+        sw = max(0, stroke_w - 2) if pen_style == "marker" else 0
+        draw.text((tx, ty), char, fill=255, font=font, stroke_width=sw)
+    else:
+        # Clean vector fallback when running locally without Colab Linux fonts
+        pad = cell_px * 0.22
+        x0, y0 = pad + shift_x * cell_px, pad
+        sw_box = cell_px - 2 * pad
+        cx, cy = x0 + sw_box * 0.5, y0 + sw_box * 0.5
+        if char == "S":
             pts = [
-                (sx + sw * 0.85, sy + sw * 0.24),
-                (sx + sw * 0.5, sy + sw * 0.06),
-                (sx + sw * 0.15, sy + sw * 0.3),
-                (sx + sw * 0.15, sy + sw * 0.74),
-                (sx + sw * 0.5, sy + sw * 0.94),
-                (sx + sw * 0.85, sy + sw * 0.76),
-                (sx + sw * 0.85, sy + sw * 0.52),
-                (sx + sw * 0.52, sy + sw * 0.52),
+                (x0 + sw_box * 0.85, y0 + sw_box * 0.18),
+                (x0 + sw_box * 0.45, y0 + sw_box * 0.05),
+                (x0 + sw_box * 0.15, y0 + sw_box * 0.28),
+                (x0 + sw_box * 0.50, cy),
+                (x0 + sw_box * 0.85, y0 + sw_box * 0.72),
+                (x0 + sw_box * 0.48, y0 + sw_box * 0.95),
+                (x0 + sw_box * 0.12, y0 + sw_box * 0.80),
             ]
-            _wobbly_polyline(draw, pts, rng, color=ink, width=stroke_w, wobble=wobble * 0.7)
-        else:
-            # 5-point star
-            r_out = sw * 0.52
-            r_in = sw * 0.22
-            star = []
-            for i in range(11):
-                ang = -math.pi / 2 + i * math.pi / 5
-                rad = r_out if i % 2 == 0 else r_in
-                star.append((cx + rad * math.cos(ang), cy + rad * math.sin(ang)))
-            _wobbly_polyline(draw, star, rng, color=ink, width=stroke_w, wobble=wobble * 0.5)
-        return
+            draw.line(pts, fill=255, width=stroke_w)
+        elif char == "G":
+            pts = [
+                (x0 + sw_box * 0.85, y0 + sw_box * 0.22),
+                (x0 + sw_box * 0.45, y0 + sw_box * 0.06),
+                (x0 + sw_box * 0.14, y0 + sw_box * 0.30),
+                (x0 + sw_box * 0.14, y0 + sw_box * 0.74),
+                (x0 + sw_box * 0.50, y0 + sw_box * 0.94),
+                (x0 + sw_box * 0.86, y0 + sw_box * 0.74),
+                (x0 + sw_box * 0.86, cy),
+                (x0 + sw_box * 0.52, cy),
+            ]
+            draw.line(pts, fill=255, width=stroke_w)
+        elif char == "K":
+            draw.line([(x0 + 3, y0), (x0 + 3, y0 + sw_box)], fill=255, width=stroke_w)
+            draw.line([(x0 + sw_box - 2, y0), (x0 + 3, cy)], fill=255, width=stroke_w)
+            draw.line([(x0 + 3, cy), (x0 + sw_box, y0 + sw_box)], fill=255, width=stroke_w)
+        elif char == "D":
+            pts = [
+                (x0 + 3, y0),
+                (x0 + 3, y0 + sw_box),
+                (x0 + sw_box * 0.6, y0 + sw_box * 0.95),
+                (x0 + sw_box * 0.9, cy),
+                (x0 + sw_box * 0.6, y0 + sw_box * 0.05),
+                (x0 + 3, y0),
+            ]
+            draw.line(pts, fill=255, width=stroke_w)
+        elif char == "T":
+            draw.line([(x0, y0 + 3), (x0 + sw_box, y0 + 3)], fill=255, width=stroke_w)
+            draw.line([(cx, y0 + 3), (cx, y0 + sw_box)], fill=255, width=stroke_w)
+        elif char == "H":
+            draw.line([(x0 + 2, y0), (x0 + 2, y0 + sw_box)], fill=255, width=stroke_w)
+            draw.line(
+                [(x0 + sw_box - 2, y0), (x0 + sw_box - 2, y0 + sw_box)], fill=255, width=stroke_w
+            )
+            draw.line([(x0 + 2, cy), (x0 + sw_box - 2, cy)], fill=255, width=stroke_w)
+    return np.asarray(canvas, dtype=np.float32) / 255.0
 
-    if cls == SketchClass.KEY:
-        if rng.random() < 0.6:
-            # Key glyph: ring + stem + teeth
-            r = sw * 0.22
-            draw.ellipse([sx, cy - r, sx + 2 * r, cy + r], outline=ink, width=stroke_w)
-            _wobbly_line(
-                draw, (sx + 2 * r, cy), (sx + sw, cy), rng, color=ink, width=stroke_w, wobble=0.7
-            )
-            _wobbly_line(
-                draw,
-                (sx + sw * 0.76, cy),
-                (sx + sw * 0.76, cy + sw * 0.24),
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=0.5,
-            )
-            _wobbly_line(
-                draw,
-                (sx + sw * 0.95, cy),
-                (sx + sw * 0.95, cy + sw * 0.20),
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=0.5,
-            )
-        else:
-            # Letter 'K'
-            _wobbly_line(
-                draw, (sx + sw * 0.2, sy), (sx + sw * 0.2, sy + sw), rng, color=ink, width=stroke_w
-            )
-            _wobbly_line(
-                draw, (sx + sw * 0.85, sy), (sx + sw * 0.2, cy), rng, color=ink, width=stroke_w
-            )
-            _wobbly_line(
-                draw, (sx + sw * 0.2, cy), (sx + sw * 0.88, sy + sw), rng, color=ink, width=stroke_w
-            )
-        return
 
-    if cls == SketchClass.DOOR:
-        if rng.random() < 0.65:
-            # Framed rectangle door + doorknob / bar
-            _wobbly_polyline(
-                draw,
+def _render_base_symbol_mask(
+    symbol_key: str,
+    font_path: str,
+    cell_px: int,
+    pen_style: str,
+) -> np.ndarray:
+    """Render deterministic base mask (0..1 float32) for a (font, symbol, pen_style) key."""
+    stroke_w, _, _ = _pen_params(pen_style)
+    if symbol_key == "empty":
+        return np.zeros((cell_px, cell_px), dtype=np.float32)
+    if symbol_key.startswith("char_"):
+        return _render_base_font_char_mask(symbol_key[5:], font_path, cell_px, pen_style)
+    if symbol_key.startswith("hazard_"):
+        direction = symbol_key.split("_", 1)[1]
+        h_mask = _render_base_font_char_mask(
+            "H", font_path, cell_px, pen_style, shift_x=-0.16, font_scale=0.52
+        )
+        arrow_img = Image.new("L", (cell_px, cell_px), color=0)
+        draw = ImageDraw.Draw(arrow_img)
+        _draw_arrow_on_mask(
+            draw,
+            direction,
+            cx=cell_px * 0.72,
+            cy=cell_px * 0.50,
+            span=cell_px * 0.44,
+            width=max(1, stroke_w),
+        )
+        a_mask = np.asarray(arrow_img, dtype=np.float32) / 255.0
+        return np.maximum(h_mask, a_mask)
+
+    canvas = Image.new("L", (cell_px, cell_px), color=0)
+    draw = ImageDraw.Draw(canvas)
+    pad = cell_px * 0.18
+    sw = cell_px - 2 * pad
+    cx, cy = cell_px * 0.5, cell_px * 0.5
+    if symbol_key == "goal_star":
+        r_out, r_in = sw * 0.52, sw * 0.22
+        pts = [
+            (
+                cx + (r_out if i % 2 == 0 else r_in) * math.cos(-math.pi / 2 + i * math.pi / 5),
+                cy + (r_out if i % 2 == 0 else r_in) * math.sin(-math.pi / 2 + i * math.pi / 5),
+            )
+            for i in range(11)
+        ]
+        draw.line(pts, fill=255, width=stroke_w)
+    elif symbol_key == "key_icon":
+        r = sw * 0.22
+        draw.ellipse([pad, cy - r, pad + 2 * r, cy + r], outline=255, width=stroke_w)
+        draw.line([(pad + 2 * r, cy), (pad + sw, cy)], fill=255, width=stroke_w)
+        draw.line(
+            [(pad + sw * 0.76, cy), (pad + sw * 0.76, cy + sw * 0.24)], fill=255, width=stroke_w
+        )
+        draw.line(
+            [(pad + sw * 0.96, cy), (pad + sw * 0.96, cy + sw * 0.20)], fill=255, width=stroke_w
+        )
+    elif symbol_key == "door_icon":
+        draw.rectangle(
+            [pad + sw * 0.14, pad, pad + sw * 0.86, pad + sw], outline=255, width=stroke_w
+        )
+        r = max(2.0, sw * 0.08)
+        draw.ellipse([cx + sw * 0.12 - r, cy - r, cx + sw * 0.12 + r, cy + r], fill=255)
+    elif symbol_key == "trap_icon":
+        draw.line(
+            [
+                (cx, pad + sw * 0.08),
+                (pad + sw * 0.92, pad + sw * 0.92),
+                (pad + sw * 0.08, pad + sw * 0.92),
+                (cx, pad + sw * 0.08),
+            ],
+            fill=255,
+            width=stroke_w,
+        )
+    elif symbol_key == "wall_solid":
+        draw.rectangle([pad * 0.5, pad * 0.5, cell_px - pad * 0.5, cell_px - pad * 0.5], fill=255)
+    elif symbol_key == "wall_hatched":
+        p0, p1 = pad * 0.5, cell_px - pad * 0.5
+        step = max(5.0, (p1 - p0) / 5.5)
+        t = 0.0
+        span = p1 - p0
+        while t <= span * 2.0:
+            draw.line(
                 [
-                    (sx + sw * 0.14, sy),
-                    (sx + sw * 0.86, sy),
-                    (sx + sw * 0.86, sy + sw),
-                    (sx + sw * 0.14, sy + sw),
-                    (sx + sw * 0.14, sy),
+                    (p0 + max(0.0, t - span), p0 + min(span, t)),
+                    (p0 + min(span, t), p0 + max(0.0, t - span)),
                 ],
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=wobble * 0.6,
-            )
-            r = max(2.0, sw * 0.08)
-            draw.ellipse([cx + sw * 0.12 - r, cy - r, cx + sw * 0.12 + r, cy + r], fill=ink)
-        else:
-            # Letter 'D'
-            _wobbly_polyline(
-                draw,
-                [
-                    (sx + sw * 0.2, sy),
-                    (sx + sw * 0.2, sy + sw),
-                    (sx + sw * 0.6, sy + sw * 0.95),
-                    (sx + sw * 0.86, cy),
-                    (sx + sw * 0.6, sy + sw * 0.05),
-                    (sx + sw * 0.2, sy),
-                ],
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=wobble * 0.6,
-            )
-        return
-
-    if cls == SketchClass.TRAP:
-        if rng.random() < 0.65:
-            # Spike triangle
-            _wobbly_polyline(
-                draw,
-                [
-                    (cx, sy + sw * 0.08),
-                    (sx + sw * 0.92, sy + sw * 0.92),
-                    (sx + sw * 0.08, sy + sw * 0.92),
-                    (cx, sy + sw * 0.08),
-                ],
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=wobble * 0.6,
-            )
-        else:
-            # Letter 'T'
-            _wobbly_line(
-                draw,
-                (sx + sw * 0.1, sy + sw * 0.15),
-                (sx + sw * 0.9, sy + sw * 0.15),
-                rng,
-                color=ink,
-                width=stroke_w,
-            )
-            _wobbly_line(
-                draw, (cx, sy + sw * 0.15), (cx, sy + sw * 0.95), rng, color=ink, width=stroke_w
-            )
-        return
-
-    if cls == SketchClass.HAZARD:
-        style = int(rng.integers(0, 3))
-        if style == 0:
-            # Diamond
-            _wobbly_polyline(
-                draw,
-                [(cx, sy), (sx + sw, cy), (cx, sy + sw), (sx, cy), (cx, sy)],
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=wobble * 0.6,
-            )
-            _wobbly_line(
-                draw,
-                (cx, sy + sw * 0.28),
-                (cx, sy + sw * 0.62),
-                rng,
-                color=ink,
+                fill=255,
                 width=max(1, stroke_w),
             )
-            draw.ellipse([cx - 2, sy + sw * 0.72 - 2, cx + 2, sy + sw * 0.72 + 2], fill=ink)
-        elif style == 1:
-            # Lightning bolt
-            _wobbly_polyline(
-                draw,
-                [
-                    (cx + sw * 0.15, sy),
-                    (cx - sw * 0.25, cy),
-                    (cx + sw * 0.12, cy),
-                    (cx - sw * 0.18, sy + sw),
-                ],
-                rng,
-                color=ink,
-                width=stroke_w,
-                wobble=wobble * 0.5,
-            )
-        else:
-            # Letter 'H'
-            _wobbly_line(
-                draw,
-                (sx + sw * 0.18, sy),
-                (sx + sw * 0.18, sy + sw),
-                rng,
-                color=ink,
-                width=stroke_w,
-            )
-            _wobbly_line(
-                draw,
-                (sx + sw * 0.82, sy),
-                (sx + sw * 0.82, sy + sw),
-                rng,
-                color=ink,
-                width=stroke_w,
-            )
-            _wobbly_line(
-                draw, (sx + sw * 0.18, cy), (sx + sw * 0.82, cy), rng, color=ink, width=stroke_w
-            )
-        return
-
-    # SketchClass.UNKNOWN — rejection class trained across 5 distinct OOD defect subtypes
-    subtype = str(REJECTION_SUBTYPES[int(rng.integers(0, len(REJECTION_SUBTYPES)))])
-    _draw_unknown_subtype(
-        canvas, subtype, x0, y0, size, rng, ink=ink, stroke_w=stroke_w, wobble=wobble
-    )
+            t += step
+        draw.rectangle([p0, p0, p1, p1], outline=255, width=max(1, stroke_w))
+    elif symbol_key == "wall_scribbled":
+        p0, p1 = pad * 0.55, cell_px - pad * 0.55
+        rows = np.linspace(p0, p1, 7)
+        pts = [(p0 if i % 2 == 0 else p1, float(y)) for i, y in enumerate(rows)]
+        draw.line(pts, fill=255, width=max(2, stroke_w))
+        draw.line([(p0, p0), (p1, p1)], fill=255, width=max(1, stroke_w))
+        draw.line([(p1, p0), (p0, p1)], fill=255, width=max(1, stroke_w))
+    return np.asarray(canvas, dtype=np.float32) / 255.0
 
 
-def _draw_unknown_subtype(
-    canvas: Image.Image,
-    subtype: str,
-    x0: float,
-    y0: float,
-    size: float,
+def _symbol_keys_for_class(cls: int, *, hazard_dir: str | None = None) -> tuple[str, ...]:
+    if cls == SketchClass.EMPTY:
+        return ("empty",)
+    if cls == SketchClass.WALL:
+        return tuple(f"wall_{w}" for w in WALL_STYLES)
+    if cls == SketchClass.START:
+        return ("char_S",)
+    if cls == SketchClass.GOAL:
+        return ("char_G", "goal_star")
+    if cls == SketchClass.KEY:
+        return ("char_K", "key_icon")
+    if cls == SketchClass.DOOR:
+        return ("char_D", "door_icon")
+    if cls == SketchClass.TRAP:
+        return ("char_T", "trap_icon")
+    if cls == SketchClass.HAZARD:
+        if hazard_dir in HAZARD_DIRS:
+            return (f"hazard_{hazard_dir}",)
+        return tuple(f"hazard_{d}" for d in HAZARD_DIRS)
+    return ()
+
+
+class GlyphMaskCache:
+    """In-RAM cache strictly storing base (font, symbol, pen_style) masks.
+
+    Enforces train_fonts and val_fonts are completely disjoint sets.
+    """
+
+    def __init__(
+        self,
+        train_fonts: Sequence[str],
+        val_fonts: Sequence[str],
+        *,
+        cell_px: int = 48,
+        enabled: bool = True,
+    ) -> None:
+        t_set = set(train_fonts)
+        v_set = set(val_fonts)
+        if t_set & v_set:
+            raise ValueError(
+                f"Train and val fonts must be disjoint! Overlap: {sorted(t_set & v_set)}"
+            )
+        self.train_fonts = tuple(train_fonts)
+        self.val_fonts = tuple(val_fonts)
+        self.cell_px = cell_px
+        self.enabled = enabled
+        self._cache: dict[tuple[str, str, str], np.ndarray] = {}
+        self.split_access: dict[str, set[str]] = {"train": set(), "val": set()}
+
+    def get(self, font_path: str, symbol_key: str, pen_style: str, *, split: str) -> np.ndarray:
+        if split == "train" and font_path not in self.train_fonts:
+            raise ValueError(f"Font {font_path} not authorized for train split!")
+        if split == "val" and font_path not in self.val_fonts:
+            raise ValueError(f"Font {font_path} not authorized for val split!")
+        self.split_access[split].add(font_path)
+        key = (font_path, symbol_key, pen_style)
+        if self.enabled and key in self._cache:
+            return self._cache[key]
+        mask = _render_base_symbol_mask(symbol_key, font_path, self.cell_px, pen_style)
+        if self.enabled:
+            self._cache[key] = mask
+        return mask
+
+    def size_bytes(self) -> int:
+        return sum(arr.nbytes for arr in self._cache.values())
+
+
+def _apply_fresh_wobble_and_thickness(mask: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Apply fresh elastic wobble and morphological thickness jitter per sample."""
+    h, w = mask.shape
+    if mask.max() < 1e-4:
+        return mask
+    # Thickness jitter (erode or dilate randomly)
+    th_choice = int(rng.integers(0, 4))
+    if th_choice == 1:
+        mask = binary_dilation(mask > 0.35, iterations=1).astype(np.float32) * mask.max()
+    elif th_choice == 2:
+        er = binary_erosion(mask > 0.35, iterations=1)
+        if er.any():
+            mask = er.astype(np.float32) * mask.max()
+
+    # Smooth elastic wobble displacement field
+    amp = float(rng.uniform(0.3, 1.5))
+    dx = gaussian_filter(rng.normal(0.0, amp, (h, w)).astype(np.float32), sigma=6.0) * 3.0
+    dy = gaussian_filter(rng.normal(0.0, amp, (h, w)).astype(np.float32), sigma=6.0) * 3.0
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    warped = map_coordinates(mask, [yy + dy, xx + dx], order=1, mode="constant", cval=0.0)
+    return np.clip(warped, 0.0, 1.0).astype(np.float32)
+
+
+def _draw_unknown_mask(
+    cell_px: int,
     rng: np.random.Generator,
+    font_path: str,
+    pen_style: str,
+    cache: GlyphMaskCache | None,
+    split: str,
     *,
-    ink: int,
-    stroke_w: int,
-    wobble: float,
-) -> None:
-    draw = ImageDraw.Draw(canvas)
+    exclude_subtype: str | None = None,
+    only_subtype: str | None = None,
+) -> np.ndarray:
+    if only_subtype is not None:
+        subtype = only_subtype
+    else:
+        pool = [s for s in REJECTION_SUBTYPES if s != exclude_subtype]
+        subtype = str(pool[int(rng.integers(0, len(pool)))])
+
     if subtype == "smudge":
-        arr = np.zeros((int(size), int(size)), dtype=np.float32)
+        arr = np.zeros((cell_px, cell_px), dtype=np.float32)
+        yy, xx = np.ogrid[:cell_px, :cell_px]
         for _ in range(int(rng.integers(3, 7))):
-            rr = int(rng.uniform(size * 0.2, size * 0.8))
-            cc = int(rng.uniform(size * 0.2, size * 0.8))
-            rad = int(rng.uniform(size * 0.12, size * 0.28))
-            yy, xx = np.ogrid[: int(size), : int(size)]
-            arr[(yy - rr) ** 2 + (xx - cc) ** 2 <= rad**2] = rng.uniform(0.35, 0.8)
-        arr = gaussian_filter(arr, sigma=rng.uniform(2.0, 4.0))
-        patch = np.asarray(
-            canvas.crop((int(x0), int(y0), int(x0 + size), int(y0 + size))), dtype=np.float32
-        )
-        patch = np.clip(patch * (1.0 - 0.85 * arr), 0.0, 255.0).astype(np.uint8)
-        canvas.paste(Image.fromarray(patch), (int(x0), int(y0)))
-    elif subtype == "partial_symbol":
+            rr = int(rng.uniform(cell_px * 0.2, cell_px * 0.8))
+            cc = int(rng.uniform(cell_px * 0.2, cell_px * 0.8))
+            rad = int(rng.uniform(cell_px * 0.12, cell_px * 0.28))
+            arr[(yy - rr) ** 2 + (xx - cc) ** 2 <= rad**2] = float(rng.uniform(0.45, 0.9))
+        return np.clip(gaussian_filter(arr, sigma=float(rng.uniform(2.0, 4.0))), 0.0, 1.0)
+
+    if subtype == "partial_symbol":
         base_cls = int(rng.integers(2, 8))
-        _draw_symbol(canvas, base_cls, x0, y0, size, rng, ink=ink, stroke_w=stroke_w, wobble=wobble)
-        # Erase 45-70% of the symbol with paper color
-        paper = int(rng.uniform(225, 248))
+        keys = _symbol_keys_for_class(base_cls)
+        skey = keys[int(rng.integers(0, len(keys)))]
+        m = (
+            cache.get(font_path, skey, pen_style, split=split).copy()
+            if cache is not None
+            else _render_base_symbol_mask(skey, font_path, cell_px, pen_style)
+        )
+        m = _apply_fresh_wobble_and_thickness(m, rng)
+        cut = int(cell_px * rng.uniform(0.32, 0.56))
         if rng.random() < 0.5:
-            ex = x0 + size * rng.uniform(0.32, 0.55)
-            draw.rectangle([ex, y0, x0 + size, y0 + size], fill=paper)
+            m[:, cut:] = 0.0
         else:
-            ey = y0 + size * rng.uniform(0.32, 0.55)
-            draw.rectangle([x0, ey, x0 + size, y0 + size], fill=paper)
-    elif subtype == "double_drawn":
+            m[cut:, :] = 0.0
+        return m
+
+    if subtype == "double_drawn":
         c1 = int(rng.integers(2, 8))
         c2 = int(rng.integers(2, 8))
         while c2 == c1:
             c2 = int(rng.integers(2, 8))
-        _draw_symbol(canvas, c1, x0, y0, size, rng, ink=ink, stroke_w=stroke_w, wobble=wobble)
-        _draw_symbol(canvas, c2, x0, y0, size, rng, ink=ink, stroke_w=stroke_w, wobble=wobble)
-    elif subtype == "out_of_legend":
-        # Random unseen strokes resembling letters/digits/zigzags not in legend
-        n_strokes = int(rng.integers(2, 5))
-        pts = [
-            (
-                x0 + rng.uniform(0.18, 0.82) * size,
-                y0 + rng.uniform(0.18, 0.82) * size,
-            )
-            for _ in range(n_strokes + 1)
-        ]
-        _wobbly_polyline(draw, pts, rng, color=ink, width=stroke_w, wobble=wobble)
-        if rng.random() < 0.5:
-            r = size * rng.uniform(0.12, 0.25)
-            cx = x0 + size * rng.uniform(0.35, 0.65)
-            cy = y0 + size * rng.uniform(0.35, 0.65)
-            draw.arc([cx - r, cy - r, cx + r, cy + r], start=20, end=290, fill=ink, width=stroke_w)
-    else:  # heavy_blotch / crossed-out scribble
-        for _ in range(int(rng.integers(5, 10))):
-            p0 = (x0 + rng.uniform(0.1, 0.9) * size, y0 + rng.uniform(0.1, 0.9) * size)
-            p1 = (x0 + rng.uniform(0.1, 0.9) * size, y0 + rng.uniform(0.1, 0.9) * size)
-            _wobbly_line(draw, p0, p1, rng, color=ink, width=max(2, stroke_w), wobble=wobble * 1.4)
+        k1 = _symbol_keys_for_class(c1)[0]
+        k2 = _symbol_keys_for_class(c2)[0]
+        m1 = (
+            cache.get(font_path, k1, pen_style, split=split)
+            if cache is not None
+            else _render_base_symbol_mask(k1, font_path, cell_px, pen_style)
+        )
+        m2 = (
+            cache.get(font_path, k2, pen_style, split=split)
+            if cache is not None
+            else _render_base_symbol_mask(k2, font_path, cell_px, pen_style)
+        )
+        return np.maximum(
+            _apply_fresh_wobble_and_thickness(m1, rng),
+            _apply_fresh_wobble_and_thickness(m2, rng),
+        )
+
+    if subtype == "out_of_legend":
+        ch = str(
+            ["A", "B", "C", "E", "F", "L", "M", "P", "Q", "W", "Z", "?", "3", "7"][
+                int(rng.integers(0, 14))
+            ]
+        )
+        img = Image.new("L", (cell_px, cell_px), color=0)
+        draw = ImageDraw.Draw(img)
+        if font_path != DEFAULT_FALLBACK_FONT and Path(font_path).exists():
+            font = ImageFont.truetype(font_path, max(12, int(round(cell_px * 0.64))))
+            bbox = draw.textbbox((0, 0), ch, font=font)
+            tx = (cell_px - (bbox[2] - bbox[0])) * 0.5 - bbox[0]
+            ty = (cell_px - (bbox[3] - bbox[1])) * 0.5 - bbox[1]
+            draw.text((tx, ty), ch, fill=255, font=font)
+        else:
+            pts = [
+                (rng.uniform(0.18, 0.82) * cell_px, rng.uniform(0.18, 0.82) * cell_px)
+                for _ in range(4)
+            ]
+            draw.line(pts, fill=255, width=max(2, _pen_params(pen_style)[0]))
+        return np.asarray(img, dtype=np.float32) / 255.0
+
+    # heavy_blotch
+    img = Image.new("L", (cell_px, cell_px), color=0)
+    draw = ImageDraw.Draw(img)
+    for _ in range(int(rng.integers(6, 11))):
+        p0 = (rng.uniform(0.08, 0.92) * cell_px, rng.uniform(0.08, 0.92) * cell_px)
+        p1 = (rng.uniform(0.08, 0.92) * cell_px, rng.uniform(0.08, 0.92) * cell_px)
+        draw.line([p0, p1], fill=255, width=max(2, _pen_params(pen_style)[0]))
+    return np.asarray(img, dtype=np.float32) / 255.0
 
 
-def _apply_paper_and_lighting(img: Image.Image, rng: np.random.Generator) -> Image.Image:
-    arr = np.asarray(img, dtype=np.float32) / 255.0
-    h, w = arr.shape
+def _compose_cell_image(
+    ink_mask: np.ndarray,
+    pen_style: str,
+    rng: np.random.Generator,
+    *,
+    apply_aug: bool = True,
+    add_border: bool = True,
+    rotation_deg: float = 10.0,
+) -> np.ndarray:
+    """Apply fresh pen grain, border, stray marks, rotation, lighting, texture, blur, noise."""
+    h, w = ink_mask.shape
+    _, base_opacity, pen_grain = _pen_params(pen_style)
+    paper = float(rng.uniform(0.86, 0.98)) if apply_aug else 0.96
 
-    # Smooth uneven lighting gradient
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    yy /= max(1, h - 1)
-    xx /= max(1, w - 1)
-    gx = rng.uniform(-0.22, 0.22)
-    gy = rng.uniform(-0.22, 0.22)
-    light = 1.0 + gx * (xx - 0.5) + gy * (yy - 0.5)
-    # Paper texture (low-freq + fine grain)
-    coarse = gaussian_filter(
-        rng.normal(0.0, 0.05, (h // 4 + 1, w // 4 + 1)).astype(np.float32), 1.5
-    )
-    coarse = np.kron(coarse, np.ones((4, 4), dtype=np.float32))[:h, :w]
-    grain = rng.normal(0.0, rng.uniform(0.01, 0.035), (h, w)).astype(np.float32)
+    arr = np.full((h, w), paper, dtype=np.float32)
+    if apply_aug and add_border:
+        gw = int(rng.integers(1, 3))
+        gc = float(rng.uniform(0.25, 0.55))
+        if rng.random() < 0.9:
+            arr[:gw, :] = gc
+        if rng.random() < 0.9:
+            arr[-gw:, :] = gc
+        if rng.random() < 0.9:
+            arr[:, :gw] = gc
+        if rng.random() < 0.9:
+            arr[:, -gw:] = gc
 
-    out = np.clip(arr * light + coarse + grain, 0.0, 1.0)
-    out_img = Image.fromarray((out * 255.0).astype(np.uint8), mode="L")
-    if rng.random() < 0.7:
-        out_img = out_img.filter(ImageFilter.GaussianBlur(radius=float(rng.uniform(0.3, 1.1))))
-    return out_img
+    if ink_mask.max() > 1e-4:
+        opacity = float(np.clip(base_opacity * rng.uniform(0.8, 1.15), 0.35, 1.0))
+        if apply_aug and pen_grain > 0.0:
+            tex = np.clip(1.0 + rng.normal(0.0, pen_grain, (h, w)).astype(np.float32), 0.4, 1.2)
+        else:
+            tex = 1.0
+        ink_strength = np.clip(ink_mask * opacity * tex, 0.0, 1.0)
+        arr = arr * (1.0 - ink_strength) + (0.04 * ink_strength)
+
+    if apply_aug and rng.random() < 0.3:
+        # Stray mark / dust fleck
+        rr = int(rng.integers(2, h - 2))
+        cc = int(rng.integers(2, w - 2))
+        arr[rr - 1 : rr + 1, cc - 1 : cc + 1] *= float(rng.uniform(0.3, 0.7))
+
+    if apply_aug:
+        angle = float(rng.uniform(-rotation_deg, rotation_deg))
+        im = Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
+        im = im.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=int(paper * 255))
+        if rng.random() < 0.65:
+            im = im.filter(ImageFilter.GaussianBlur(radius=float(rng.uniform(0.25, 0.95))))
+        arr = np.asarray(im, dtype=np.float32) / 255.0
+
+        # Fresh uneven lighting gradient + paper texture + pixel noise
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        yy = yy / max(1, h - 1) - 0.5
+        xx = xx / max(1, w - 1) - 0.5
+        light = 1.0 + float(rng.uniform(-0.22, 0.22)) * xx + float(rng.uniform(-0.22, 0.22)) * yy
+        coarse = gaussian_filter(
+            rng.normal(0.0, 0.04, (h // 4 + 1, w // 4 + 1)).astype(np.float32), 1.3
+        )
+        coarse = np.kron(coarse, np.ones((4, 4), dtype=np.float32))[:h, :w]
+        noise = rng.normal(0.0, float(rng.uniform(0.008, 0.03)), (h, w)).astype(np.float32)
+        arr = np.clip(arr * light + coarse + noise, 0.0, 1.0)
+
+    return ((arr - 0.5) / 0.5)[None, :, :].astype(np.float32)
+
+
+def render_single_cell(
+    cls: int,
+    *,
+    cell_px: int = 48,
+    rng: np.random.Generator | None = None,
+    apply_aug: bool = True,
+    font_path: str = DEFAULT_FALLBACK_FONT,
+    pen_style: str | None = None,
+    hazard_dir: str | None = None,
+    cache: GlyphMaskCache | None = None,
+    split: str = "train",
+    exclude_subtype: str | None = None,
+    only_subtype: str | None = None,
+) -> np.ndarray:
+    """Render one normalized (1, cell_px, cell_px) cell using fresh stochastic augmentations."""
+    gen = rng if rng is not None else np.random.default_rng()
+    pen = pen_style or str(PEN_STYLES[int(gen.integers(0, len(PEN_STYLES)))])
+
+    if cls == SketchClass.UNKNOWN:
+        mask = _draw_unknown_mask(
+            cell_px,
+            gen,
+            font_path,
+            pen,
+            cache,
+            split,
+            exclude_subtype=exclude_subtype,
+            only_subtype=only_subtype,
+        )
+    else:
+        keys = _symbol_keys_for_class(cls, hazard_dir=hazard_dir)
+        skey = keys[int(gen.integers(0, len(keys)))]
+        base = (
+            cache.get(font_path, skey, pen, split=split)
+            if cache is not None
+            else _render_base_symbol_mask(skey, font_path, cell_px, pen)
+        )
+        mask = _apply_fresh_wobble_and_thickness(base, gen) if apply_aug else base
+    return _compose_cell_image(mask, pen, gen, apply_aug=apply_aug)
 
 
 def render_sketch_board(
@@ -449,82 +563,53 @@ def render_sketch_board(
     rng: np.random.Generator | None = None,
     apply_perspective: bool = True,
     apply_aug: bool = True,
+    fonts: Sequence[str] = (DEFAULT_FALLBACK_FONT,),
+    cache: GlyphMaskCache | None = None,
+    split: str = "val",
+    hazard_dirs: dict[tuple[int, int], str] | None = None,
+    only_unknown_subtype: str | None = None,
 ) -> tuple[Image.Image, list[tuple[float, float]]]:
-    """Render a full (H, W) SketchClass grid as a synthetic hand-drawn grayscale image.
-
-    Returns (board_image, corners_px) where corners_px are the 4 warped grid corners
-    (TL, TR, BR, BL) so callers can test perspective rectification end-to-end.
-    """
+    """Render a full (H, W) SketchClass grid as a grayscale board image with perspective."""
     gen = rng if rng is not None else np.random.default_rng()
     h, w = labels.shape
     margin = cell_px // 2
     bw, bh = w * cell_px + 2 * margin, h * cell_px + 2 * margin
-    paper_val = int(gen.uniform(226, 248)) if apply_aug else 245
-    canvas = Image.new("L", (bw, bh), color=paper_val)
-    draw = ImageDraw.Draw(canvas)
+    paper_val = int(gen.uniform(222, 248)) if apply_aug else 245
+    canvas = np.full((bh, bw), float(paper_val) / 255.0, dtype=np.float32)
 
-    grid_ink = int(gen.uniform(50, 120)) if apply_aug else 60
-    grid_w = int(gen.integers(1, 3)) if apply_aug else 2
-    wobble = float(gen.uniform(0.6, 1.8)) if apply_aug else 0.5
+    pen = str(PEN_STYLES[int(gen.integers(0, len(PEN_STYLES)))])
+    font = str(fonts[int(gen.integers(0, len(fonts)))])
 
-    # Draw wobbly grid lines
-    for r in range(h + 1):
-        y = margin + r * cell_px
-        _wobbly_line(
-            draw,
-            (margin, y),
-            (margin + w * cell_px, y),
-            gen,
-            color=grid_ink,
-            width=grid_w,
-            wobble=wobble,
-        )
-    for c in range(w + 1):
-        x = margin + c * cell_px
-        _wobbly_line(
-            draw,
-            (x, margin),
-            (x, margin + h * cell_px),
-            gen,
-            color=grid_ink,
-            width=grid_w,
-            wobble=wobble,
-        )
-
-    # Draw each cell's symbol
     for r in range(h):
         for c in range(w):
-            ink = int(gen.uniform(15, 75)) if apply_aug else 25
-            sw = int(gen.integers(2, 5)) if apply_aug else 3
-            _draw_symbol(
-                canvas,
-                int(labels[r, c]),
-                margin + c * cell_px,
-                margin + r * cell_px,
-                float(cell_px),
-                gen,
-                ink=ink,
-                stroke_w=sw,
-                wobble=wobble,
+            cls = int(labels[r, c])
+            hdir = hazard_dirs.get((r, c)) if hazard_dirs else None
+            cell_norm = render_single_cell(
+                cls,
+                cell_px=cell_px,
+                rng=gen,
+                apply_aug=apply_aug,
+                font_path=font,
+                pen_style=pen,
+                hazard_dir=hdir,
+                cache=cache,
+                split=split,
+                only_subtype=only_unknown_subtype if cls == SketchClass.UNKNOWN else None,
             )
+            patch = np.clip(cell_norm[0] * 0.5 + 0.5, 0.0, 1.0)
+            y0, x0 = margin + r * cell_px, margin + c * cell_px
+            canvas[y0 : y0 + cell_px, x0 : x0 + cell_px] = patch
 
-    if apply_aug:
-        # Random stray marks across the page
-        for _ in range(int(gen.integers(0, 6))):
-            px, py = gen.uniform(0, bw), gen.uniform(0, bh)
-            ang = gen.uniform(0, 2 * math.pi)
-            ln = gen.uniform(3, 14)
-            _wobbly_line(
-                draw,
-                (px, py),
-                (px + ln * math.cos(ang), py + ln * math.sin(ang)),
-                gen,
-                color=int(gen.uniform(40, 150)),
-                width=1,
-                wobble=0.5,
-                segments=2,
-            )
-        canvas = _apply_paper_and_lighting(canvas, gen)
+    img = Image.fromarray((canvas * 255.0).astype(np.uint8), mode="L")
+    draw = ImageDraw.Draw(img)
+    grid_ink = int(gen.uniform(55, 115)) if apply_aug else 60
+    grid_w = int(gen.integers(1, 3)) if apply_aug else 2
+    for r in range(h + 1):
+        y = margin + r * cell_px
+        draw.line([(margin, y), (margin + w * cell_px, y)], fill=grid_ink, width=grid_w)
+    for c in range(w + 1):
+        x = margin + c * cell_px
+        draw.line([(x, margin), (x, margin + h * cell_px)], fill=grid_ink, width=grid_w)
 
     corners = [
         (float(margin), float(margin)),
@@ -532,25 +617,22 @@ def render_sketch_board(
         (float(margin + w * cell_px), float(margin + h * cell_px)),
         (float(margin), float(margin + h * cell_px)),
     ]
-
     if apply_perspective and apply_aug:
-        jit = cell_px * 0.16
-        warped_corners = [
+        jit = cell_px * 0.14
+        warped = [
             (cx + float(gen.uniform(-jit, jit)), cy + float(gen.uniform(-jit, jit)))
             for cx, cy in corners
         ]
-        # PIL PERSPECTIVE maps destination pixels -> source pixels
-        coeffs = find_perspective_coeffs(warped_corners, corners)
-        canvas = canvas.transform(
+        coeffs = find_perspective_coeffs(warped, corners)
+        img = img.transform(
             (bw, bh),
             Image.Transform.PERSPECTIVE,
             coeffs,
             resample=Image.Resampling.BILINEAR,
             fillcolor=paper_val,
         )
-        return canvas, warped_corners
-
-    return canvas, corners
+        return img, warped
+    return img, corners
 
 
 def rectify_and_crop_cells(
@@ -580,48 +662,49 @@ def rectify_and_crop_cells(
     arr = np.asarray(rect, dtype=np.float32) / 255.0
     cells = arr.reshape(grid_height, cell_px, grid_width, cell_px).transpose(0, 2, 1, 3)
     cells = cells.reshape(grid_height * grid_width, 1, cell_px, cell_px)
-    # Normalize to [-1, 1]
     return (cells - 0.5) / 0.5
 
 
-def render_single_cell(
-    cls: int,
-    *,
-    cell_px: int = 48,
-    rng: np.random.Generator | None = None,
-    apply_aug: bool = True,
+def apply_stress_degradation(
+    cells: np.ndarray,
+    kind: str,
+    level: float,
+    rng: np.random.Generator,
 ) -> np.ndarray:
-    """Render one augmented (1, cell_px, cell_px) normalized cell crop on the fly."""
-    gen = rng if rng is not None else np.random.default_rng()
-    paper_val = int(gen.uniform(226, 248)) if apply_aug else 245
-    canvas = Image.new("L", (cell_px, cell_px), color=paper_val)
-    draw = ImageDraw.Draw(canvas)
-
-    if apply_aug:
-        # Slight border grid lines mimicking cropped board edges
-        grid_ink = int(gen.uniform(55, 130))
-        grid_w = int(gen.integers(1, 3))
-        for p0, p1 in [
-            ((0, 0), (cell_px - 1, 0)),
-            ((0, cell_px - 1), (cell_px - 1, cell_px - 1)),
-            ((0, 0), (0, cell_px - 1)),
-            ((cell_px - 1, 0), (cell_px - 1, cell_px - 1)),
-        ]:
-            if gen.random() < 0.9:
-                _wobbly_line(
-                    draw, p0, p1, gen, color=grid_ink, width=grid_w, wobble=0.9, segments=3
-                )
-
-    ink = int(gen.uniform(15, 75)) if apply_aug else 25
-    sw = int(gen.integers(2, 5)) if apply_aug else 3
-    wobble = float(gen.uniform(0.6, 1.8)) if apply_aug else 0.5
-    _draw_symbol(canvas, cls, 0.0, 0.0, float(cell_px), gen, ink=ink, stroke_w=sw, wobble=wobble)
-    if apply_aug:
-        angle = float(gen.uniform(-10.0, 10.0))
-        canvas = canvas.rotate(angle, resample=Image.Resampling.BILINEAR, fillcolor=paper_val)
-        canvas = _apply_paper_and_lighting(canvas, gen)
-    arr = np.asarray(canvas, dtype=np.float32) / 255.0
-    return ((arr - 0.5) / 0.5)[None, :, :]
+    """Apply controlled stress degradation to normalized (N, 1, H, W) cell crops."""
+    out = np.empty_like(cells, dtype=np.float32)
+    for i in range(len(cells)):
+        arr = np.clip(cells[i, 0] * 0.5 + 0.5, 0.0, 1.0)
+        h, w = arr.shape
+        if kind == "blur":
+            arr = gaussian_filter(arr, sigma=float(level))
+        elif kind == "rotation":
+            ang = float(rng.choice([-1.0, 1.0]) * level)
+            im = Image.fromarray((arr * 255.0).astype(np.uint8), mode="L")
+            im = im.rotate(
+                ang, resample=Image.Resampling.BILINEAR, fillcolor=int(np.median(arr) * 255)
+            )
+            arr = np.asarray(im, dtype=np.float32) / 255.0
+        elif kind == "lighting_gradient":
+            xx = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
+            yy = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
+            grad = 1.0 + float(level) * (xx * float(rng.choice([-1, 1])) + yy * 0.5)
+            arr = np.clip(arr * grad, 0.0, 1.0)
+        elif kind == "contrast_drop":
+            mean_v = float(arr.mean())
+            arr = np.clip((arr - mean_v) * float(level) + mean_v, 0.0, 1.0)
+        elif kind == "stray_marks":
+            im = Image.fromarray((arr * 255.0).astype(np.uint8), mode="L")
+            draw = ImageDraw.Draw(im)
+            for _ in range(int(level)):
+                p0 = (rng.uniform(2, w - 2), rng.uniform(2, h - 2))
+                p1 = (p0[0] + rng.uniform(-12, 12), p0[1] + rng.uniform(-12, 12))
+                draw.line([p0, p1], fill=int(rng.uniform(10, 70)), width=int(rng.integers(1, 3)))
+            arr = np.asarray(im, dtype=np.float32) / 255.0
+        else:
+            raise ValueError(f"Unknown stress degradation kind: {kind}")
+        out[i, 0] = (arr - 0.5) / 0.5
+    return out
 
 
 def inject_unknown_cells(
@@ -642,13 +725,24 @@ def inject_unknown_cells(
     return out
 
 
-class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
-    """Streaming on-the-fly cell dataset drawn from real split maps (zero disk cache).
+def hazard_directions_from_map(spec: MapSpec) -> dict[tuple[int, int], str]:
+    """Extract initial arrow direction per hazard cell for rendering."""
+    out: dict[tuple[int, int], str] = {}
+    for hz in spec.hazards:
+        r0, c0 = hz.path[hz.start_index]
+        if len(hz.path) < 2:
+            out[(r0, c0)] = "right"
+            continue
+        r1, c1 = hz.position_and_state_after(1)[0]
+        dr, dc = r1 - r0, c1 - c0
+        out[(r0, c0)] = {(-1, 0): "up", (1, 0): "down", (0, -1): "left", (0, 1): "right"}.get(
+            (dr, dc), "right"
+        )
+    return out
 
-    When `balanced=True`, draws approximately uniformly across all 9 SketchClasses
-    (pulling real layout cells for classes 0..7 and generating rejection subtypes for 8)
-    while retaining map-level seed derivation tied strictly to `maps`.
-    """
+
+class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
+    """Streaming on-the-fly cell dataset with disjoint font cache and fresh stochastic aug."""
 
     def __init__(
         self,
@@ -658,8 +752,12 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         cell_px: int = 48,
         seed: int = 0,
         balanced: bool = True,
-        unknown_prob: float = 0.11,
+        unknown_prob: float = 1.0 / 9.0,
         apply_aug: bool = True,
+        fonts: Sequence[str] = (DEFAULT_FALLBACK_FONT,),
+        cache: GlyphMaskCache | None = None,
+        split: str = "train",
+        exclude_subtype: str | None = None,
     ) -> None:
         self.maps = list(maps)
         self.samples_per_epoch = samples_per_epoch
@@ -669,8 +767,11 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         self.balanced = balanced
         self.unknown_prob = unknown_prob
         self.apply_aug = apply_aug
+        self.fonts = tuple(fonts)
+        self.cache = cache
+        self.split = split
+        self.exclude_subtype = exclude_subtype
         self.label_grids = [map_spec_to_label_grid(m) for m in self.maps]
-        # Track which classes actually appear in this split (guarantees rare classes sampled)
         self.present_classes = sorted({int(c) for lg in self.label_grids for c in np.unique(lg)})
 
     def set_epoch(self, epoch: int) -> None:
@@ -692,5 +793,16 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
             r = int(rng.integers(0, lg.shape[0]))
             c = int(rng.integers(0, lg.shape[1]))
             cls = int(SketchClass.UNKNOWN) if rng.random() < self.unknown_prob else int(lg[r, c])
-        cell = render_single_cell(cls, cell_px=self.cell_px, rng=rng, apply_aug=self.apply_aug)
+
+        font_path = str(self.fonts[int(rng.integers(0, len(self.fonts)))])
+        cell = render_single_cell(
+            cls,
+            cell_px=self.cell_px,
+            rng=rng,
+            apply_aug=self.apply_aug,
+            font_path=font_path,
+            cache=self.cache,
+            split=self.split,
+            exclude_subtype=self.exclude_subtype,
+        )
         return cell, cls

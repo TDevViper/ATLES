@@ -28,7 +28,6 @@ from atlas.vision import (
     render_single_cell,
     render_sketch_board,
 )
-from atlas.vision.synthetic import _draw_unknown_subtype
 
 
 def test_synthetic_render_10x10_12x12_and_cnn_shapes() -> None:
@@ -60,11 +59,19 @@ def test_synthetic_render_10x10_12x12_and_cnn_shapes() -> None:
 
 
 def test_all_rejection_subtypes_and_streaming_dataset() -> None:
+    from atlas.vision import (
+        DEFAULT_FALLBACK_FONT,
+        GlyphMaskCache,
+        apply_stress_degradation,
+    )
+    from atlas.vision.synthetic import _draw_unknown_mask
+
     rng = np.random.default_rng(11)
     for subtype in REJECTION_SUBTYPES:
-        canvas = Image.new("L", (48, 48), color=240)
-        _draw_unknown_subtype(canvas, subtype, 0.0, 0.0, 48.0, rng, ink=30, stroke_w=3, wobble=1.0)
-        assert np.asarray(canvas).shape == (48, 48)
+        mask = _draw_unknown_mask(
+            48, rng, DEFAULT_FALLBACK_FONT, "pen", None, "train", only_subtype=subtype
+        )
+        assert mask.shape == (48, 48)
 
     maps = generate_splits(
         difficulties=[Difficulty.STATIC_MAZE, Difficulty.KEYS_DOORS, Difficulty.TRAPS],
@@ -73,12 +80,72 @@ def test_all_rejection_subtypes_and_streaming_dataset() -> None:
         size=10,
         master_seed=99,
     )["t"]
-    ds = OnTheFlySketchCellDataset(maps, samples_per_epoch=32, cell_px=48, seed=0, balanced=True)
-    x0, y0 = ds[0]
-    assert x0.shape == (1, 48, 48)
-    assert 0 <= y0 < NUM_CLASSES
+    cache = GlyphMaskCache(["font_a"], ["font_b"], cell_px=48, enabled=True)
+    # Disjointness enforced
+    with pytest.raises(ValueError, match="disjoint"):
+        GlyphMaskCache(["font_a", "font_x"], ["font_b", "font_x"])
+    # Unauthorized split font access blocked
+    with pytest.raises(ValueError, match="not authorized"):
+        cache.get("font_b", "char_S", "pen", split="train")
+    with pytest.raises(ValueError, match="not authorized"):
+        cache.get("font_a", "char_S", "pen", split="val")
+
+    ds1 = OnTheFlySketchCellDataset(
+        maps, samples_per_epoch=16, cell_px=48, seed=7, fonts=["font_a"], cache=cache, split="train"
+    )
+    ds2 = OnTheFlySketchCellDataset(
+        maps, samples_per_epoch=16, cell_px=48, seed=7, fonts=["font_a"], cache=cache, split="train"
+    )
+    # Determinism: same seed -> identical batch
+    for i in range(4):
+        x1, y1 = ds1[i]
+        x2, y2 = ds2[i]
+        assert y1 == y2
+        np.testing.assert_array_equal(x1, x2)
+
+    # Cached vs uncached statistical match (identical with same seed!)
+    cache_off = GlyphMaskCache(["font_a"], ["font_b"], cell_px=48, enabled=False)
+    ds_off = OnTheFlySketchCellDataset(
+        maps,
+        samples_per_epoch=8,
+        cell_px=48,
+        seed=7,
+        fonts=["font_a"],
+        cache=cache_off,
+        split="train",
+    )
+    b_on = np.stack([ds1[i][0] for i in range(8)])
+    b_off = np.stack([ds_off[i][0] for i in range(8)])
+    assert abs(float(b_on.mean()) - float(b_off.mean())) < 1e-6
+    assert abs(float(b_on.std()) - float(b_off.std())) < 1e-6
+
+    # Stress tests all 5 kinds
+    for kind, lvl in [
+        ("blur", 1.0),
+        ("rotation", 10.0),
+        ("lighting_gradient", 0.3),
+        ("contrast_drop", 0.5),
+        ("stray_marks", 2.0),
+    ]:
+        out = apply_stress_degradation(b_on[:2], kind, lvl, rng)
+        assert out.shape == (2, 1, 48, 48)
+
     cell = render_single_cell(int(SketchClass.UNKNOWN), cell_px=48, rng=rng, apply_aug=True)
     assert cell.shape == (1, 48, 48)
+
+
+def test_real_sheet_templates_never_loaded_by_training_or_eval() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    offenders: list[str] = []
+    targets = ("real_drawings_templates", "assigned_40_targets")
+    for folder in (repo_root / "src", repo_root / "experiments"):
+        for path in folder.rglob("*.py"):
+            if path.name == "build_real_drawing_sheets.py":
+                continue
+            txt = path.read_text(encoding="utf-8")
+            if any(t in txt for t in targets):
+                offenders.append(str(path.relative_to(repo_root)))
+    assert not offenders, f"Real-sheet maps referenced in training/eval code: {offenders}"
 
 
 def test_real_drawing_loader_empty_and_person_split(tmp_path: Path) -> None:

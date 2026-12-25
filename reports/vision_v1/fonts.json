@@ -1,0 +1,51 @@
+{
+  "reproducibility_apt_command": "DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fonts-breip=1:0.5.1-3 fonts-bwht=0.1-3 fonts-dancingscript=1.2-2 fonts-dkg-handwriting=0.17-1 fonts-femkeklaver=1.0-4 fonts-comic-neue=2.51-4 fonts-dejavu-core=2.37-8 fonts-dejavu-extra=2.37-8 fonts-dejavu-mono=2.37-8 fonts-freefont-ttf=20211204+svn4273-2 fonts-lato=2.015-1 fonts-ubuntu=0.869+git20240321-0ubuntu1 fonts-crosextra-carlito=20230309-2 fonts-crosextra-caladea=20200211-2 fonts-noto-mono=20201225-2",
+  "packages": {
+    "fonts-breip": {"version": "1:0.5.1-3", "license": "OFL-1.0"},
+    "fonts-bwht": {"version": "0.1-3", "license": "SIL-1.1"},
+    "fonts-dancingscript": {"version": "1.2-2", "license": "OFL-1.1"},
+    "fonts-dkg-handwriting": {"version": "0.17-1", "license": "GPL-3+"},
+    "fonts-femkeklaver": {"version": "1.0-4", "license": "CC-BY-SA-3"},
+    "fonts-comic-neue": {"version": "2.51-4", "license": "SIL-OFL-1.1"},
+    "fonts-dejavu-core": {"version": "2.37-8", "license": "bitstream-vera"},
+    "fonts-dejavu-extra": {"version": "2.37-8", "license": "bitstream-vera"},
+    "fonts-dejavu-mono": {"version": "2.37-8", "license": "bitstream-vera"},
+    "fonts-freefont-ttf": {"version": "20211204+svn4273-2", "license": "GPL-3+"},
+    "fonts-lato": {"version": "2.015-1", "license": "OFL-1.1"},
+    "fonts-ubuntu": {"version": "0.869+git20240321-0ubuntu1", "license": "Ubuntu-Font-Licence-1.0"},
+    "fonts-crosextra-carlito": {"version": "20230309-2", "license": "OFL-1.1"},
+    "fonts-crosextra-caladea": {"version": "20200211-2", "license": "OFL-1.1"},
+    "fonts-noto-mono": {"version": "20201225-2", "license": "OFL-1.1"},
+    "fonts-liberation": {"version": "1:2.1.5-3", "license": "SIL-OFL-1.1"},
+    "fonts-humor-sans": {"version": "1.0-4", "license": "SIL_Open_Font_License_1.1"}
+  },
+  "train_fonts": [
+    {"path": "/usr/share/fonts/truetype/breip/Breip.ttf", "package": "fonts-breip", "style": "handwriting"},
+    {"path": "/usr/share/fonts/opentype/bwht/BecauseWeBuild-Regular.otf", "package": "fonts-bwht", "style": "handwriting"},
+    {"path": "/usr/share/fonts/opentype/bwht/BecauseWeCreate-Regular.otf", "package": "fonts-bwht", "style": "handwriting"},
+    {"path": "/usr/share/fonts/opentype/bwht/BecauseWeLearn-Regular.otf", "package": "fonts-bwht", "style": "handwriting"},
+    {"path": "/usr/share/fonts/opentype/dancingscript/DancingScript-Regular.otf", "package": "fonts-dancingscript", "style": "handwriting"},
+    {"path": "/usr/share/fonts/truetype/fifthhorseman/dkg.ttf", "package": "fonts-dkg-handwriting", "style": "handwriting"},
+    {"path": "/usr/share/fonts/truetype/femkeklaver/femkeklaver.ttf", "package": "fonts-femkeklaver", "style": "handwriting"},
+    {"path": "/usr/share/fonts/truetype/humor-sans/Humor-Sans.ttf", "package": "fonts-humor-sans", "style": "handwriting"},
+    {"path": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "package": "fonts-dejavu-core", "style": "sans"},
+    {"path": "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf", "package": "fonts-dejavu-core", "style": "serif"},
+    {"path": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "package": "fonts-dejavu-mono", "style": "mono"},
+    {"path": "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", "package": "fonts-liberation", "style": "sans"},
+    {"path": "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf", "package": "fonts-liberation", "style": "serif"},
+    {"path": "/usr/share/fonts/truetype/lato/Lato-Regular.ttf", "package": "fonts-lato", "style": "sans"}
+  ],
+  "val_fonts": [
+    {"path": "/usr/share/fonts/opentype/comic-neue/ComicNeue-Regular.otf", "package": "fonts-comic-neue", "style": "handwriting"},
+    {"path": "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf", "package": "fonts-ubuntu", "style": "sans"},
+    {"path": "/usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf", "package": "fonts-crosextra-carlito", "style": "sans"},
+    {"path": "/usr/share/fonts/truetype/freefont/FreeSerif.ttf", "package": "fonts-freefont-ttf", "style": "serif"}
+  ],
+  "counts": {
+    "n_train_fonts": 14,
+    "n_train_handwriting_fonts": 8,
+    "n_val_fonts": 4,
+    "disjoint_paths": true,
+    "disjoint_packages": true
+  }
+}
