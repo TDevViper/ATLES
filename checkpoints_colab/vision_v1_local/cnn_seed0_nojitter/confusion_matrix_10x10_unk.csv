@@ -1,0 +1,10 @@
+,pred_empty,pred_wall,pred_start,pred_goal,pred_key,pred_door,pred_trap,pred_hazard,pred_unknown
+true_empty,4296,0,1,0,4,0,14,1,1
+true_wall,0,4475,0,0,0,0,0,0,0
+true_start,0,0,96,0,0,0,0,0,0
+true_goal,0,0,5,90,0,0,0,0,1
+true_key,0,0,0,0,23,0,0,0,0
+true_door,0,0,0,0,0,24,0,0,0
+true_trap,1,0,0,0,0,0,162,0,0
+true_hazard,0,0,0,0,1,0,0,45,0
+true_unknown,6,1,8,11,15,5,6,15,293
