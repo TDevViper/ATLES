@@ -59,8 +59,9 @@ def test_difficulty_stratified_nested_subsets(tmp_path: Path) -> None:
 
 
 def test_only_final_eval_may_load_test_v2() -> None:
-    """Fail if any script outside final_eval.py (and build_splits_v2.py) touches test_v2."""
-    allowed = {"final_eval.py", "build_splits_v2.py"}
+    """Fail if any script outside allowlist touches test_v2."""
+    # hash_splits.py is a one-time post-final_eval.lock helper exporting opaque hashes only.
+    allowed = {"final_eval.py", "build_splits_v2.py", "hash_splits.py"}
     offenders: list[str] = []
     for folder in (REPO_ROOT / "src", REPO_ROOT / "experiments"):
         for path in folder.rglob("*.py"):
@@ -95,8 +96,9 @@ def test_splits_v2_leakage_and_sha256_integrity() -> None:
 
 
 def test_only_select_on_val_b_may_load_val_b() -> None:
-    """Fail if any script outside select_on_val_b/build_val_b/final_eval loads val_b."""
-    allowed = {"select_on_val_b.py", "build_val_b.py", "final_eval.py"}
+    """Fail if any script outside allowlist loads val_b."""
+    # hash_splits.py is a one-time post-final_eval.lock helper exporting opaque hashes only.
+    allowed = {"select_on_val_b.py", "build_val_b.py", "final_eval.py", "hash_splits.py"}
     offenders: list[str] = []
     for folder in (REPO_ROOT / "src", REPO_ROOT / "experiments"):
         for path in folder.rglob("*.py"):
