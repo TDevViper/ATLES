@@ -1,0 +1,716 @@
+{
+  "cnn_val_10x10_clean_astar": {
+    "n_maps": 24,
+    "n_cells": 2400,
+    "cell_acc": {
+      "mean": 0.9995833333333334,
+      "ci_low": 0.9987499999999999,
+      "ci_high": 1.0
+    },
+    "whole_map_exact_match": {
+      "mean": 0.9583333333333334,
+      "ci_low": 0.875,
+      "ci_high": 1.0
+    },
+    "per_class_f1": {
+      "empty": 0.9995926680244399,
+      "wall": 1.0,
+      "start": 1.0,
+      "goal": 1.0,
+      "key": 0.0,
+      "door": 0.0,
+      "trap": 0.0,
+      "hazard": 0.0,
+      "unknown": 0.0
+    },
+    "rejection_auroc_p_unknown": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "rejection_auroc_1_minus_max_known": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "confusion_matrix": [
+      [
+        1227,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1124,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "astar_solvability_check": {
+      "n_maps": 24,
+      "invalid_parse_rate": 0.041666666666666664,
+      "invalid_reasons": {
+        "contains_unknown": 1
+      },
+      "solvability_changed_rate": {
+        "mean": 0.041666666666666664,
+        "ci_low": 0.0,
+        "ci_high": 0.125
+      },
+      "false_unsolvable_count": 1,
+      "false_solvable_count": 0,
+      "both_solvable_count": 23,
+      "mean_abs_path_len_delta": 0.0,
+      "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+    }
+  },
+  "cnn_val_10x10_with_unknown": {
+    "n_maps": 24,
+    "n_cells": 2400,
+    "cell_acc": {
+      "mean": 0.9941666666666666,
+      "ci_low": 0.9899999999999999,
+      "ci_high": 0.9979166666666668
+    },
+    "whole_map_exact_match": {
+      "mean": 0.625,
+      "ci_low": 0.4166666666666667,
+      "ci_high": 0.8333333333333334
+    },
+    "per_class_f1": {
+      "empty": 0.9987250318742031,
+      "wall": 0.9995355318160706,
+      "start": 1.0,
+      "goal": 0.9230769230769231,
+      "key": 0.0,
+      "door": 0.0,
+      "trap": 0.0,
+      "hazard": 0.0,
+      "unknown": 0.925531914893617
+    },
+    "rejection_auroc_p_unknown": {
+      "mean": 0.9886826086956522,
+      "ci_low": 0.9772202066841988,
+      "ci_high": 0.9983136056824554
+    },
+    "rejection_auroc_1_minus_max_known": {
+      "mean": 0.9995217391304347,
+      "ci_low": 0.9989432270268004,
+      "ci_high": 0.9999293572451209
+    },
+    "confusion_matrix": [
+      [
+        1175,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1076,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        4,
+        0,
+        2,
+        3,
+        1,
+        87
+      ]
+    ]
+  },
+  "cnn_val_12x12_clean_astar": {
+    "n_maps": 24,
+    "n_cells": 3456,
+    "cell_acc": {
+      "mean": 0.9988425925925926,
+      "ci_low": 0.9965277777777777,
+      "ci_high": 1.0
+    },
+    "whole_map_exact_match": {
+      "mean": 0.9583333333333334,
+      "ci_low": 0.875,
+      "ci_high": 1.0
+    },
+    "per_class_f1": {
+      "empty": 0.9989124524197933,
+      "wall": 1.0,
+      "start": 1.0,
+      "goal": 1.0,
+      "key": 0.0,
+      "door": 0.0,
+      "trap": 1.0,
+      "hazard": 0.0,
+      "unknown": 0.0
+    },
+    "rejection_auroc_p_unknown": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "rejection_auroc_1_minus_max_known": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "confusion_matrix": [
+      [
+        1837,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        1495,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        72,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "astar_solvability_check": {
+      "n_maps": 24,
+      "invalid_parse_rate": 0.041666666666666664,
+      "invalid_reasons": {
+        "contains_unknown": 1
+      },
+      "solvability_changed_rate": {
+        "mean": 0.041666666666666664,
+        "ci_low": 0.0,
+        "ci_high": 0.125
+      },
+      "false_unsolvable_count": 1,
+      "false_solvable_count": 0,
+      "both_solvable_count": 23,
+      "mean_abs_path_len_delta": 0.0,
+      "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+    }
+  },
+  "classical_val_10x10_with_unknown": {
+    "n_maps": 24,
+    "n_cells": 2400,
+    "cell_acc": {
+      "mean": 0.9754166666666665,
+      "ci_low": 0.9695833333333334,
+      "ci_high": 0.9812499999999998
+    },
+    "whole_map_exact_match": {
+      "mean": 0.08333333333333333,
+      "ci_low": 0.0,
+      "ci_high": 0.20833333333333334
+    },
+    "per_class_f1": {
+      "empty": 0.9944468175993165,
+      "wall": 0.9901639344262295,
+      "start": 0.96,
+      "goal": 0.92,
+      "key": 0.0,
+      "door": 0.0,
+      "trap": 0.0,
+      "hazard": 0.0,
+      "unknown": 0.7121951219512195
+    },
+    "rejection_auroc_p_unknown": {
+      "mean": 0.9750521739130436,
+      "ci_low": 0.9562510408836996,
+      "ci_high": 0.9873062801600733
+    },
+    "rejection_auroc_1_minus_max_known": {
+      "mean": 0.9788521739130434,
+      "ci_low": 0.9627949577198297,
+      "ci_high": 0.9895248476880252
+    },
+    "confusion_matrix": [
+      [
+        1164,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        12
+      ],
+      [
+        0,
+        1057,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        19
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        2,
+        2,
+        3,
+        3,
+        2,
+        9,
+        5,
+        73
+      ]
+    ]
+  },
+  "classical_val_12x12_clean": {
+    "n_maps": 24,
+    "n_cells": 3456,
+    "cell_acc": {
+      "mean": 0.9835069444444443,
+      "ci_low": 0.9782986111111112,
+      "ci_high": 0.9881365740740741
+    },
+    "whole_map_exact_match": {
+      "mean": 0.08333333333333333,
+      "ci_low": 0.0,
+      "ci_high": 0.20833333333333334
+    },
+    "per_class_f1": {
+      "empty": 0.9945385035499726,
+      "wall": 0.9895234876647516,
+      "start": 1.0,
+      "goal": 0.9787234042553191,
+      "key": 0.0,
+      "door": 0.0,
+      "trap": 0.9640287769784173,
+      "hazard": 0.0,
+      "unknown": 0.0
+    },
+    "rejection_auroc_p_unknown": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "rejection_auroc_1_minus_max_known": {
+      "mean": NaN,
+      "ci_low": NaN,
+      "ci_high": NaN
+    },
+    "confusion_matrix": [
+      [
+        1821,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20
+      ],
+      [
+        0,
+        1464,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        31
+      ],
+      [
+        0,
+        0,
+        24,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        67,
+        0,
+        5
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}
