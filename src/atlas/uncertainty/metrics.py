@@ -236,3 +236,70 @@ def evaluate_online_abstention_signals(
                 }
             )
     return pd.DataFrame(auc_rows), curves
+
+
+def paired_auroc_diff_bootstrap(
+    y_failure: np.ndarray,
+    signal_a: np.ndarray,
+    signal_b: np.ndarray,
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Paired map-bootstrap 95% CI for AUROC(signal_a) - AUROC(signal_b)."""
+    y = np.asarray(y_failure, dtype=int)
+    a = np.asarray(signal_a, dtype=float)
+    b = np.asarray(signal_b, dtype=float)
+    if len(np.unique(y)) < 2:
+        return (float("nan"), float("nan"), float("nan"))
+    point = float(roc_auc_score(y, a) - roc_auc_score(y, b))
+    rng = np.random.default_rng(seed)
+    n = len(y)
+    boots: list[float] = []
+    for _ in range(n_bootstrap):
+        idx = rng.integers(0, n, size=n)
+        yb = y[idx]
+        if len(np.unique(yb)) < 2:
+            continue
+        boots.append(float(roc_auc_score(yb, a[idx]) - roc_auc_score(yb, b[idx])))
+    if not boots:
+        return (point, point, point)
+    lo, hi = np.quantile(boots, [0.025, 0.975])
+    return (point, float(lo), float(hi))
+
+
+def evaluate_paired_auroc_diffs(
+    df: pd.DataFrame,
+    primary: str = "ent_first10",
+    baselines: tuple[str, ...] = ("revisits_first10", "bumps_backtracks_first10"),
+    *,
+    seed: int = 42,
+    n_bootstrap: int = 2000,
+) -> pd.DataFrame:
+    """Compute paired AUROC(primary) - AUROC(baseline) overall and per difficulty."""
+    rows: list[dict] = []
+    scopes: list[tuple[str, str, pd.DataFrame]] = [("overall", "ALL", df)]
+    for diff in sorted(df["difficulty"].unique()):
+        scopes.append(("difficulty", diff, df[df["difficulty"] == diff]))
+
+    for scope, diff, sub in scopes:
+        yf = (1 - sub["success"].astype(int)).to_numpy()
+        pa = sub[primary].to_numpy(dtype=float)
+        for base in baselines:
+            pb = sub[base].to_numpy(dtype=float)
+            diff_val, lo, hi = paired_auroc_diff_bootstrap(
+                yf, pa, pb, n_bootstrap=n_bootstrap, seed=seed
+            )
+            rows.append(
+                {
+                    "scope": scope,
+                    "difficulty": diff,
+                    "comparison": f"{primary} - {base}",
+                    "n_maps": int(len(sub)),
+                    "diff_auroc": diff_val,
+                    "ci_low": lo,
+                    "ci_high": hi,
+                    "excl_zero": bool(lo > 0.0 or hi < 0.0),
+                }
+            )
+    return pd.DataFrame(rows)

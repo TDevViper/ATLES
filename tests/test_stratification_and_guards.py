@@ -163,7 +163,7 @@ def test_final_eval_val_b_overlap_check_aborts(tmp_path: Path) -> None:
 
 
 def test_final_eval_lock_file_refuses_rerun(tmp_path: Path) -> None:
-    """Prove final_eval._check_not_already_run aborts with exit 9 when lock exists."""
+    """Prove final_eval refuses rerun on started OR lock file unless overridden."""
     import importlib.util
 
     spec_mod = importlib.util.spec_from_file_location(
@@ -173,12 +173,84 @@ def test_final_eval_lock_file_refuses_rerun(tmp_path: Path) -> None:
     final_eval = importlib.util.module_from_spec(spec_mod)
     spec_mod.loader.exec_module(final_eval)
 
-    lock_path = final_eval._check_not_already_run(tmp_path)
-    assert not lock_path.exists()
-    lock_path.write_text('{"completed": true}\n', encoding="utf-8")
-    with pytest.raises(SystemExit) as exc:
+    # Fresh dir passes
+    started_path, lock_path = final_eval._check_not_already_run(tmp_path)
+    assert not started_path.exists() and not lock_path.exists()
+
+    # final_eval.started alone blocks (exit 9) without override; allowed with override
+    started_path.write_text('{"started_at_utc": "now"}\n', encoding="utf-8")
+    with pytest.raises(SystemExit) as exc1:
         final_eval._check_not_already_run(tmp_path)
-    assert exc.value.code == 9
+    assert exc1.value.code == 9
+    s2, l2 = final_eval._check_not_already_run(tmp_path, override_reason="unit test override")
+    assert s2 == started_path and l2 == lock_path
+
+    # Blank override still blocks (exit 9)
+    with pytest.raises(SystemExit) as exc_blank:
+        final_eval._check_not_already_run(tmp_path, override_reason="   ")
+    assert exc_blank.value.code == 9
+
+    # final_eval.lock alone blocks (exit 9) without override; allowed with override
+    started_path.unlink()
+    lock_path.write_text('{"completed": true}\n', encoding="utf-8")
+    with pytest.raises(SystemExit) as exc2:
+        final_eval._check_not_already_run(tmp_path)
+    assert exc2.value.code == 9
+    s3, l3 = final_eval._check_not_already_run(tmp_path, override_reason="second override test")
+    assert s3 == started_path and l3 == lock_path
+
+
+def test_final_eval_checkpoint_manifest_abort(tmp_path: Path) -> None:
+    """Prove _verify_checkpoint_manifest passes on exact hashes and aborts on mismatch."""
+    import hashlib
+    import importlib.util
+
+    spec_mod = importlib.util.spec_from_file_location(
+        "final_eval_manifest_mod", REPO_ROOT / "experiments" / "final_eval.py"
+    )
+    assert spec_mod and spec_mod.loader
+    final_eval = importlib.util.module_from_spec(spec_mod)
+    spec_mod.loader.exec_module(final_eval)
+
+    files = []
+    for i in range(5):
+        p = tmp_path / f"m{i}.zip"
+        p.write_bytes(f"dummy-model-{i}".encode())
+        files.append(p)
+    hashes = {p.as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    manifest = {
+        "checkpoints": {
+            "bc_n1500": {p.as_posix(): {"sha256": hashes[p.as_posix()]} for p in files}
+        },
+        "ensemble_members": {p.as_posix(): {"sha256": hashes[p.as_posix()]} for p in files},
+    }
+    mpath = tmp_path / "manifest.json"
+    mpath.write_text(json.dumps(manifest), encoding="utf-8")
+    groups = {"bc_n1500": files}
+    assert len(final_eval._verify_checkpoint_manifest(mpath, groups)) == 5
+
+    # Modify one byte of one file -> SystemExit(10)
+    orig = files[0].read_bytes()
+    files[0].write_bytes(orig + b"X")
+    with pytest.raises(SystemExit) as exc:
+        final_eval._verify_checkpoint_manifest(mpath, groups)
+    assert exc.value.code == 10
+    files[0].write_bytes(orig)
+    assert len(final_eval._verify_checkpoint_manifest(mpath, groups)) == 5
+
+
+def test_paired_auroc_diff_bootstrap() -> None:
+    """Verify paired AUROC diff bootstrap detects a strictly better ranking signal."""
+    import numpy as np
+
+    from atlas.uncertainty import paired_auroc_diff_bootstrap
+
+    y = np.array([0] * 20 + [1] * 20)
+    perfect = y.astype(float)
+    inverted = 1.0 - y.astype(float)
+    d, lo, hi = paired_auroc_diff_bootstrap(y, perfect, inverted, n_bootstrap=500, seed=42)
+    assert abs(d - 1.0) < 1e-12
+    assert lo > 0.9 and hi <= 1.0 + 1e-12
 
 
 def test_compute_first_k_signals() -> None:

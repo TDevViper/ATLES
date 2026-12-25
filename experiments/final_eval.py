@@ -2,10 +2,12 @@
 
 Guards executed BEFORE opening test_v2.json:
   1. Working tree must be clean (git status --porcelain is empty).
-  2. Required git tag (default: protocol-final-2) must exist and point to HEAD.
+  2. Required git tag (default: protocol-final-3) must exist and point to HEAD.
   3. SHA-256 of test_v2.json must match data/generated/splits_v2/test_v2.sha256.
-  4. Every listed checkpoint file must exist on disk.
-  5. Lock file (output_dir/final_eval.lock) must NOT exist (one-shot guarantee).
+  4. Every listed checkpoint and all 5 ensemble members must exist and match
+     SHA-256 hashes in data/generated/checkpoint_manifest.json.
+  5. Neither final_eval.started nor final_eval.lock may exist (exit 9),
+     unless --override-reason "<text>" is explicitly provided and recorded.
   6. Caller must pass --confirm-final-eval explicitly.
 """
 
@@ -16,6 +18,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -30,6 +33,7 @@ from atlas.uncertainty import (
     PolicyEnsemble,
     compute_first_k_signals,
     evaluate_online_abstention_signals,
+    evaluate_paired_auroc_diffs,
 )
 from atlas.utils import configure_runtime, load_yaml_config, start_memory_guard
 from atlas.utils.eval import (
@@ -172,6 +176,74 @@ def _check_val_b_overlap(val_b_dir: Path, test_maps: list) -> dict:
 
 
 LOCK_FILENAME = "final_eval.lock"
+STARTED_FILENAME = "final_eval.started"
+DEFAULT_MANIFEST_PATH = Path("data/generated/checkpoint_manifest.json")
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _verify_checkpoint_manifest(
+    manifest_path: Path, ckpt_groups: dict[str, list[Path]]
+) -> dict[str, str]:
+    """Verify every listed checkpoint and ensemble member against SHA-256 manifest."""
+    if not manifest_path.exists():
+        print(
+            f"ERROR: Missing checkpoint manifest at {manifest_path}. "
+            "Aborting before reading test_v2.",
+            file=sys.stderr,
+        )
+        raise SystemExit(10)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    ckpts_section = manifest.get("checkpoints", {})
+    ens_section = manifest.get("ensemble_members", {})
+
+    verified: dict[str, str] = {}
+    errors: list[str] = []
+    for group_name, paths in ckpt_groups.items():
+        group_manifest = ckpts_section.get(group_name, {})
+        for p in paths:
+            key = p.as_posix()
+            entry = group_manifest.get(key)
+            if entry is None:
+                errors.append(f"MISSING_FROM_MANIFEST: {group_name}: {key}")
+                continue
+            expected = str(entry["sha256"])
+            actual = _file_sha256(p)
+            if actual != expected:
+                errors.append(
+                    f"SHA256_MISMATCH: {key} expected={expected} actual={actual}"
+                )
+            else:
+                verified[key] = actual
+
+    if len(ens_section) != 5:
+        errors.append(f"ENSEMBLE_MANIFEST_COUNT: expected 5 members, got {len(ens_section)}")
+    for key, entry in ens_section.items():
+        p = Path(key)
+        expected = str(entry["sha256"])
+        if not p.exists():
+            errors.append(f"MISSING_ENSEMBLE_MEMBER: {key}")
+            continue
+        actual = _file_sha256(p)
+        if actual != expected:
+            errors.append(
+                f"ENSEMBLE_SHA256_MISMATCH: {key} expected={expected} actual={actual}"
+            )
+
+    if errors:
+        print(
+            "ERROR: Checkpoint manifest verification failed! "
+            "Aborting before reading test_v2:\n" + "\n".join(errors),
+            file=sys.stderr,
+        )
+        raise SystemExit(10)
+    return verified
 
 
 def _agent_pos_from_obs(obs: np.ndarray) -> tuple[int, int]:
@@ -179,16 +251,28 @@ def _agent_pos_from_obs(obs: np.ndarray) -> tuple[int, int]:
     return (int(idx[0, 0]), int(idx[0, 1]))
 
 
-def _check_not_already_run(output_dir: Path) -> Path:
+def _check_not_already_run(
+    output_dir: Path, *, override_reason: str | None = None
+) -> tuple[Path, Path]:
+    started_path = output_dir / STARTED_FILENAME
     lock_path = output_dir / LOCK_FILENAME
-    if lock_path.exists():
+    existing = [str(p) for p in (started_path, lock_path) if p.exists()]
+    if existing:
+        if override_reason and override_reason.strip():
+            print(
+                f"WARNING: Existing marker(s) {existing} overridden with reason: "
+                f"{override_reason.strip()}",
+                file=sys.stderr,
+            )
+            return started_path, lock_path
         print(
-            f"ERROR: Final evaluation lock file already exists at {lock_path}.\n"
-            "Refusing to run final_eval.py a second time on test_v2.",
+            f"ERROR: Existing final_eval marker(s) found: {existing}.\n"
+            "Refusing to run final_eval.py again on test_v2. "
+            'Pass --override-reason "<text>" only if intentionally overriding.',
             file=sys.stderr,
         )
         raise SystemExit(9)
-    return lock_path
+    return started_path, lock_path
 
 
 def _selective_prediction_diff_ci(
@@ -225,12 +309,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", type=Path, default=Path("configs/imitation_v2.yaml"))
     parser.add_argument("--split-dir", type=Path, default=Path("data/generated/splits_v2"))
     parser.add_argument("--val-b-dir", type=Path, default=Path("data/generated/val_b"))
-    parser.add_argument("--required-tag", type=str, default="protocol-final-2")
+    parser.add_argument("--checkpoint-manifest", type=Path, default=DEFAULT_MANIFEST_PATH)
+    parser.add_argument("--required-tag", type=str, default="protocol-final-3")
     parser.add_argument("--frozen-wrapper", type=str, default="argmax+mask+no_loop")
     parser.add_argument(
         "--abstention-ent-first10-threshold", type=float, default=VAL_B_ENT_FIRST10_THRESHOLD
     )
-    parser.add_argument("--human-ckpt-dir", type=Path, default=None)
+    parser.add_argument("--override-reason", type=str, default=None)
     parser.add_argument("--output-dir", type=Path, default=Path("reports/final_eval_test_v2"))
     parser.add_argument("--confirm-final-eval", action="store_true")
     return parser.parse_args()
@@ -246,7 +331,7 @@ def main() -> None:
     # Guard 3: SHA-256 integrity BEFORE opening test_v2.json
     _verify_sha256_before_load(args.split_dir, "test_v2.json")
 
-    # Guard 4: Every listed checkpoint exists (all 5 seeds per learned method)
+    # Guard 4: Every listed checkpoint exists AND matches checkpoint_manifest.json SHA-256
     ckpt_groups: dict[str, list[Path]] = {
         "bc_n1500": [Path(f"checkpoints/imitation_v2/bc_v2_n1500_seed{s}.zip") for s in SEEDS],
         "warmstart_keyaware": [
@@ -257,19 +342,20 @@ def main() -> None:
             for s in SEEDS
         ],
     }
-    if args.human_ckpt_dir is not None:
-        ckpt_groups["human_bc"] = [args.human_ckpt_dir / f"human_seed{s}.zip" for s in SEEDS]
     _verify_checkpoints_exist(ckpt_groups)
+    verified_hashes = _verify_checkpoint_manifest(Path(args.checkpoint_manifest), ckpt_groups)
 
-    # Guard 5: Refuse to run again if lock file exists
-    lock_path = _check_not_already_run(Path(args.output_dir))
+    # Guard 5: Refuse to run again if final_eval.started or final_eval.lock exists
+    started_path, lock_path = _check_not_already_run(
+        Path(args.output_dir), override_reason=args.override_reason
+    )
 
     # Guard 6: Explicit confirmation flag (prints dry-run pass before exiting)
     if not args.confirm_final_eval:
         print(
             f"DRY RUN PASS: Guards 1-5 passed (clean tree, tag '{args.required_tag}' on HEAD, "
-            f"SHA-256 verified, all {sum(len(v) for v in ckpt_groups.values())} checkpoints "
-            "present, no completion lock file). "
+            f"test_v2 SHA-256 verified, all {len(verified_hashes)} checkpoints + 5 ensemble "
+            "members verified against manifest, no started/lock marker). "
             "Pass --confirm-final-eval to execute test_v2 evaluation.",
             file=sys.stderr,
         )
@@ -294,6 +380,16 @@ def main() -> None:
         (out / "val_b_vs_test_v2_overlap.json").write_text(
             json.dumps(vb_overlap, indent=2), encoding="utf-8"
         )
+
+        # Write final_eval.started strictly BEFORE the first rollout
+        override_text = args.override_reason.strip() if args.override_reason else None
+        started_payload = {
+            "started_at_utc": datetime.now(UTC).isoformat(),
+            "required_tag": args.required_tag,
+            "checkpoint_manifest": str(args.checkpoint_manifest),
+            "override_reason": override_text,
+        }
+        started_path.write_text(json.dumps(started_payload, indent=2), encoding="utf-8")
 
         # Baselines (all 5 seeds)
         base_agents = {
@@ -396,13 +492,21 @@ def main() -> None:
         ]
         ep_chunks.append(ens_df.drop(columns=sig_cols))
 
-        # Online abstention AUROCs (ent_first10 + trivial first-10-step baselines)
+        # Online abstention AUROCs + paired diff vs trivial first-10 baselines (exploratory)
         online_auc_df, online_curves = evaluate_online_abstention_signals(
             ens_df, seed=42, n_bootstrap=2000
         )
         online_auc_df.to_csv(out / "online_abstention_auroc.csv", index=False)
         for sig, (cdf, _) in online_curves.items():
             cdf.to_csv(out / f"online_abstention_curve_{sig}.csv", index=False)
+        online_auc_diff_df = evaluate_paired_auroc_diffs(
+            ens_df,
+            primary="ent_first10",
+            baselines=("revisits_first10", "bumps_backtracks_first10"),
+            seed=42,
+            n_bootstrap=2000,
+        )
+        online_auc_diff_df.to_csv(out / "online_abstention_auroc_diffs.csv", index=False)
 
         arch_by_map = {m.map_id: m.archetype for m in maps}
         all_ep = pd.concat(ep_chunks, ignore_index=True)
@@ -516,10 +620,6 @@ def main() -> None:
                 "5-seed ensemble (exploratory, 5x params) - raw BC",
             ),
         ]
-        if "human_bc" in ckpt_groups:
-            contrast_specs.append(
-                ("exploratory_human_raw", "human_bc::argmax", "bc_n1500::argmax", "human BC - raw")
-            )
         pair_rows = []
         for cid, a_name, b_name, desc in contrast_specs:
             ga = all_ep[all_ep["agent"] == a_name]
@@ -583,6 +683,9 @@ def main() -> None:
             seeds=SEEDS,
             extra={
                 "required_tag": args.required_tag,
+                "checkpoint_manifest": str(args.checkpoint_manifest),
+                "verified_checkpoint_sha256": verified_hashes,
+                "override_reason": override_text,
                 "step_budgets": {
                     "warmstart_keyaware": 100_000,
                     "curriculum_scratch": 160_000,
@@ -598,6 +701,7 @@ def main() -> None:
             "required_tag": args.required_tag,
             "n_test_maps": len(maps),
             "seeds": SEEDS,
+            "override_reason": override_text,
         }
         lock_path.write_text(json.dumps(lock_payload, indent=2), encoding="utf-8")
 
@@ -609,6 +713,8 @@ def main() -> None:
         print(json.dumps(sel_pred, indent=2))
         print("\n=== Online Abstention AUROCs (ent_first10 & trivial first-10 baselines) ===")
         print(online_auc_df.to_string(index=False))
+        print("\n=== Paired AUROC Diffs: ent_first10 - trivial baselines (exploratory) ===")
+        print(online_auc_diff_df.to_string(index=False))
         print("\n=== Pre-registered & Exploratory Paired Comparisons ===")
         print(paired_df.to_string(index=False))
         print("\n=== Baseline Breakdown ===")

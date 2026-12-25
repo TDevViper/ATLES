@@ -94,9 +94,8 @@ def main() -> None:
                         "inference_mode": md,
                         "archetype": arch,
                         "n_val_maps": int(vf["map_id"].nunique()),
-                        "n_seen_maps_per_seed": int(sf["map_id"].nunique() // len(args.seeds))
-                        if len(sf)
-                        else 0,
+                        "n_seen_unique_maps": int(sf["map_id"].nunique()),
+                        "n_seen_episodes": int(len(sf)),
                         "seen_success": float(sf["success"].mean()),
                         "seen_ci_low": s_lo,
                         "seen_ci_high": s_hi,
