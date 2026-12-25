@@ -34,7 +34,7 @@ Plot: `reports/ppo_warmup_v2/warmup_keyaware_curves.png`.
   - Under `sample`, mean rose `+1.9 pts` (`80.4% → 82.3%`, 3/5 seeds hit `84.4%–86.5%`), **but** the paired 95% CI `[-0.6%, +4.6%]` slightly crosses zero, AND path ratio degraded (`1.43x → 1.69x`).
   - Under wrapped `argmax+mask+no_loop`, it essentially matched BC (`80.8%` vs `80.4%`, `1.09x` path ratio).
   - Under raw `argmax`, it remained `-5.2 pts` below BC (`62.5%` vs `67.7%`, CI `[-9.0%, -1.9%]`), showing that PPO slightly softens the sharp argmax mode while improving robustness under sampling.
-- **Bottom line for Research Question 1**: At `100k` steps on `10×10` grids, **BC + critic-warmed PPO substantially outperforms non-curriculum PPO from scratch (`+55–59 pts`)** and shows **no clear difference** vs BC alone under stochastic sampling (`+1.9% [-0.6%, +4.6%]`) or wrapped eval (`+0.4% [-2.9%, +4.0%]`), while trailing BC on raw `argmax` (`-5.2% [-9.0%, -1.9%]`).
+- **Bottom line for Research Question 1**: At `100k` steps on `10×10` grids, **BC + critic-warmed PPO (`100k` steps, plus `15k` frozen-actor critic warmup) substantially outperforms non-curriculum PPO from scratch (`100k` steps)** by `+55–59 pts` and shows **no clear difference** vs BC alone under stochastic sampling (`+1.9% [-0.6%, +4.6%]`) or wrapped eval (`+0.4% [-2.9%, +4.0%]`), while trailing BC on raw `argmax` (`-5.2% [-9.0%, -1.9%]`). Note on Task 1 comparison: the **curriculum scratch PPO baseline** (`reports/task1_curriculum_scratch/`) ran **`160k` env steps** (more env steps than warm-start PPO's `100k`).
 
 ## 4. Unconfounded Warm-Start Ablation (`Row A'`, `val`, 5 Seeds, `100k` Steps)
 

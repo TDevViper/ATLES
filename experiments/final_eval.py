@@ -2,10 +2,11 @@
 
 Guards executed BEFORE opening test_v2.json:
   1. Working tree must be clean (git status --porcelain is empty).
-  2. Required git tag (default: protocol-final) must exist and point to HEAD.
+  2. Required git tag (default: protocol-final-2) must exist and point to HEAD.
   3. SHA-256 of test_v2.json must match data/generated/splits_v2/test_v2.sha256.
   4. Every listed checkpoint file must exist on disk.
-  5. Caller must pass --confirm-final-eval explicitly.
+  5. Lock file (output_dir/final_eval.lock) must NOT exist (one-shot guarantee).
+  6. Caller must pass --confirm-final-eval explicitly.
 """
 
 from __future__ import annotations
@@ -23,8 +24,13 @@ from stable_baselines3 import PPO
 
 from atlas.baselines import AStarAgent, RandomAgent, RuleAgent
 from atlas.env import GridWorldEnv, TaskConfig, load_split
+from atlas.env.gridworld import CH_AGENT
 from atlas.rl.wrappers import WrappedPolicyAgent
-from atlas.uncertainty import PolicyEnsemble
+from atlas.uncertainty import (
+    PolicyEnsemble,
+    compute_first_k_signals,
+    evaluate_online_abstention_signals,
+)
 from atlas.utils import configure_runtime, load_yaml_config, start_memory_guard
 from atlas.utils.eval import (
     evaluate_agents,
@@ -165,12 +171,61 @@ def _check_val_b_overlap(val_b_dir: Path, test_maps: list) -> dict:
     }
 
 
+LOCK_FILENAME = "final_eval.lock"
+
+
+def _agent_pos_from_obs(obs: np.ndarray) -> tuple[int, int]:
+    idx = np.argwhere(obs[CH_AGENT] > 0.5)
+    return (int(idx[0, 0]), int(idx[0, 1]))
+
+
+def _check_not_already_run(output_dir: Path) -> Path:
+    lock_path = output_dir / LOCK_FILENAME
+    if lock_path.exists():
+        print(
+            f"ERROR: Final evaluation lock file already exists at {lock_path}.\n"
+            "Refusing to run final_eval.py a second time on test_v2.",
+            file=sys.stderr,
+        )
+        raise SystemExit(9)
+    return lock_path
+
+
+def _selective_prediction_diff_ci(
+    success: np.ndarray,
+    accepted: np.ndarray,
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Bootstrap 95% CI for (accepted-set success - full-coverage success)."""
+    succ = np.asarray(success, dtype=float)
+    acc = np.asarray(accepted, dtype=bool)
+    if acc.sum() == 0 or len(succ) == 0:
+        return (float("nan"), float("nan"), float("nan"))
+    point = float(succ[acc].mean() - succ.mean())
+    rng = np.random.default_rng(seed)
+    n = len(succ)
+    boots: list[float] = []
+    for _ in range(n_bootstrap):
+        idx = rng.integers(0, n, size=n)
+        ab = acc[idx]
+        if ab.sum() == 0:
+            continue
+        sb = succ[idx]
+        boots.append(float(sb[ab].mean() - sb.mean()))
+    if not boots:
+        return (point, point, point)
+    lo, hi = np.quantile(boots, [0.025, 0.975])
+    return (point, float(lo), float(hi))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Locked one-shot final evaluation on test_v2.")
     parser.add_argument("--config", type=Path, default=Path("configs/imitation_v2.yaml"))
     parser.add_argument("--split-dir", type=Path, default=Path("data/generated/splits_v2"))
     parser.add_argument("--val-b-dir", type=Path, default=Path("data/generated/val_b"))
-    parser.add_argument("--required-tag", type=str, default="protocol-final")
+    parser.add_argument("--required-tag", type=str, default="protocol-final-2")
     parser.add_argument("--frozen-wrapper", type=str, default="argmax+mask+no_loop")
     parser.add_argument(
         "--abstention-ent-first10-threshold", type=float, default=VAL_B_ENT_FIRST10_THRESHOLD
@@ -206,11 +261,15 @@ def main() -> None:
         ckpt_groups["human_bc"] = [args.human_ckpt_dir / f"human_seed{s}.zip" for s in SEEDS]
     _verify_checkpoints_exist(ckpt_groups)
 
-    # Guard 5: Explicit confirmation flag (prints dry-run pass before exiting)
+    # Guard 5: Refuse to run again if lock file exists
+    lock_path = _check_not_already_run(Path(args.output_dir))
+
+    # Guard 6: Explicit confirmation flag (prints dry-run pass before exiting)
     if not args.confirm_final_eval:
         print(
-            "DRY RUN PASS: Guards 1-4 passed (clean tree, tag on HEAD, SHA-256 verified, "
-            f"all {sum(len(v) for v in ckpt_groups.values())} checkpoints present). "
+            f"DRY RUN PASS: Guards 1-5 passed (clean tree, tag '{args.required_tag}' on HEAD, "
+            f"SHA-256 verified, all {sum(len(v) for v in ckpt_groups.values())} checkpoints "
+            "present, no completion lock file). "
             "Pass --confirm-final-eval to execute test_v2 evaluation.",
             file=sys.stderr,
         )
@@ -276,7 +335,7 @@ def main() -> None:
                 )
                 ep_chunks.append(m_ep)
 
-        # 5-seed BC ensemble (exploratory: 5x parameters) + online first-10-step abstention rule
+        # 5-seed BC ensemble (exploratory: 5x parameters) + online first-10-step signals
         ens = PolicyEnsemble.from_checkpoints(
             ckpt_groups["bc_n1500"], name="bc_n1500_ens5", device="cpu"
         )
@@ -284,18 +343,23 @@ def main() -> None:
         ens_rows = []
         for idx, spec in enumerate(maps):
             obs, _ = env.reset(seed=spec.seed, options={"map_index": idx})
-            ent_trace = []
+            positions = [_agent_pos_from_obs(obs)]
+            actions: list[int] = []
+            ent_trace: list[float] = []
             done = False
             info = {}
             while not done:
                 est = ens.estimate(obs)
                 ent_trace.append(est.predictive_entropy)
+                actions.append(int(est.action))
                 obs, _, term, trunc, info = env.step(est.action)
+                positions.append(_agent_pos_from_obs(obs))
                 done = term or trunc
-            ent_first10 = float(np.mean(ent_trace[:10]))
+            sigs = compute_first_k_signals(positions, actions, ent_trace, k=10)
+            ent_first10 = float(sigs["ent_first10"])
             ens_rows.append(
                 {
-                    "agent": "bc_n1500_ens5::ensemble_mean_argmax",
+                    "agent": "bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",
                     "seed": 0,
                     "map_id": spec.map_id,
                     "family_id": spec.family_id,
@@ -315,15 +379,34 @@ def main() -> None:
                     "hit_hazard": int(info["hit_hazard"]),
                     "collected_key": int(info["collected_key"]),
                     "opened_door": int(info["opened_door"]),
-                    "ent_first10": ent_first10,
+                    **sigs,
                     "accepted": int(ent_first10 <= args.abstention_ent_first10_threshold),
                 }
             )
         ens_df = pd.DataFrame(ens_rows)
         ens_df.to_csv(out / "ensemble_episodes.csv", index=False)
-        ep_chunks.append(ens_df.drop(columns=["ent_first10", "accepted"]))
+        sig_cols = [
+            "steps_observed",
+            "revisits_first10",
+            "bumps_first10",
+            "backtracks_first10",
+            "bumps_backtracks_first10",
+            "ent_first10",
+            "accepted",
+        ]
+        ep_chunks.append(ens_df.drop(columns=sig_cols))
 
+        # Online abstention AUROCs (ent_first10 + trivial first-10-step baselines)
+        online_auc_df, online_curves = evaluate_online_abstention_signals(
+            ens_df, seed=42, n_bootstrap=2000
+        )
+        online_auc_df.to_csv(out / "online_abstention_auroc.csv", index=False)
+        for sig, (cdf, _) in online_curves.items():
+            cdf.to_csv(out / f"online_abstention_curve_{sig}.csv", index=False)
+
+        arch_by_map = {m.map_id: m.archetype for m in maps}
         all_ep = pd.concat(ep_chunks, ignore_index=True)
+        all_ep["archetype"] = all_ep["map_id"].map(arch_by_map)
         all_ep.to_csv(out / "all_episodes.csv", index=False)
 
         bc_raw = all_ep[all_ep["agent"] == "bc_n1500::argmax"]
@@ -335,6 +418,7 @@ def main() -> None:
             rows.append(
                 {
                     "agent": agent_name,
+                    "n_maps": int(grp["map_id"].nunique()),
                     "success_mean": float(grp["success"].mean()),
                     "boot_ci_low": lo,
                     "boot_ci_high": hi,
@@ -351,15 +435,139 @@ def main() -> None:
         summary_df = pd.DataFrame(rows).sort_values("success_mean", ascending=False)
         summary_df.to_csv(out / "overall_summary.csv", index=False)
 
+        # Per-difficulty table with map counts
+        diff_rows = []
+        for (agent_name, diff), grp in all_ep.groupby(["agent", "difficulty"]):
+            lo, hi = map_level_bootstrap_ci(grp, "success", seed=42)
+            pr = grp.loc[grp["success"] == 1, "path_ratio"].dropna()
+            diff_rows.append(
+                {
+                    "agent": agent_name,
+                    "difficulty": diff,
+                    "n_maps": int(grp["map_id"].nunique()),
+                    "success_mean": float(grp["success"].mean()),
+                    "boot_ci_low": lo,
+                    "boot_ci_high": hi,
+                    "timeout_rate": float((grp["termination_reason"] == "timeout").mean()),
+                    "trap_rate": float(grp["hit_trap"].mean()),
+                    "hazard_rate": float(grp["hit_hazard"].mean()),
+                    "path_ratio_succ": float(pr.mean()) if len(pr) > 0 else np.nan,
+                    "note": "keys_doors == locked_room only" if diff == "keys_doors" else "",
+                }
+            )
+        per_diff_df = pd.DataFrame(diff_rows)
+        per_diff_df.to_csv(out / "per_difficulty_summary.csv", index=False)
+
+        # Per-archetype table with map counts
+        arch_rows = []
+        for (agent_name, arch), grp in all_ep.groupby(["agent", "archetype"]):
+            lo, hi = map_level_bootstrap_ci(grp, "success", seed=42)
+            pr = grp.loc[grp["success"] == 1, "path_ratio"].dropna()
+            arch_rows.append(
+                {
+                    "agent": agent_name,
+                    "archetype": arch,
+                    "n_maps": int(grp["map_id"].nunique()),
+                    "success_mean": float(grp["success"].mean()),
+                    "boot_ci_low": lo,
+                    "boot_ci_high": hi,
+                    "timeout_rate": float((grp["termination_reason"] == "timeout").mean()),
+                    "trap_rate": float(grp["hit_trap"].mean()),
+                    "hazard_rate": float(grp["hit_hazard"].mean()),
+                    "path_ratio_succ": float(pr.mean()) if len(pr) > 0 else np.nan,
+                    "note": "locked_room == keys_doors only" if arch == "locked_room" else "",
+                }
+            )
+        per_arch_df = pd.DataFrame(arch_rows)
+        per_arch_df.to_csv(out / "per_archetype_summary.csv", index=False)
+
+        # Pre-registered & exploratory paired comparisons
+        wrap = args.frozen_wrapper
+        contrast_specs = [
+            ("H1_primary", f"bc_n1500::{wrap}", "bc_n1500::argmax", "wrapped BC - raw BC"),
+            (
+                "H2_primary_raw",
+                "warmstart_keyaware::argmax",
+                "bc_n1500::argmax",
+                "warmstart PPO (100k) - raw BC",
+            ),
+            (
+                "H2_primary_wrapped",
+                f"warmstart_keyaware::{wrap}",
+                f"bc_n1500::{wrap}",
+                "warmstart PPO (100k) - wrapped BC",
+            ),
+            (
+                "H3_primary_raw",
+                "curriculum_scratch::argmax",
+                "bc_n1500::argmax",
+                "curriculum scratch PPO (160k) - raw BC",
+            ),
+            (
+                "H3_primary_wrapped",
+                f"curriculum_scratch::{wrap}",
+                f"bc_n1500::{wrap}",
+                "curriculum scratch PPO (160k) - wrapped BC",
+            ),
+            (
+                "exploratory_ensemble",
+                "bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",
+                "bc_n1500::argmax",
+                "5-seed ensemble (exploratory, 5x params) - raw BC",
+            ),
+        ]
+        if "human_bc" in ckpt_groups:
+            contrast_specs.append(
+                ("exploratory_human_raw", "human_bc::argmax", "bc_n1500::argmax", "human BC - raw")
+            )
+        pair_rows = []
+        for cid, a_name, b_name, desc in contrast_specs:
+            ga = all_ep[all_ep["agent"] == a_name]
+            gb = all_ep[all_ep["agent"] == b_name]
+            d, d_lo, d_hi = paired_map_bootstrap_diff_ci(ga, gb, "success", seed=42)
+            pair_rows.append(
+                {
+                    "id": cid,
+                    "comparison": desc,
+                    "a_mean": float(ga["success"].mean()),
+                    "b_mean": float(gb["success"].mean()),
+                    "diff_a_minus_b": d,
+                    "ci_low": d_lo,
+                    "ci_high": d_hi,
+                    "excl_zero": bool(d_lo > 0.0 or d_hi < 0.0),
+                }
+            )
         acc = ens_df[ens_df["accepted"] == 1]
+        h4_d, h4_lo, h4_hi = _selective_prediction_diff_ci(
+            ens_df["success"].to_numpy(), ens_df["accepted"].to_numpy(), seed=42
+        )
+        pair_rows.append(
+            {
+                "id": "H4_primary",
+                "comparison": "selective prediction (ent_first10 accepted - full coverage)",
+                "a_mean": float(acc["success"].mean()) if len(acc) else float("nan"),
+                "b_mean": float(ens_df["success"].mean()),
+                "diff_a_minus_b": h4_d,
+                "ci_low": h4_lo,
+                "ci_high": h4_hi,
+                "excl_zero": bool(h4_lo > 0.0 or h4_hi < 0.0),
+            }
+        )
+        paired_df = pd.DataFrame(pair_rows)
+        paired_df.to_csv(out / "paired_comparisons.csv", index=False)
+
         sel_pred = {
             "rule": "online_first_10_steps_ent_mean",
+            "abstention_after_steps": 10,
             "threshold_ent_first10": args.abstention_ent_first10_threshold,
+            "threshold_chosen_on": "val_b (in-sample, exact 80/160 maps = 50.0% coverage)",
             "n_accepted": int(len(acc)),
             "n_total": int(len(ens_df)),
             "realized_coverage_test_v2": float(len(acc) / max(1, len(ens_df))),
             "success_on_accepted": float(acc["success"].mean()) if len(acc) else float("nan"),
             "full_coverage_success": float(ens_df["success"].mean()),
+            "accepted_minus_full": h4_d,
+            "accepted_minus_full_ci": [h4_lo, h4_hi],
             "note": (
                 "Ensemble is exploratory (5x parameters); "
                 "selective prediction is not overall accuracy."
@@ -375,21 +583,42 @@ def main() -> None:
             seeds=SEEDS,
             extra={
                 "required_tag": args.required_tag,
+                "step_budgets": {
+                    "warmstart_keyaware": 100_000,
+                    "curriculum_scratch": 160_000,
+                },
                 "distance_to_train": dist_stats,
                 "val_b_vs_test_v2_overlap": vb_overlap,
                 "selective_prediction": sel_pred,
             },
         )
+        # Write one-shot completion lock file ONLY after all outputs succeed
+        lock_payload = {
+            "completed": True,
+            "required_tag": args.required_tag,
+            "n_test_maps": len(maps),
+            "seeds": SEEDS,
+        }
+        lock_path.write_text(json.dumps(lock_payload, indent=2), encoding="utf-8")
+
         print("=== test_v2 Distance to train (<= 0.05) ===")
         print(dist_stats)
         print("\n=== val_b vs test_v2 Overlap ===")
         print(vb_overlap)
         print("\n=== Selective Prediction (frozen val_b online ent_first10 threshold) ===")
         print(json.dumps(sel_pred, indent=2))
+        print("\n=== Online Abstention AUROCs (ent_first10 & trivial first-10 baselines) ===")
+        print(online_auc_df.to_string(index=False))
+        print("\n=== Pre-registered & Exploratory Paired Comparisons ===")
+        print(paired_df.to_string(index=False))
         print("\n=== Baseline Breakdown ===")
         print(format_summary_markdown(base_sum))
         print("\n=== Overall Summary (5 seeds, raw & wrapped separated) ===")
         print(summary_df.to_string(index=False))
+        print("\n=== Per-Difficulty Summary ===")
+        print(per_diff_df.to_string(index=False))
+        print("\n=== Per-Archetype Summary ===")
+        print(per_arch_df.to_string(index=False))
     finally:
         stop_guard.set()
 

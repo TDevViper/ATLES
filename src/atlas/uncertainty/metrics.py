@@ -125,3 +125,114 @@ def coverage_success_curve(
     df = pd.DataFrame(rows)
     aurc = float(np.trapezoid(df["risk"].to_numpy(), df["coverage"].to_numpy()))
     return df, aurc
+
+
+def compute_first_k_signals(
+    positions: list[tuple[int, int]],
+    actions: list[int],
+    ent_trace: list[float],
+    *,
+    k: int = 10,
+) -> dict[str, float | int]:
+    """Compute online abstention signals strictly from the first k executed steps.
+
+    - positions: length T + 1 (start position plus post-step position after each action).
+    - actions: length T (discrete Action ints executed).
+    - ent_trace: length T (predictive entropy before each executed action).
+    """
+    n_steps = min(k, len(actions))
+    visited: set[tuple[int, int]] = {positions[0]}
+    revisits = 0
+    bumps = 0
+    backtracks = 0
+    bumps_or_backtracks = 0
+    prev_pos: tuple[int, int] | None = None
+
+    for t in range(n_steps):
+        cur_pos = positions[t]
+        next_pos = positions[t + 1]
+        act = int(actions[t])
+        if next_pos in visited:
+            revisits += 1
+        visited.add(next_pos)
+
+        is_bump = (act in (0, 1, 2, 3)) and (next_pos == cur_pos)
+        is_backtrack = (prev_pos is not None) and (next_pos == prev_pos) and (next_pos != cur_pos)
+        bumps += int(is_bump)
+        backtracks += int(is_backtrack)
+        bumps_or_backtracks += int(is_bump or is_backtrack)
+        prev_pos = cur_pos
+
+    return {
+        "steps_observed": n_steps,
+        "revisits_first10": int(revisits),
+        "bumps_first10": int(bumps),
+        "backtracks_first10": int(backtracks),
+        "bumps_backtracks_first10": int(bumps_or_backtracks),
+        "ent_first10": float(np.mean(ent_trace[:k])) if ent_trace else float("nan"),
+    }
+
+
+def evaluate_online_abstention_signals(
+    df: pd.DataFrame,
+    signals: tuple[str, ...] = (
+        "revisits_first10",
+        "bumps_backtracks_first10",
+        "ent_first10",
+    ),
+    *,
+    seed: int = 42,
+    n_bootstrap: int = 2000,
+) -> tuple[pd.DataFrame, dict[str, tuple[pd.DataFrame, float]]]:
+    """Compute overall and per-difficulty failure AUROCs (with CIs) and coverage curves."""
+    y_fail = (1 - df["success"].astype(int)).to_numpy()
+    y_succ = df["success"].astype(int).to_numpy()
+    auc_rows: list[dict] = []
+    curves: dict[str, tuple[pd.DataFrame, float]] = {}
+
+    for sig in signals:
+        vals = df[sig].to_numpy(dtype=float)
+        auc, lo, hi = compute_auroc_with_bootstrap(
+            y_fail, vals, n_bootstrap=n_bootstrap, seed=seed
+        )
+        cdf, aurc = coverage_success_curve(y_succ, vals)
+        curves[sig] = (cdf, aurc)
+        auc_rows.append(
+            {
+                "scope": "overall",
+                "difficulty": "ALL",
+                "signal": sig,
+                "n_maps": int(len(df)),
+                "success_rate": float(y_succ.mean()),
+                "auroc_failure": auc,
+                "ci_low": lo,
+                "ci_high": hi,
+                "aurc": aurc,
+            }
+        )
+        for diff in sorted(df["difficulty"].unique()):
+            sub = df[df["difficulty"] == diff]
+            d_auc, d_lo, d_hi = compute_auroc_with_bootstrap(
+                (1 - sub["success"].astype(int)).to_numpy(),
+                sub[sig].to_numpy(dtype=float),
+                n_bootstrap=n_bootstrap,
+                seed=seed,
+            )
+            _, d_aurc = coverage_success_curve(
+                sub["success"].astype(int).to_numpy(),
+                sub[sig].to_numpy(dtype=float),
+            )
+            auc_rows.append(
+                {
+                    "scope": "difficulty",
+                    "difficulty": diff,
+                    "signal": sig,
+                    "n_maps": int(len(sub)),
+                    "success_rate": float(sub["success"].mean()),
+                    "auroc_failure": d_auc,
+                    "ci_low": d_lo,
+                    "ci_high": d_hi,
+                    "aurc": d_aurc,
+                }
+            )
+    return pd.DataFrame(auc_rows), curves

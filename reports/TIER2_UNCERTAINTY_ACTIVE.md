@@ -27,7 +27,7 @@ All evaluations executed strictly on `splits_v2/train`, frozen `val`, and disjoi
 
 - **Selective prediction (coverage vs success) — in-sample `val` / `val_b` notes**:
   - Full-episode `ent_mean` on `val` (`~62/96` maps accepted, `98.4%` accepted success) was **confounded with episode length and state revisits** (`ep_len=1.000`, `revisits=1.000` on `keys_doors`, `static_maze`, and `traps` on `val_b`).
-  - Redefined as an **online rule over only the first 10 steps (`ent_first10`)**: on `val_b` (**in-sample**, `n=160`), `ent_first10` achieves AUROC **`0.917 [0.861, 0.966]`** overall (`AURC=0.0599`) and **`0.911 [0.808, 0.978]`** on `moving_hazards` (where `ep_len=0.574`, `revisits=0.735`). Frozen threshold: **`ent_first10 <= 0.2782882208004594`** (`50.0%` coverage = `80/160`, `95.0%` accepted success, **in-sample on `val_b`**); `final_eval.py` prints realized coverage on `test_v2`. This is selective prediction, **not** overall accuracy.
+  - Redefined as an **online rule over only the first 10 executed steps (`ent_first10`) — abstains after executing 10 steps**: on `val_b` (both signal and threshold chosen **in-sample**, `n=160`), `ent_first10` achieves AUROC **`0.917 [0.861, 0.966]`** overall (`AURC=0.0599`) and **`0.911 [0.808, 0.978]`** on `moving_hazards` (where `ep_len=0.574`, `revisits=0.735`). Frozen threshold: **`ent_first10 <= 0.2782882208004594`**, set at **exact `80/160` maps (`50.0%` coverage)** with `95.0%` accepted success (**in-sample on `val_b`**); `final_eval.py` prints realized coverage on `test_v2`. This is selective prediction, **not** overall accuracy.
 - **Honest note**: Simpler policy entropy (`ent_mean`) slightly edged ensemble disagreement (`mi_mean`) on failure AUROC (`0.976` vs `0.930` for BC+PPO), though both exceed `0.92` even across all 288 pooled seen+unseen+OOD episodes.
 
 ## 2. Module 6b — Active Learning (`reports/active_learning_v2/`)
@@ -45,7 +45,7 @@ Setup: `init=80` stratified demos, `batch_size=80`, `3` rounds (`80 → 160 → 
 - `uncertainty − random`: **`+4.0% [+0.0%, +7.7%]`** — **suggestive, not significant** (lower CI bound sits at `0.0%`; do **not** claim fewer demonstrations needed until confirmed on larger budgets/sets).
 - `hybrid − random`: `+0.2% [-4.0%, +4.6%]` — **no clear difference**.
 - `diversity − random`: `-4.6% [-9.6%, +0.4%]` — **no clear difference** (k-center in structural space may over-select extreme outlier layouts).
-- **Seed provenance verified**: All 5 seeds (`seed_0..seed_4`) executed sequentially in one single run (`09:08–09:39` local time, commit `129681c` with the per-seed-resumable edit committed immediately after in `5ee5539`, zero stale cached seeds).
+- **Seed provenance & script hash verified**: All 5 seeds (`seed_0..seed_4`) executed sequentially in one single run (`09:08–09:39` local time, commit `129681c` with the per-seed-resumable edit committed immediately after in `5ee5539`, zero stale cached seeds). SHA-256 of `experiments/run_active_learning.py` at `5ee5539` (and on disk): **`c1a0387f8e508f3b7063546225377be35e81e4f83126c3eff82913a42d000043`**. Settings confirmed identical (`init_demos=80`, `batch_size=80`, `rounds=3` → `80/160/240/320`, `members=3`, `grad_steps=200`, `train_batch_size=128`, `score_subsample=180`).
 - **Scope reminder**: "Unseen" means new placements on familiar wall archetypes; the count of `test_v2` maps within `0.05` cell-diff distance of any `train` map is computed and saved inside `final_eval.py` without evaluating or viewing `test_v2` beforehand.
 
 Plot: `reports/active_learning_v2/active_learning_curves.png`.

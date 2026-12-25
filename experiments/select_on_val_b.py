@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -12,11 +13,14 @@ from sklearn.metrics import roc_auc_score
 from stable_baselines3 import PPO
 
 from atlas.env import Difficulty, GridWorldEnv, MapSpec, TaskConfig, generate_splits, load_split
+from atlas.env.gridworld import CH_AGENT
 from atlas.rl.wrappers import WrappedPolicyAgent
 from atlas.uncertainty import (
     PolicyEnsemble,
     compute_auroc_with_bootstrap,
+    compute_first_k_signals,
     coverage_success_curve,
+    evaluate_online_abstention_signals,
 )
 from atlas.utils import configure_runtime, start_memory_guard
 from atlas.utils.eval import (
@@ -81,11 +85,72 @@ def _rollout_ensemble_with_uncertainty(
     return pd.DataFrame(rows)
 
 
+def _agent_pos_from_obs(obs: np.ndarray) -> tuple[int, int]:
+    idx = np.argwhere(obs[CH_AGENT] > 0.5)
+    return (int(idx[0, 0]), int(idx[0, 1]))
+
+
+def _run_online_baselines_on_val_b(out_dir: Path) -> None:
+    val_b = _load_val_b(Path("data/generated/val_b"))
+    task = TaskConfig(max_steps=100)
+    seeds = [0, 1, 2, 3, 4]
+    ens_paths = [f"checkpoints/imitation_v2/bc_v2_n1500_seed{s}.zip" for s in seeds]
+    ens = PolicyEnsemble.from_checkpoints(ens_paths, name="bc_n1500_ens5", device="cpu")
+    env = GridWorldEnv(maps=val_b, task=task, include_hazard_phase=True)
+    rows = []
+    for idx, spec in enumerate(val_b):
+        obs, _ = env.reset(seed=spec.seed, options={"map_index": idx})
+        positions = [_agent_pos_from_obs(obs)]
+        actions: list[int] = []
+        ent_trace: list[float] = []
+        done = False
+        info = {}
+        while not done:
+            est = ens.estimate(obs)
+            ent_trace.append(est.predictive_entropy)
+            actions.append(int(est.action))
+            obs, _, term, trunc, info = env.step(est.action)
+            positions.append(_agent_pos_from_obs(obs))
+            done = term or trunc
+        sigs = compute_first_k_signals(positions, actions, ent_trace, k=10)
+        rows.append(
+            {
+                "map_id": spec.map_id,
+                "difficulty": spec.difficulty.value,
+                "success": int(info["success"]),
+                "failure": int(not info["success"]),
+                "ep_len": int(info["steps"]),
+                **sigs,
+            }
+        )
+    df = pd.DataFrame(rows)
+    df.to_csv(out_dir / "online_baselines_val_b_episodes.csv", index=False)
+    auc_df, curves = evaluate_online_abstention_signals(df, seed=42, n_bootstrap=2000)
+    auc_df.to_csv(out_dir / "online_baselines_val_b_auroc.csv", index=False)
+    print("\n=== ITEM 1: ONLINE ABSTENTION BASELINES AUROC ON val_b (2000 boot) ===")
+    print(auc_df.to_string(index=False))
+    for sig, (cdf, aurc) in curves.items():
+        cdf.to_csv(out_dir / f"online_baselines_val_b_curve_{sig}.csv", index=False)
+        print(f"\n=== COVERAGE VS SUCCESS: {sig} (AURC={aurc:.6f}) ===")
+        print(cdf.to_string(index=False))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Task 4: val_b confirmation & online baselines.")
+    parser.add_argument("--online-baselines-only", action="store_true")
+    args = parser.parse_args()
+
     configure_runtime(cpu_threads=4)
     stop_guard = start_memory_guard(limit_gb=9.0)
     out_dir = Path("reports/task4_val_b")
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.online_baselines_only:
+        try:
+            _run_online_baselines_on_val_b(out_dir)
+        finally:
+            stop_guard.set()
+        return
 
     try:
         val_b = _load_val_b(Path("data/generated/val_b"))

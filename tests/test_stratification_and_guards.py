@@ -160,3 +160,56 @@ def test_final_eval_val_b_overlap_check_aborts(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as exc4:
         final_eval._check_val_b_overlap(vb_hash, [m0])
     assert exc4.value.code == 8
+
+
+def test_final_eval_lock_file_refuses_rerun(tmp_path: Path) -> None:
+    """Prove final_eval._check_not_already_run aborts with exit 9 when lock exists."""
+    import importlib.util
+
+    spec_mod = importlib.util.spec_from_file_location(
+        "final_eval_lock_mod", REPO_ROOT / "experiments" / "final_eval.py"
+    )
+    assert spec_mod and spec_mod.loader
+    final_eval = importlib.util.module_from_spec(spec_mod)
+    spec_mod.loader.exec_module(final_eval)
+
+    lock_path = final_eval._check_not_already_run(tmp_path)
+    assert not lock_path.exists()
+    lock_path.write_text('{"completed": true}\n', encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        final_eval._check_not_already_run(tmp_path)
+    assert exc.value.code == 9
+
+
+def test_compute_first_k_signals() -> None:
+    """Verify revisits, wall-bumps, backtracks, and truncation strictly over first 10 steps."""
+    from atlas.uncertainty import compute_first_k_signals
+
+    # Start (0,0); step 0 RIGHT -> (0,1); step 1 UP bump -> (0,1) [revisit+bump];
+    # step 2 UP bump -> (0,1) [revisit+bump, NOT counted as backtrack];
+    # step 3 RIGHT -> (0,2); step 4 LEFT backtrack -> (0,1) [revisit+backtrack];
+    # steps 5..11 moving away (steps 10..11 ignored by k=10).
+    positions = [
+        (0, 0),
+        (0, 1),
+        (0, 1),
+        (0, 1),
+        (0, 2),
+        (0, 1),
+        (1, 1),
+        (2, 1),
+        (3, 1),
+        (4, 1),
+        (5, 1),
+        (5, 1),  # step 10 bump -> ignored
+        (5, 1),  # step 11 bump -> ignored
+    ]
+    actions = [3, 0, 0, 3, 2, 1, 1, 1, 1, 1, 0, 0]
+    ents = [0.1] * 10 + [9.9, 9.9]
+    sigs = compute_first_k_signals(positions, actions, ents, k=10)
+    assert sigs["steps_observed"] == 10
+    assert sigs["revisits_first10"] == 3
+    assert sigs["bumps_first10"] == 2
+    assert sigs["backtracks_first10"] == 1
+    assert sigs["bumps_backtracks_first10"] == 3
+    assert abs(float(sigs["ent_first10"]) - 0.1) < 1e-12
