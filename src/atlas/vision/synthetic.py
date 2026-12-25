@@ -528,6 +528,7 @@ def _compose_cell_image(
     add_border: bool = True,
     rotation_deg: float = 10.0,
     crop_jitter: bool = False,
+    stray_mark_aug: bool = False,
 ) -> np.ndarray:
     """Apply fresh pen grain, border, stray marks, rotation, lighting, texture, blur, noise."""
     h, w = ink_mask.shape
@@ -587,6 +588,26 @@ def _compose_cell_image(
         if crop_jitter:
             arr = _apply_crop_jitter(arr, rng, paper)
 
+        if stray_mark_aug:
+            # Uniform levels 0..2 stray line marks matching the stress-test distribution.
+            # Ground-truth label remains the cell's original underlying class (NOT unknown).
+            n_marks = int(rng.integers(0, 3))
+            if n_marks > 0:
+                im_sm = Image.fromarray((np.clip(arr, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
+                draw_sm = ImageDraw.Draw(im_sm)
+                for _ in range(n_marks):
+                    p0 = (float(rng.uniform(2, w - 2)), float(rng.uniform(2, h - 2)))
+                    p1 = (
+                        p0[0] + float(rng.uniform(-12, 12)),
+                        p0[1] + float(rng.uniform(-12, 12)),
+                    )
+                    draw_sm.line(
+                        [p0, p1],
+                        fill=int(rng.uniform(10, 70)),
+                        width=int(rng.integers(1, 3)),
+                    )
+                arr = np.asarray(im_sm, dtype=np.float32) / 255.0
+
     return ((arr - 0.5) / 0.5)[None, :, :].astype(np.float32)
 
 
@@ -598,6 +619,7 @@ def render_single_cell(
     apply_aug: bool = True,
     add_border: bool = True,
     crop_jitter: bool = False,
+    stray_mark_aug: bool = False,
     font_path: str = DEFAULT_FALLBACK_FONT,
     pen_style: str | None = None,
     hazard_dir: str | None = None,
@@ -631,7 +653,13 @@ def render_single_cell(
         )
         mask = _apply_fresh_wobble_and_thickness(base, gen) if apply_aug else base
     return _compose_cell_image(
-        mask, pen, gen, apply_aug=apply_aug, add_border=add_border, crop_jitter=crop_jitter
+        mask,
+        pen,
+        gen,
+        apply_aug=apply_aug,
+        add_border=add_border,
+        crop_jitter=crop_jitter,
+        stray_mark_aug=stray_mark_aug,
     )
 
 
@@ -884,6 +912,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         unknown_prob: float = 1.0 / 9.0,
         apply_aug: bool = True,
         crop_jitter: bool = False,
+        stray_mark_aug: bool = False,
         fonts: Sequence[str] = (DEFAULT_FALLBACK_FONT,),
         cache: GlyphMaskCache | None = None,
         split: str = "train",
@@ -898,6 +927,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
         self.unknown_prob = unknown_prob
         self.apply_aug = apply_aug
         self.crop_jitter = crop_jitter
+        self.stray_mark_aug = stray_mark_aug
         self.fonts = tuple(fonts)
         self.cache = cache
         self.split = split
@@ -932,6 +962,7 @@ class OnTheFlySketchCellDataset(Dataset[tuple[np.ndarray, int]]):
             rng=rng,
             apply_aug=self.apply_aug,
             crop_jitter=self.crop_jitter,
+            stray_mark_aug=self.stray_mark_aug,
             font_path=font_path,
             cache=self.cache,
             split=self.split,

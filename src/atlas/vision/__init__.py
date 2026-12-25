@@ -1,6 +1,12 @@
 """Module 1: Sketch-to-world per-cell CNN, synthetic generator, and real-drawing loader."""
 
-from atlas.vision.metrics import evaluate_board_predictions
+from atlas.vision.metrics import (
+    calibrate_rejection_thresholds,
+    decode_board_constrained,
+    evaluate_board_predictions,
+    evaluate_decoding_comparison,
+    evaluate_threshold_rejection_per_subtype,
+)
 from atlas.vision.model import CellSketchCNN, ClassicalPixelBaseline, extract_classical_features
 from atlas.vision.real_loader import (
     RealDrawingSample,
@@ -52,8 +58,12 @@ __all__ = [
     "RealDrawingSample",
     "SketchClass",
     "apply_stress_degradation",
+    "calibrate_rejection_thresholds",
     "cells_to_map_spec",
+    "decode_board_constrained",
     "evaluate_board_predictions",
+    "evaluate_decoding_comparison",
+    "evaluate_threshold_rejection_per_subtype",
     "extract_classical_features",
     "hazard_directions_from_map",
     "inject_unknown_cells",

@@ -254,6 +254,66 @@ def test_metrics_classical_baseline_and_astar_solvability() -> None:
     assert res_bad["astar_solvability_check"]["solvability_changed_rate"]["mean"] == 1.0
     assert res_bad["rejection_per_subtype"]["smudge"]["recall"] == 1.0
     assert res_bad["rejection_per_subtype"]["smudge"]["precision_vs_known"] == 1.0
+    assert "macro_f1_known8" in res_bad
+    assert "non_empty_cell_acc" in res_bad
+    assert res_bad["class_support"]["unknown"] == 1
+
+    # Constrained decoding: duplicate starts/goals resolved, UNKNOWN stays flagged
+    from atlas.vision import (
+        calibrate_rejection_thresholds,
+        decode_board_constrained,
+        evaluate_decoding_comparison,
+        evaluate_threshold_rejection_per_subtype,
+    )
+
+    pg = np.zeros((4, 4, NUM_CLASSES), dtype=np.float32)
+    pg[:, :, SketchClass.EMPTY] = 0.8
+    pg[0, 0, :] = 0.0
+    pg[0, 0, SketchClass.START] = 0.9
+    pg[0, 1, :] = 0.0
+    pg[0, 1, SketchClass.START] = 0.7  # duplicate start
+    pg[0, 1, SketchClass.EMPTY] = 0.25
+    pg[3, 3, :] = 0.0
+    pg[3, 3, SketchClass.GOAL] = 0.95
+    pg[2, 2, :] = 0.0
+    pg[2, 2, SketchClass.UNKNOWN] = 0.99  # flagged unknown must stay UNKNOWN
+    dec = decode_board_constrained(pg)
+    assert int((dec == SketchClass.START).sum()) == 1
+    assert int((dec == SketchClass.GOAL).sum()) == 1
+    assert dec[0, 0] == SketchClass.START
+    assert dec[3, 3] == SketchClass.GOAL
+    assert dec[0, 1] == SketchClass.EMPTY
+    assert dec[2, 2] == SketchClass.UNKNOWN
+
+    # Calibration enforces FPR <= target
+    cal_scores = np.linspace(0.0, 0.5, 1000)
+    th = calibrate_rejection_thresholds(cal_scores, fpr_targets=(0.01, 0.05))
+    assert float((cal_scores > th["fpr_1pct"]["threshold"]).mean()) <= 0.01
+    assert float((cal_scores > th["fpr_5pct"]["threshold"]).mean()) <= 0.05
+
+    # Threshold rejection per subtype smoke
+    lg_t = np.zeros((4, 4), dtype=np.int64)
+    lg_t[0, 0] = SketchClass.START
+    lg_t[3, 3] = SketchClass.GOAL
+    lg_t[2, 2] = SketchClass.UNKNOWN
+    sg_t = np.full((4, 4), -1, dtype=np.int64)
+    sg_t[2, 2] = 0
+    tr = evaluate_threshold_rejection_per_subtype([lg_t], [pg], [sg_t], th)
+    assert tr["per_subtype"]["smudge"]["argmax_unknown"]["recall"] == 1.0
+    dc = evaluate_decoding_comparison(
+        [lg0], [probs_perfect], [maps[0]], max_steps=100, n_bootstrap=50
+    )
+    assert dc["constrained"]["whole_map_exact_match"]["mean"] == 1.0
+
+    # Stray mark aug deterministic and keeps valid shape
+    sm1 = render_single_cell(
+        int(SketchClass.EMPTY), cell_px=48, rng=np.random.default_rng(7), stray_mark_aug=True
+    )
+    sm2 = render_single_cell(
+        int(SketchClass.EMPTY), cell_px=48, rng=np.random.default_rng(7), stray_mark_aug=True
+    )
+    np.testing.assert_array_equal(sm1, sm2)
+    assert sm1.shape == (1, 48, 48)
 
     # Classical baseline smoke
     rng = np.random.default_rng(5)
