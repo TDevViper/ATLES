@@ -283,6 +283,9 @@ def _train_one_cnn_run(
     optimizer = torch.optim.AdamW(
         model.parameters(), lr=float(t_cfg["lr"]), weight_decay=float(t_cfg["weight_decay"])
     )
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+        optimizer, T_max=max(1, epochs), eta_min=1e-5
+    )
     criterion = nn.CrossEntropyLoss()
 
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -303,6 +306,8 @@ def _train_one_cnn_run(
         ck = torch.load(str(latest_path), map_location=device, weights_only=False)
         model.load_state_dict(ck["model_state_dict"])
         optimizer.load_state_dict(ck["optimizer_state_dict"])
+        if ck.get("scheduler_state_dict") is not None:
+            scheduler.load_state_dict(ck["scheduler_state_dict"])
         best_state = ck["best_state_dict"]
         best_val_acc = float(ck["best_val_acc"])
         best_epoch = int(ck["best_epoch"])
@@ -351,7 +356,19 @@ def _train_one_cnn_run(
             tot += int(len(yb))
 
         val_probs = _predict_cnn_probs(model, val_cat_cells, device=device)
-        val_acc = float((val_probs.argmax(axis=1) == val_cat_labels).mean())
+        val_preds = val_probs.argmax(axis=1)
+        val_acc = float((val_preds == val_cat_labels).mean())
+        emp_mask = val_cat_labels == 0
+        sym_mask = (val_cat_labels >= 2) & (val_cat_labels <= 7)
+        unk_mask = val_cat_labels == 8
+        emp_acc = float((val_preds[emp_mask] == 0).mean()) if emp_mask.any() else 0.0
+        sym_acc = (
+            float((val_preds[sym_mask] == val_cat_labels[sym_mask]).mean())
+            if sym_mask.any()
+            else 0.0
+        )
+        unk_acc = float((val_preds[unk_mask] == 8).mean()) if unk_mask.any() else 0.0
+        scheduler.step()
         ep_sec = time.perf_counter() - t0
         epoch_times.append(ep_sec)
         if use_cuda:
@@ -374,6 +391,10 @@ def _train_one_cnn_run(
                 "train_loss": mean_loss,
                 "train_acc": tr_acc,
                 "val_cell_acc": val_acc,
+                "val_empty_acc": emp_acc,
+                "val_sym_acc": sym_acc,
+                "val_unk_acc": unk_acc,
+                "lr": float(optimizer.param_groups[0]["lr"]),
                 "time_sec": ep_sec,
                 "gpu_peak_mem_mb": gpu_peak_mb,
                 "no_improve": no_improve,
@@ -383,6 +404,7 @@ def _train_one_cnn_run(
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
+            "scheduler_state_dict": scheduler.state_dict(),
             "best_state_dict": best_state,
             "best_val_acc": best_val_acc,
             "best_epoch": best_epoch,
@@ -398,7 +420,8 @@ def _train_one_cnn_run(
         _atomic_torch_save(payload, latest_path)
         print(
             f"[{run_name} | ep {epoch:02d}/{epochs}] loss={mean_loss:.4f} tr_acc={tr_acc:.4f} "
-            f"val_acc={val_acc:.4f} best={best_val_acc:.4f}@{best_epoch} "
+            f"val_acc={val_acc:.4f} (emp={emp_acc:.3f} sym={sym_acc:.3f} unk={unk_acc:.3f}) "
+            f"best={best_val_acc:.4f}@{best_epoch} "
             f"time={ep_sec:.2f}s gpu_mb={gpu_peak_mb:.1f} rss_gb={rss_peak_gb:.2f} "
             f"pat={no_improve}/{patience}",
             flush=True,

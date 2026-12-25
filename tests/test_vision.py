@@ -57,6 +57,10 @@ def test_synthetic_render_10x10_12x12_and_cnn_shapes() -> None:
             logits = model(torch.as_tensor(cells))
         assert logits.shape == (size * size, NUM_CLASSES)
 
+    # Guard against BatchNorm running-stat drift on unbalanced boards
+    assert not any(isinstance(m, torch.nn.BatchNorm2d) for m in model.modules())
+    assert any(isinstance(m, torch.nn.GroupNorm) for m in model.modules())
+
 
 def test_all_rejection_subtypes_and_streaming_dataset() -> None:
     from atlas.vision import (

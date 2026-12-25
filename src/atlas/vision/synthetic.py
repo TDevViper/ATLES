@@ -18,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from scipy.ndimage import binary_dilation, binary_erosion, gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates
 from torch.utils.data import Dataset
 
 from atlas.env.types import MapSpec
@@ -32,6 +32,52 @@ PEN_STYLES: tuple[str, ...] = ("pen", "pencil", "marker", "ballpoint")
 WALL_STYLES: tuple[str, ...] = ("solid", "hatched", "scribbled")
 HAZARD_DIRS: tuple[str, ...] = ("up", "down", "left", "right")
 DEFAULT_FALLBACK_FONT = "BUILTIN_VECTOR"
+
+_GRID_CACHE: dict[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+_BILINEAR_CACHE: dict[tuple[int, int, int, int], tuple[np.ndarray, np.ndarray]] = {}
+
+
+def _get_coord_grids(h: int, w: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    key = (h, w)
+    if key not in _GRID_CACHE:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        ly = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
+        lx = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
+        _GRID_CACHE[key] = (yy, xx, ly, lx)
+    return _GRID_CACHE[key]
+
+
+def _bilinear_weights(in_n: int, out_n: int) -> np.ndarray:
+    """Linear-interpolation matrix mapping length in_n -> out_n (align_corners=False)."""
+    pos = (np.arange(out_n, dtype=np.float32) + 0.5) * (in_n / out_n) - 0.5
+    pos = np.clip(pos, 0.0, in_n - 1.0)
+    lo = np.floor(pos).astype(np.int64)
+    hi = np.minimum(lo + 1, in_n - 1)
+    frac = (pos - lo).astype(np.float32)
+    mat = np.zeros((out_n, in_n), dtype=np.float32)
+    idx = np.arange(out_n)
+    mat[idx, lo] += 1.0 - frac
+    mat[idx, hi] += frac
+    return mat
+
+
+def _bilinear_upsample(coarse: np.ndarray, out_h: int, out_w: int) -> np.ndarray:
+    in_h, in_w = coarse.shape
+    key = (in_h, in_w, out_h, out_w)
+    if key not in _BILINEAR_CACHE:
+        _BILINEAR_CACHE[key] = (_bilinear_weights(in_h, out_h), _bilinear_weights(in_w, out_w))
+    wy, wx = _BILINEAR_CACHE[key]
+    return wy @ coarse @ wx.T
+
+
+def _dilate_cross_1(b: np.ndarray) -> np.ndarray:
+    p = np.pad(b, 1, mode="constant", constant_values=False)
+    return p[1:-1, 1:-1] | p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
+
+
+def _erode_cross_1(b: np.ndarray) -> np.ndarray:
+    p = np.pad(b, 1, mode="constant", constant_values=True)
+    return p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
 
 
 def find_perspective_coeffs(
@@ -334,12 +380,12 @@ def _apply_fresh_wobble_and_thickness(mask: np.ndarray, rng: np.random.Generator
     h, w = mask.shape
     if mask.max() < 1e-4:
         return mask
-    # Thickness jitter (erode or dilate randomly)
+    # Thickness jitter (erode or dilate randomly, 4-connected cross)
     th_choice = int(rng.integers(0, 4))
     if th_choice == 1:
-        mask = binary_dilation(mask > 0.35, iterations=1).astype(np.float32) * mask.max()
+        mask = _dilate_cross_1(mask > 0.35).astype(np.float32) * mask.max()
     elif th_choice == 2:
-        er = binary_erosion(mask > 0.35, iterations=1)
+        er = _erode_cross_1(mask > 0.35)
         if er.any():
             mask = er.astype(np.float32) * mask.max()
 
@@ -348,13 +394,9 @@ def _apply_fresh_wobble_and_thickness(mask: np.ndarray, rng: np.random.Generator
     ch, cw = max(3, h // 8), max(3, w // 8)
     dx_c = rng.normal(0.0, amp, (ch, cw)).astype(np.float32)
     dy_c = rng.normal(0.0, amp, (ch, cw)).astype(np.float32)
-    dx = np.asarray(
-        Image.fromarray(dx_c, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
-    )
-    dy = np.asarray(
-        Image.fromarray(dy_c, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
-    )
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx = _bilinear_upsample(dx_c, h, w)
+    dy = _bilinear_upsample(dy_c, h, w)
+    yy, xx, _, _ = _get_coord_grids(h, w)
     warped = map_coordinates(mask, [yy + dy, xx + dx], order=1, mode="constant", cval=0.0)
     return np.clip(warped, 0.0, 1.0).astype(np.float32)
 
@@ -497,25 +539,29 @@ def _compose_cell_image(
         arr = np.asarray(im, dtype=np.float32) / 255.0
 
         # Fresh uneven lighting gradient + paper texture + pixel noise
-        yy = np.linspace(-0.5, 0.5, h, dtype=np.float32)[:, None]
-        xx = np.linspace(-0.5, 0.5, w, dtype=np.float32)[None, :]
+        _, _, yy, xx = _get_coord_grids(h, w)
         light = 1.0 + float(rng.uniform(-0.22, 0.22)) * xx + float(rng.uniform(-0.22, 0.22)) * yy
         coarse_raw = rng.normal(0.0, 0.035, (max(2, h // 8), max(2, w // 8))).astype(np.float32)
-        coarse = np.asarray(
-            Image.fromarray(coarse_raw, mode="F").resize((w, h), resample=Image.Resampling.BILINEAR)
-        )
+        coarse = _bilinear_upsample(coarse_raw, h, w)
         noise = rng.normal(0.0, float(rng.uniform(0.008, 0.03)), (h, w)).astype(np.float32)
         arr = np.clip(arr * light + coarse + noise, 0.0, 1.0)
 
-        # Draw cell grid border AFTER rotation (0-2 px) so CNN is invariant to crop borders
+        # Draw cell grid borders AFTER rotation independently per side (0-2 px) so CNN
+        # handles asymmetric grid-line crops and imperfect real-photo rectification.
         if add_border:
-            gw = int(rng.choice([0, 1, 1, 2]))
-            gc = float(rng.uniform(0.22, 0.55))
-            if gw > 0:
-                arr[:gw, :] = gc
-                arr[-gw:, :] = gc
-                arr[:, :gw] = gc
-                arr[:, -gw:] = gc
+            base_gc = float(rng.uniform(0.22, 0.55))
+            g_top = int(rng.choice([0, 1, 1, 2]))
+            g_bot = int(rng.choice([0, 1, 1, 2]))
+            g_left = int(rng.choice([0, 1, 1, 2]))
+            g_right = int(rng.choice([0, 1, 1, 2]))
+            if g_top > 0:
+                arr[:g_top, :] = float(np.clip(base_gc + rng.uniform(-0.06, 0.06), 0.12, 0.70))
+            if g_bot > 0:
+                arr[-g_bot:, :] = float(np.clip(base_gc + rng.uniform(-0.06, 0.06), 0.12, 0.70))
+            if g_left > 0:
+                arr[:, :g_left] = float(np.clip(base_gc + rng.uniform(-0.06, 0.06), 0.12, 0.70))
+            if g_right > 0:
+                arr[:, -g_right:] = float(np.clip(base_gc + rng.uniform(-0.06, 0.06), 0.12, 0.70))
 
     return ((arr - 0.5) / 0.5)[None, :, :].astype(np.float32)
 
@@ -607,16 +653,22 @@ def render_sketch_board(
             y0, x0 = margin + r * cell_px, margin + c * cell_px
             canvas[y0 : y0 + cell_px, x0 : x0 + cell_px] = patch
 
-    img = Image.fromarray((canvas * 255.0).astype(np.uint8), mode="L")
-    draw = ImageDraw.Draw(img)
-    grid_ink = int(gen.uniform(55, 115)) if apply_aug else 60
+    # Draw centered grid lines directly into canvas so width=2 splits 1 px per adjacent cell
+    grid_ink = (float(gen.uniform(55, 115)) if apply_aug else 60.0) / 255.0
     grid_w = int(gen.integers(1, 3)) if apply_aug else 2
+    x_start, x_end = margin, margin + w * cell_px
+    y_start, y_end = margin, margin + h * cell_px
     for r in range(h + 1):
         y = margin + r * cell_px
-        draw.line([(margin, y), (margin + w * cell_px, y)], fill=grid_ink, width=grid_w)
+        y0 = max(0, y - (grid_w // 2))
+        y1 = min(bh, y0 + grid_w)
+        canvas[y0:y1, x_start : min(bw, x_end + 1)] = grid_ink
     for c in range(w + 1):
         x = margin + c * cell_px
-        draw.line([(x, margin), (x, margin + h * cell_px)], fill=grid_ink, width=grid_w)
+        x0 = max(0, x - (grid_w // 2))
+        x1 = min(bw, x0 + grid_w)
+        canvas[y_start : min(bh, y_end + 1), x0:x1] = grid_ink
+    img = Image.fromarray((np.clip(canvas, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
 
     corners = [
         (float(margin), float(margin)),
