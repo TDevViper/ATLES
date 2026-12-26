@@ -208,6 +208,7 @@ def evaluate_threshold_rejection_per_subtype(
         fp = int((rej_mask & is_known).sum())
         rec = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
         prec = float(tp / (tp + fp)) if (tp + fp) > 0 else 0.0
+        f_per_map = rej_mask.reshape(len(true_label_grids), -1).sum(axis=1)
         overall[rname] = {
             "tp": tp,
             "fp_known": fp,
@@ -215,6 +216,8 @@ def evaluate_threshold_rejection_per_subtype(
             "recall": rec,
             "precision_vs_known": prec,
             "eval_fpr_known": eval_fprs[rname],
+            "mean_flagged_cells_per_board": float(f_per_map.mean()),
+            "frac_boards_with_any_flag": float((f_per_map > 0).mean()),
         }
 
     return {
@@ -312,12 +315,54 @@ def evaluate_decoding_comparison(
                 for yt, yp in zip(true_label_grids, pgrids, strict=True)
             ]
         )
+        silent_wrong_flags = np.asarray(
+            [
+                float(np.any((yp != yt) & (yp != SketchClass.UNKNOWN)))
+                for yt, yp in zip(true_label_grids, pgrids, strict=True)
+            ]
+        )
         ex_pt, ex_lo, ex_hi = _map_bootstrap_ci(exact_flags, n_bootstrap=n_bootstrap, seed=seed)
         fl_pt, fl_lo, fl_hi = _map_bootstrap_ci(flagged_counts, n_bootstrap=n_bootstrap, seed=seed)
         or_pt, or_lo, or_hi = _map_bootstrap_ci(oracle_exact, n_bootstrap=n_bootstrap, seed=seed)
+        sw_pt, sw_lo, sw_hi = _map_bootstrap_ci(
+            silent_wrong_flags, n_bootstrap=n_bootstrap, seed=seed
+        )
         astar = _evaluate_pred_grids_astar(
             pgrids, reference_maps, max_steps=max_steps, n_bootstrap=n_bootstrap, seed=seed
         )
+        # A* solvability change specifically on boards with >=1 wrong non-flagged cell
+        silent_indices = [i for i, f in enumerate(silent_wrong_flags) if f > 0.5]
+        if silent_indices:
+            sub_p = [pgrids[i] for i in silent_indices]
+            sub_r = [reference_maps[i] for i in silent_indices]
+            silent_astar = _evaluate_pred_grids_astar(
+                sub_p, sub_r, max_steps=max_steps, n_bootstrap=n_bootstrap, seed=seed
+            )
+            n_silent_chg = int(
+                silent_astar["false_unsolvable_count"] + silent_astar["false_solvable_count"]
+            )
+            n_silent_flagged = int(sum(1 for i in silent_indices if flagged_counts[i] > 0))
+            silent_astar_summary = {
+                "n_silent_boards": len(silent_indices),
+                "n_silent_also_flagged": n_silent_flagged,
+                "n_astar_changed_on_silent": n_silent_chg,
+                "astar_changed_rate_given_silent": float(n_silent_chg / len(silent_indices)),
+                "astar_changed_rate_unconditional": float(n_silent_chg / len(reference_maps)),
+                "false_unsolvable_on_silent": int(silent_astar["false_unsolvable_count"]),
+                "false_solvable_on_silent": int(silent_astar["false_solvable_count"]),
+                "invalid_parse_rate_on_silent": float(silent_astar["invalid_parse_rate"]),
+            }
+        else:
+            silent_astar_summary = {
+                "n_silent_boards": 0,
+                "n_silent_also_flagged": 0,
+                "n_astar_changed_on_silent": 0,
+                "astar_changed_rate_given_silent": 0.0,
+                "astar_changed_rate_unconditional": 0.0,
+                "false_unsolvable_on_silent": 0,
+                "false_solvable_on_silent": 0,
+                "invalid_parse_rate_on_silent": 0.0,
+            }
         out[mode] = {
             "n_maps": len(reference_maps),
             "whole_map_exact_match": {"mean": ex_pt, "ci_low": ex_lo, "ci_high": ex_hi},
@@ -326,11 +371,15 @@ def evaluate_decoding_comparison(
                 "ci_low": fl_lo,
                 "ci_high": fl_hi,
             },
+            "frac_boards_with_any_flag": float((flagged_counts > 0).mean()),
             "exact_match_after_oracle_review": {
                 "mean": or_pt,
                 "ci_low": or_lo,
                 "ci_high": or_hi,
             },
+            "silent_wrong_board_rate": {"mean": sw_pt, "ci_low": sw_lo, "ci_high": sw_hi},
+            "silent_wrong_per_board": [int(x) for x in silent_wrong_flags],
+            "silent_wrong_astar": silent_astar_summary,
             "astar_solvability_check": astar,
         }
     return out

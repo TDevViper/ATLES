@@ -11,6 +11,9 @@ from PIL import Image
 
 from atlas.vision.synthetic import rectify_and_crop_cells
 
+FINETUNE_DRAWER_IDS: tuple[str, ...] = ("d01", "d02", "d03", "d04")
+TEST_DRAWER_IDS: tuple[str, ...] = ("d05", "d06", "d07", "d08", "d09", "d10")
+
 
 @dataclass(frozen=True)
 class RealDrawingSample:
@@ -96,11 +99,26 @@ def load_real_drawings(
     return [s for s in all_samples if s.split == split]
 
 
+def guard_no_test_drawers_in_training(samples: list[RealDrawingSample]) -> None:
+    """Hard guard refusing ANY test-drawer image (d05-d10 or split='test') in training/tuning."""
+    offenders = [
+        f"{s.drawer_id}:{s.image_path.name}"
+        for s in samples
+        if s.split == "test" or s.drawer_id in TEST_DRAWER_IDS
+    ]
+    if offenders:
+        raise ValueError(
+            f"BLOCKED: test-drawer images are strictly forbidden in training/tuning: {offenders}"
+        )
+
+
 def load_real_drawings_for_finetuning(
     real_dir: str | Path = "data/real_drawings",
 ) -> list[RealDrawingSample]:
-    """Training/tuning entrypoint: strictly returns ONLY 'finetune' drawers (never 'test')."""
-    return load_real_drawings(real_dir, split="finetune")
+    """Training/tuning entrypoint: strictly returns ONLY 'finetune' drawers (never d05-d10)."""
+    samples = load_real_drawings(real_dir, split="finetune")
+    guard_no_test_drawers_in_training(samples)
+    return samples
 
 
 def real_drawing_to_cells(

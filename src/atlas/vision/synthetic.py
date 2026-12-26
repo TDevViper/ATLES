@@ -31,6 +31,7 @@ from atlas.vision.schema import (
 PEN_STYLES: tuple[str, ...] = ("pen", "pencil", "marker", "ballpoint")
 WALL_STYLES: tuple[str, ...] = ("solid", "hatched", "scribbled")
 HAZARD_DIRS: tuple[str, ...] = ("up", "down", "left", "right")
+ARROW_STYLES: tuple[str, ...] = ("straight", "open_v", "filled", "curved", "below")
 DEFAULT_FALLBACK_FONT = "BUILTIN_VECTOR"
 
 _GRID_CACHE: dict[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
@@ -113,22 +114,45 @@ def _draw_arrow_on_mask(
     cy: float,
     span: float,
     width: int,
+    *,
+    arrow_style: str = "straight",
 ) -> None:
-    if direction == "up":
-        p0, p1 = (cx, cy + span * 0.45), (cx, cy - span * 0.45)
-        h1, h2 = (cx - span * 0.30, cy - span * 0.10), (cx + span * 0.30, cy - span * 0.10)
-    elif direction == "down":
-        p0, p1 = (cx, cy - span * 0.45), (cx, cy + span * 0.45)
-        h1, h2 = (cx - span * 0.30, cy + span * 0.10), (cx + span * 0.30, cy + span * 0.10)
-    elif direction == "left":
-        p0, p1 = (cx + span * 0.45, cy), (cx - span * 0.45, cy)
-        h1, h2 = (cx - span * 0.10, cy - span * 0.30), (cx - span * 0.10, cy + span * 0.30)
-    else:  # right
-        p0, p1 = (cx - span * 0.45, cy), (cx + span * 0.45, cy)
-        h1, h2 = (cx + span * 0.10, cy - span * 0.30), (cx + span * 0.10, cy + span * 0.30)
-    draw.line([p0, p1], fill=255, width=width)
-    draw.line([p1, h1], fill=255, width=width)
-    draw.line([p1, h2], fill=255, width=width)
+    """Draw a directional arrow in 1 of 5 styles (straight/open_v/filled/curved/below)."""
+    ux, uy = {"up": (0.0, -1.0), "down": (0.0, 1.0), "left": (-1.0, 0.0), "right": (1.0, 0.0)}[
+        direction
+    ]
+    px, py = -uy, ux  # perpendicular unit vector
+    half = span * 0.45
+    p0 = (cx - ux * half, cy - uy * half)
+    p1 = (cx + ux * half, cy + uy * half)
+    hw = span * 0.30
+    hl = span * 0.34
+    h1 = (p1[0] - ux * hl + px * hw, p1[1] - uy * hl + py * hw)
+    h2 = (p1[0] - ux * hl - px * hw, p1[1] - uy * hl - py * hw)
+
+    if arrow_style == "curved":
+        # Gently arched hand-drawn shaft with open arrowhead
+        mid = (cx + px * span * 0.16, cy + py * span * 0.16)
+        q1 = (0.5 * (p0[0] + mid[0]) + px * span * 0.06, 0.5 * (p0[1] + mid[1]) + py * span * 0.06)
+        q2 = (0.5 * (mid[0] + p1[0]) + px * span * 0.06, 0.5 * (mid[1] + p1[1]) + py * span * 0.06)
+        draw.line([p0, q1, mid, q2, p1], fill=255, width=width)
+        draw.line([p1, h1], fill=255, width=width)
+        draw.line([p1, h2], fill=255, width=width)
+    elif arrow_style == "filled":
+        base_end = (p1[0] - ux * hl * 0.85, p1[1] - uy * hl * 0.85)
+        draw.line([p0, base_end], fill=255, width=max(1, width))
+        draw.polygon([p1, h1, h2], fill=255)
+    elif arrow_style == "open_v":
+        # Slightly wider/shorter sketchy V-head with slight asymmetry
+        h1_a = (p1[0] - ux * hl * 1.1 + px * hw * 1.15, p1[1] - uy * hl * 1.1 + py * hw * 1.15)
+        h2_a = (p1[0] - ux * hl * 0.9 - px * hw * 0.95, p1[1] - uy * hl * 0.9 - py * hw * 0.95)
+        draw.line([p0, p1], fill=255, width=max(1, width))
+        draw.line([h1_a, p1, h2_a], fill=255, width=max(1, width))
+    else:
+        # "straight" and "below"
+        draw.line([p0, p1], fill=255, width=max(1, width))
+        draw.line([p1, h1], fill=255, width=max(1, width))
+        draw.line([p1, h2], fill=255, width=max(1, width))
 
 
 def _render_base_font_char_mask(
@@ -138,6 +162,7 @@ def _render_base_font_char_mask(
     pen_style: str,
     *,
     shift_x: float = 0.0,
+    shift_y: float = 0.0,
     font_scale: float = 0.66,
 ) -> np.ndarray:
     """Rasterize one clean glyph mask in [0, 1] (no stochastic augmentation)."""
@@ -150,13 +175,13 @@ def _render_base_font_char_mask(
         bbox = draw.textbbox((0, 0), char, font=font)
         tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
         tx = (cell_px - tw) * 0.5 - bbox[0] + shift_x * cell_px
-        ty = (cell_px - th) * 0.5 - bbox[1]
+        ty = (cell_px - th) * 0.5 - bbox[1] + shift_y * cell_px
         sw = max(0, stroke_w - 2) if pen_style == "marker" else 0
         draw.text((tx, ty), char, fill=255, font=font, stroke_width=sw)
     else:
         # Clean vector fallback when running locally without Colab Linux fonts
         pad = cell_px * 0.22
-        x0, y0 = pad + shift_x * cell_px, pad
+        x0, y0 = pad + shift_x * cell_px, pad + shift_y * cell_px
         sw_box = cell_px - 2 * pad
         cx, cy = x0 + sw_box * 0.5, y0 + sw_box * 0.5
         if char == "S":
@@ -221,20 +246,37 @@ def _render_base_symbol_mask(
     if symbol_key.startswith("char_"):
         return _render_base_font_char_mask(symbol_key[5:], font_path, cell_px, pen_style)
     if symbol_key.startswith("hazard_"):
-        direction = symbol_key.split("_", 1)[1]
-        h_mask = _render_base_font_char_mask(
-            "H", font_path, cell_px, pen_style, shift_x=-0.16, font_scale=0.52
-        )
+        parts = symbol_key.split("_", 2)
+        direction = parts[1]
+        arrow_style = parts[2] if len(parts) > 2 else "straight"
         arrow_img = Image.new("L", (cell_px, cell_px), color=0)
         draw = ImageDraw.Draw(arrow_img)
-        _draw_arrow_on_mask(
-            draw,
-            direction,
-            cx=cell_px * 0.72,
-            cy=cell_px * 0.50,
-            span=cell_px * 0.44,
-            width=max(1, stroke_w),
-        )
+        if arrow_style == "below":
+            h_mask = _render_base_font_char_mask(
+                "H", font_path, cell_px, pen_style, shift_x=0.0, shift_y=-0.16, font_scale=0.46
+            )
+            _draw_arrow_on_mask(
+                draw,
+                direction,
+                cx=cell_px * 0.50,
+                cy=cell_px * 0.74,
+                span=cell_px * 0.42,
+                width=max(1, stroke_w),
+                arrow_style="below",
+            )
+        else:
+            h_mask = _render_base_font_char_mask(
+                "H", font_path, cell_px, pen_style, shift_x=-0.16, font_scale=0.52
+            )
+            _draw_arrow_on_mask(
+                draw,
+                direction,
+                cx=cell_px * 0.72,
+                cy=cell_px * 0.50,
+                span=cell_px * 0.44,
+                width=max(1, stroke_w),
+                arrow_style=arrow_style,
+            )
         a_mask = np.asarray(arrow_img, dtype=np.float32) / 255.0
         return np.maximum(h_mask, a_mask)
 
@@ -325,8 +367,8 @@ def _symbol_keys_for_class(cls: int, *, hazard_dir: str | None = None) -> tuple[
         return ("char_T", "trap_icon")
     if cls == SketchClass.HAZARD:
         if hazard_dir in HAZARD_DIRS:
-            return (f"hazard_{hazard_dir}",)
-        return tuple(f"hazard_{d}" for d in HAZARD_DIRS)
+            return tuple(f"hazard_{hazard_dir}_{st}" for st in ARROW_STYLES)
+        return tuple(f"hazard_{d}_{st}" for d in HAZARD_DIRS for st in ARROW_STYLES)
     return ()
 
 
@@ -823,6 +865,42 @@ def apply_stress_degradation(
                 p1 = (p0[0] + rng.uniform(-12, 12), p0[1] + rng.uniform(-12, 12))
                 draw.line([p0, p1], fill=int(rng.uniform(10, 70)), width=int(rng.integers(1, 3)))
             arr = np.asarray(im, dtype=np.float32) / 255.0
+        elif kind == "stray_marks_ood":
+            # OOD stray-mark generator NOT used in training:
+            # - Curved multi-segment scribbles / arcs spanning 14-26 px (vs straight +/-12 px)
+            # - Thicker feathered mid-gray charcoal/highlighter strokes (width 2-4, blur 0.6)
+            # - Higher density: level L curved strokes + 3*L scattered pencil speckles
+            n_strokes = int(level)
+            stroke_layer = Image.new("L", (w, h), color=0)
+            draw = ImageDraw.Draw(stroke_layer)
+            for _ in range(n_strokes):
+                x0 = float(rng.uniform(4, w - 4))
+                y0 = float(rng.uniform(4, h - 4))
+                base_ang = float(rng.uniform(0.0, 2.0 * math.pi))
+                n_seg = int(rng.integers(4, 7))
+                pts = [(x0, y0)]
+                cx_p, cy_p = x0, y0
+                step_len = float(rng.uniform(3.5, 6.0))
+                turn = float(rng.choice([-1.0, 1.0]) * rng.uniform(0.45, 0.95))
+                ang = base_ang
+                for _s in range(n_seg):
+                    ang += turn + float(rng.uniform(-0.25, 0.25))
+                    cx_p = float(np.clip(cx_p + step_len * math.cos(ang), 1.0, w - 2.0))
+                    cy_p = float(np.clip(cy_p + step_len * math.sin(ang), 1.0, h - 2.0))
+                    pts.append((cx_p, cy_p))
+                alpha_val = int(rng.uniform(110, 200))
+                draw.line(pts, fill=alpha_val, width=int(rng.integers(2, 5)), joint="curve")
+            for _ in range(n_strokes * 3):
+                sx = int(rng.integers(2, w - 3))
+                sy = int(rng.integers(2, h - 3))
+                rad = int(rng.choice([0, 1]))
+                draw.ellipse(
+                    [sx - rad, sy - rad, sx + rad, sy + rad],
+                    fill=int(rng.uniform(90, 175)),
+                )
+            mask = gaussian_filter(np.asarray(stroke_layer, dtype=np.float32) / 255.0, sigma=0.6)
+            ink_gray = float(rng.uniform(0.18, 0.48))
+            arr = np.clip(arr * (1.0 - mask) + ink_gray * mask, 0.0, 1.0)
         elif kind == "misalignment":
             shift = float(level)
             if shift > 0.0:

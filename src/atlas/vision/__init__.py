@@ -8,8 +8,17 @@ from atlas.vision.metrics import (
     evaluate_threshold_rejection_per_subtype,
 )
 from atlas.vision.model import CellSketchCNN, ClassicalPixelBaseline, extract_classical_features
+from atlas.vision.photo_pipeline import (
+    detect_corner_markers,
+    detect_corner_markers_and_rectify,
+    marker_centers_to_grid_corners,
+    render_synthetic_a4_sheet_photo,
+)
 from atlas.vision.real_loader import (
+    FINETUNE_DRAWER_IDS,
+    TEST_DRAWER_IDS,
     RealDrawingSample,
+    guard_no_test_drawers_in_training,
     load_real_drawings,
     load_real_drawings_for_finetuning,
     real_drawing_to_cells,
@@ -26,6 +35,7 @@ from atlas.vision.schema import (
     map_spec_to_label_grid,
 )
 from atlas.vision.synthetic import (
+    ARROW_STYLES,
     DEFAULT_FALLBACK_FONT,
     HAZARD_DIRS,
     PEN_STYLES,
@@ -42,14 +52,17 @@ from atlas.vision.synthetic import (
 )
 
 __all__ = [
+    "ARROW_STYLES",
     "CLASS_NAMES",
     "DEFAULT_FALLBACK_FONT",
+    "FINETUNE_DRAWER_IDS",
     "HAZARD_DIRS",
     "KNOWN_CLASS_IDS",
     "NUM_CLASSES",
     "PEN_STYLES",
     "REJECTION_SUBTYPES",
     "SYMBOL_LEGEND_DESCRIPTION",
+    "TEST_DRAWER_IDS",
     "WALL_STYLES",
     "CellSketchCNN",
     "ClassicalPixelBaseline",
@@ -61,19 +74,24 @@ __all__ = [
     "calibrate_rejection_thresholds",
     "cells_to_map_spec",
     "decode_board_constrained",
+    "detect_corner_markers",
+    "detect_corner_markers_and_rectify",
     "evaluate_board_predictions",
     "evaluate_decoding_comparison",
     "evaluate_threshold_rejection_per_subtype",
     "extract_classical_features",
+    "guard_no_test_drawers_in_training",
     "hazard_directions_from_map",
     "inject_unknown_cells",
     "inject_unknown_cells_with_subtypes",
     "load_real_drawings",
     "load_real_drawings_for_finetuning",
     "map_spec_to_label_grid",
+    "marker_centers_to_grid_corners",
     "real_drawing_to_cells",
     "rectify_and_crop_cells",
     "render_single_cell",
     "render_sketch_board",
+    "render_synthetic_a4_sheet_photo",
     "verify_drawer_split_disjoint",
 ]

@@ -315,6 +315,82 @@ def test_metrics_classical_baseline_and_astar_solvability() -> None:
     np.testing.assert_array_equal(sm1, sm2)
     assert sm1.shape == (1, 48, 48)
 
+    # Round 3: 5 arrow styles x 4 directions hazard variants render non-empty masks
+    from atlas.vision import (
+        ARROW_STYLES,
+        HAZARD_DIRS,
+        TEST_DRAWER_IDS,
+        apply_stress_degradation,
+        detect_corner_markers_and_rectify,
+        guard_no_test_drawers_in_training,
+        render_synthetic_a4_sheet_photo,
+    )
+    from atlas.vision.synthetic import _render_base_symbol_mask
+
+    for d in HAZARD_DIRS:
+        for st in ARROW_STYLES:
+            mask = _render_base_symbol_mask(f"hazard_{d}_{st}", "BUILTIN_VECTOR", 48, "pen")
+            assert mask.shape == (48, 48) and mask.max() > 0.5
+
+    # OOD stray marks stress test works at all 4 levels
+    for lvl in (1.0, 2.0, 4.0, 6.0):
+        ood = apply_stress_degradation(
+            np.stack([sm1]), "stray_marks_ood", lvl, np.random.default_rng(9)
+        )
+        assert ood.shape == (1, 1, 48, 48)
+        assert ood.min() >= -1.0 and ood.max() <= 1.0
+
+    # Silent-error tracking present in decoding comparison
+    assert "silent_wrong_board_rate" in dc["constrained"]
+    assert "silent_wrong_astar" in dc["constrained"]
+    assert "mean_flagged_cells_per_board" in tr["overall"]["thresh_1pct"]
+    assert "frac_boards_with_any_flag" in tr["overall"]["thresh_1pct"]
+
+    # Hard guard refuses test drawers (d05..d10) even if mislabeled split='finetune'
+    from atlas.vision.real_loader import RealDrawingSample
+
+    fake_bad = RealDrawingSample(
+        image_path=Path("d05_static_maze_normal.jpg"),
+        drawer_id=TEST_DRAWER_IDS[0],
+        split="finetune",
+        grid_height=10,
+        grid_width=10,
+        labels=np.zeros((10, 10), dtype=np.int64),
+        corners_px=((0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)),
+    )
+    with pytest.raises(ValueError, match="test-drawer"):
+        guard_no_test_drawers_in_training([fake_bad])
+
+    # Static guard: no training/tuning script may call load_real_drawings(..., split='test')
+    repo_root = Path(__file__).resolve().parent.parent
+    bad_scripts = []
+    for folder in (repo_root / "src", repo_root / "experiments"):
+        for p in folder.rglob("*.py"):
+            if p.name in ("real_loader.py", "eval_real_drawings.py"):
+                continue
+            txt = p.read_text(encoding="utf-8")
+            if 'split="test"' in txt or "split='test'" in txt:
+                bad_scripts.append(str(p.relative_to(repo_root)))
+    assert not bad_scripts, f"Training/tuning scripts referencing test-drawer split: {bad_scripts}"
+
+    # Synthetic A4 corner-marker detection & rectification (dim + rotated + perspective)
+    img_a4, true_corners = render_synthetic_a4_sheet_photo(
+        rng=np.random.default_rng(123),
+        rotation_deg=8.0,
+        perspective_frac=0.025,
+        brightness=0.45,
+        gradient=0.2,
+    )
+    cells_a4, _markers, pred_corners = detect_corner_markers_and_rectify(
+        img_a4, grid_height=10, grid_width=10, cell_px=48
+    )
+    assert cells_a4.shape == (100, 1, 48, 48)
+    max_err = max(
+        float(np.hypot(px - tx, py - ty))
+        for (px, py), (tx, ty) in zip(pred_corners, true_corners, strict=True)
+    )
+    assert max_err < 6.0, f"Corner alignment error too large: {max_err:.2f} px"
+
     # Classical baseline smoke
     rng = np.random.default_rng(5)
     cells = np.stack([render_single_cell(c % 9, cell_px=48, rng=rng) for c in range(27)])
