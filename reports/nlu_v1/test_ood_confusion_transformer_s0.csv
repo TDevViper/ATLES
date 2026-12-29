@@ -1,0 +1,8 @@
+gold\pred,reach_goal_safe,reach_goal_fast,reach_goal_ignore_traps,key_then_goal_safe,key_door_goal_safe,key_then_goal_fast,out_of_scope
+reach_goal_safe,0,4,0,6,1,3,1
+reach_goal_fast,0,9,0,0,0,6,0
+reach_goal_ignore_traps,0,5,2,3,0,5,0
+key_then_goal_safe,0,1,0,5,1,8,0
+key_door_goal_safe,0,1,0,0,10,3,1
+key_then_goal_fast,0,2,0,1,0,12,0
+out_of_scope,1,7,0,0,1,0,6

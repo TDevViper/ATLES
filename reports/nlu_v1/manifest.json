@@ -1,0 +1,48 @@
+{
+  "files": {
+    "reports/nlu_v1/results.json": {
+      "sha256": "edea865f6c1c9986dd0961b3dfec26c061e76a7162565f90a04342da5ec24733",
+      "bytes": 25055
+    },
+    "reports/nlu_v1/summary.csv": {
+      "sha256": "77346acfb0e9149f8e18ae05d8465e887e1e2a9d2dd7b8694d2d6a5b7a6c2588",
+      "bytes": 1854
+    },
+    "reports/nlu_v1/test_ood_confusion_tfidf_char.csv": {
+      "sha256": "fb8f53027963f9419a711804bd6af4ebeffdc1c69a992771e5c509b244e9414e",
+      "bytes": 370
+    },
+    "reports/nlu_v1/test_ood_confusion_transformer_s0.csv": {
+      "sha256": "2c91159c85ca4aa87d5efe6952dfcfb02dd063a5483f1e06b87147dfe7e6d88e",
+      "bytes": 370
+    },
+    "reports/nlu_v1/test_ood_errors.json": {
+      "sha256": "da4953ab9ff0bd25355e03c885ceb7cc597a1270b867ac728ee9f706c05f8e96",
+      "bytes": 63751
+    },
+    "reports/nlu_v1/typo_stress.csv": {
+      "sha256": "6654a6878c766189ef57290990ee2f431eb9b40e12a2722a132efd235e422ec5",
+      "bytes": 664
+    },
+    "checkpoints_colab/nlu_v1/tiny_transformer_seed0.pt": {
+      "sha256": "9be1961004d475b5ca908f656572879b3559efc04e4fd3ccbb6fbe2778e5c78d",
+      "bytes": 331237
+    },
+    "checkpoints_colab/nlu_v1/tiny_transformer_seed1.pt": {
+      "sha256": "59dff8a8d5a765bfc7faa44b65a533095ba462fda81ca43e2750bc6dc74a0789",
+      "bytes": 331237
+    },
+    "checkpoints_colab/nlu_v1/tiny_transformer_seed2.pt": {
+      "sha256": "afb32eadb4e67ee3a76e4f2bfd468dfe2944fa9ac938fc4018081c7d7f16578e",
+      "bytes": 331237
+    },
+    "checkpoints_colab/nlu_v1/tiny_transformer_seed3.pt": {
+      "sha256": "2e9144232804b9211a05a30c6810a7f9ad316d979a832c4cc5dd5f2f379e2f62",
+      "bytes": 331237
+    },
+    "checkpoints_colab/nlu_v1/tiny_transformer_seed4.pt": {
+      "sha256": "eedca686a533f1cd57d2f234284f2245874029b7873054dd66ec82a6e0a87836",
+      "bytes": 331237
+    }
+  }
+}
