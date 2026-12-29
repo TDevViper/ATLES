@@ -2,7 +2,25 @@
   "data_label": "val is template-disjoint (OOD-like); test_ood was written by the same author as the templates; no human-written commands exist yet",
   "model_disclosure": "tiny_scratch_transformer is trained FROM SCRATCH on CPU (79175 params). The blueprint's pretrained small transformer is NOT yet evaluated (`transformers` is not installed offline in `.venv/`). keyword_rule: author-written rules, vocabulary overlaps eval, not a fair baseline (excluded from headline comparisons).",
   "provenance": {
-    "git_commit": "ef98ba970f4a7ed703670ef89de89636b1896a96",
+    "git_commit": "74037e1c52fdd385486c254874086e98bd0af146",
+    "git_dirty": true,
+    "git_dirty_count": 14,
+    "git_dirty_paths": [
+      " M checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed0.pt",
+      " M checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed1.pt",
+      " M checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed2.pt",
+      " M checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed3.pt",
+      " M checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed4.pt",
+      " M configs/imitation.yaml",
+      " M experiments/run_nlu_benchmark.py",
+      "?? checkpoints_colab/vision_r3.log",
+      "?? checkpoints_colab/vision_r3.pid",
+      "?? checkpoints_colab/vision_v1_fix.log",
+      "?? checkpoints_colab/vision_v1_fix.pid",
+      "?? checkpoints_colab/vision_v1_local.log",
+      "?? checkpoints_colab/vision_v1_local.pid",
+      "?? reports/final_eval_test_v2/"
+    ],
     "python_version": "3.11.18",
     "platform": "macOS-15.8.1-arm64-arm-64bit",
     "torch_version": "2.16.0",
@@ -25,8 +43,8 @@
       "val": 350,
       "test_ood": 105
     },
-    "peak_rss_gb": 0.527,
-    "elapsed_s": 51.896
+    "peak_rss_gb": 0.4879,
+    "elapsed_s": 68.261
   },
   "headline_baselines": {
     "tfidf_word_logreg": {
@@ -232,7 +250,7 @@
           "best_epoch": 1,
           "best_val_acc": 0.46285714285714286,
           "best_val_loss": 1.4010512828826904,
-          "train_time_s": 5.975
+          "train_time_s": 8.335
         },
         "val": {
           "n": 350,
@@ -304,7 +322,7 @@
           "best_epoch": 3,
           "best_val_acc": 0.3742857142857143,
           "best_val_loss": 1.7379881143569946,
-          "train_time_s": 5.533
+          "train_time_s": 8.075
         },
         "val": {
           "n": 350,
@@ -376,7 +394,7 @@
           "best_epoch": 12,
           "best_val_acc": 0.4828571428571429,
           "best_val_loss": 2.5341250896453857,
-          "train_time_s": 6.028
+          "train_time_s": 8.075
         },
         "val": {
           "n": 350,
@@ -448,7 +466,7 @@
           "best_epoch": 19,
           "best_val_acc": 0.44,
           "best_val_loss": 2.4870517253875732,
-          "train_time_s": 5.868
+          "train_time_s": 8.107
         },
         "val": {
           "n": 350,
@@ -520,7 +538,7 @@
           "best_epoch": 4,
           "best_val_acc": 0.4342857142857143,
           "best_val_loss": 1.9376741647720337,
-          "train_time_s": 5.709
+          "train_time_s": 8.521
         },
         "val": {
           "n": 350,

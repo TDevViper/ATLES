@@ -62,13 +62,29 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def _git_commit() -> str:
+def _git_provenance() -> dict[str, Any]:
+    """Return live HEAD commit SHA and working-tree dirty state at run time."""
     try:
-        return subprocess.check_output(
+        commit = subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
         ).strip()
     except Exception:
-        return "unknown"
+        commit = "unknown"
+    try:
+        porcelain = subprocess.check_output(
+            ["git", "status", "--porcelain"], cwd=REPO_ROOT, text=True
+        ).splitlines()
+        dirty = len(porcelain) > 0
+        dirty_paths = porcelain[:50]
+    except Exception:
+        dirty = None
+        dirty_paths = []
+    return {
+        "git_commit": commit,
+        "git_dirty": dirty,
+        "git_dirty_count": len(porcelain) if dirty is not None else None,
+        "git_dirty_paths": dirty_paths,
+    }
 
 
 def _check_mem(label: str) -> float:
@@ -627,6 +643,7 @@ def main() -> None:
 
     # Build results.json
     peak_rss_gb = max(peak_rss_gb, _check_mem("before_write"))
+    git_prov = _git_provenance()
     results = {
         "data_label": (
             "val is template-disjoint (OOD-like); test_ood was written by the same author as "
@@ -640,7 +657,10 @@ def main() -> None:
             "fair baseline (excluded from headline comparisons)."
         ),
         "provenance": {
-            "git_commit": _git_commit(),
+            "git_commit": git_prov["git_commit"],
+            "git_dirty": git_prov["git_dirty"],
+            "git_dirty_count": git_prov["git_dirty_count"],
+            "git_dirty_paths": git_prov["git_dirty_paths"],
             "python_version": sys.version.split()[0],
             "platform": platform.platform(),
             "torch_version": torch.__version__,
@@ -726,6 +746,8 @@ def main() -> None:
     print(f"DATA_LABEL: {results['data_label']}")
     print(
         f"PROVENANCE: commit={results['provenance']['git_commit'][:7]} "
+        f"dirty={results['provenance']['git_dirty']} "
+        f"(count={results['provenance']['git_dirty_count']}) "
         f"torch={torch.__version__} sklearn={sklearn.__version__} "
         f"params={tx_train_infos[0]['n_params']} vocab={tx_train_infos[0]['vocab_size']} "
         f"rss={peak_rss_gb:.3f}GB elapsed={results['provenance']['elapsed_s']}s"

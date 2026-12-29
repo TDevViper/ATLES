@@ -5,8 +5,8 @@
       "bytes": 2405
     },
     "reports/nlu_v1/results.json": {
-      "sha256": "b709999df2931975c9f35c7e2f0a27ab04832dc42ac7f87df8c1120714e27baf",
-      "bytes": 25769
+      "sha256": "4c6af833001a3a346e6b9f8bfa452a48fa435a10c2f3083db4872d99bf89c0c0",
+      "bytes": 26610
     },
     "reports/nlu_v1/summary.csv": {
       "sha256": "21b56a3ec5c6531c8133c600eca00c806d5f7e043a004d704d84f94f8293cd9f",
@@ -29,23 +29,23 @@
       "bytes": 763
     },
     "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed0.pt": {
-      "sha256": "523af0f077d104b5eae51f2199cd18226aafc360ad0f70d27d7a0ab8b2bd0db0",
+      "sha256": "53ffee5669dabc929993c5af7d48362791fc1e7323756f535b880ff39083e9a6",
       "bytes": 331589
     },
     "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed1.pt": {
-      "sha256": "29be6728f153aa13aa546e2610bbe1954553d586ccbf0eeb2ec630b83936d0e2",
+      "sha256": "e5b840c3a79d7edfbf286d144f79c0bf20a60a12b4bc7d542c9e3334a3d20166",
       "bytes": 331589
     },
     "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed2.pt": {
-      "sha256": "93754cabf3595080110f9f69080b2382c2d855f1b14354030e2528ae54e109ed",
+      "sha256": "50e5b31eebc24645c2cec67e650b6708e7471b490e2bebcd809f08278c754f33",
       "bytes": 331589
     },
     "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed3.pt": {
-      "sha256": "ffeaac1af7ccd79c8a767dc4cfbe039906d0c4a774dca3f718678e773ee3dd86",
+      "sha256": "cfa556418c89d44aff186c464d85016ec9a319628b564ce3401dc0650daa240e",
       "bytes": 331589
     },
     "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed4.pt": {
-      "sha256": "bd36d77a88994c75fa4fca9aa6f46910fdf4c015077a0661292e6674dcf12dd6",
+      "sha256": "8426490d963f71f29ec3ac312aee5cbd5847a11dba5e0d1a38d40a9718c28bdf",
       "bytes": 331589
     }
   }
