@@ -9,11 +9,11 @@
     "ent_steps_used": 10,
     "would_abstain_by_ent_first10": false,
     "explanation": {
-      "text": "The agent collected the key, opened the door, and reached the goal in 22 steps. The step log records 7 revisits, 1 immediate reversal, and 0 blocked moves. The A* plan length is 22 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.237, which is at or below the threshold 0.278. One option is to leave this configuration unchanged for this episode.",
+      "text": "The agent collected the key, opened the door, and reached the goal in 22 steps. The step log records 7 revisits, 1 immediate reversal, and 0 blocked moves. The A* plan length is 22 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.237, which is at or below the threshold 0.278. No follow-up is suggested for this run.",
       "outcome": "goal",
       "failure_category": "success",
       "cause_known": true,
-      "suggestion": "One option is to leave this configuration unchanged for this episode.",
+      "suggestion": "No follow-up is suggested for this run.",
       "sentences": [
         {
           "text": "The agent collected the key, opened the door, and reached the goal in 22 steps.",
@@ -66,7 +66,7 @@
           }
         },
         {
-          "text": "One option is to leave this configuration unchanged for this episode.",
+          "text": "No follow-up is suggested for this run.",
           "fact_keys": [
             "failure_category"
           ],
@@ -128,11 +128,11 @@
     "ent_steps_used": 10,
     "would_abstain_by_ent_first10": false,
     "explanation": {
-      "text": "The agent reached the goal in 12 steps. The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves. The A* plan length is 12 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.268, which is at or below the threshold 0.278. One option is to leave this configuration unchanged for this episode.",
+      "text": "The agent reached the goal in 12 steps. The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves. The A* plan length is 12 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.268, which is at or below the threshold 0.278. No follow-up is suggested for this run.",
       "outcome": "goal",
       "failure_category": "success",
       "cause_known": true,
-      "suggestion": "One option is to leave this configuration unchanged for this episode.",
+      "suggestion": "No follow-up is suggested for this run.",
       "sentences": [
         {
           "text": "The agent reached the goal in 12 steps.",
@@ -183,7 +183,7 @@
           }
         },
         {
-          "text": "One option is to leave this configuration unchanged for this episode.",
+          "text": "No follow-up is suggested for this run.",
           "fact_keys": [
             "failure_category"
           ],

@@ -308,6 +308,7 @@ def _map_bootstrap_abstention_check(
 
 def main() -> None:
     t0 = time.perf_counter()
+    git_prov = _git_provenance()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     ckpt_paths = _verify_bc_checkpoints()
     val_maps = load_split(SPLIT_DIR, "val")
@@ -391,7 +392,6 @@ def main() -> None:
     )
     (OUT_DIR / "examples.json").write_text(json.dumps(examples, indent=2) + "\n", encoding="utf-8")
 
-    git_prov = _git_provenance()
     summary = {
         "split": "splits_v2/val (96 maps x 5 frozen bc_n1500 seeds = 480 episodes)",
         "wrapper": FROZEN_WRAPPER,
