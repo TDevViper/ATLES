@@ -26,6 +26,8 @@ reports/*.png
 reports/*.pdf
 reports/runs/
 checkpoints/
+checkpoints_colab/*.log
+checkpoints_colab/*.pid
 wandb/
 runs/
 *.pt
