@@ -395,7 +395,7 @@ def _suggestion_sentence(facts: dict[str, Any]) -> ExplainedSentence:
                 stated_numbers={"path_length_ratio": ratio_s},
             )
         return ExplainedSentence(
-            text="One option is to leave this configuration unchanged for this episode.",
+            text="No follow-up is suggested for this run.",
             fact_keys=("failure_category",),
             stated_numbers={},
         )

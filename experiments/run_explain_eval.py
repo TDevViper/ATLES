@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 import psutil
 import torch
+from sklearn.metrics import roc_auc_score
 from stable_baselines3 import PPO
 
 from atlas.env import load_split
@@ -236,6 +237,75 @@ def _pick_examples(
     ]
 
 
+def _map_bootstrap_abstention_check(
+    records: list[tuple[EpisodeLog, Explanation, bool, int | None, float, int]],
+    *,
+    threshold: float,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Map-level cluster bootstrap sanity check on val (not for tuning)."""
+    by_map: dict[str, list[tuple[int, float]]] = {}
+    for log, exp, _solv, _ast, ent, _ent_n in records:
+        succ = 1 if exp.outcome == "goal" else 0
+        by_map.setdefault(log.map_id, []).append((succ, float(ent)))
+    map_ids = sorted(by_map.keys())
+    map_arr = [np.asarray(by_map[mid], dtype=np.float64) for mid in map_ids]
+
+    flat_succ = np.concatenate([a[:, 0] for a in map_arr])
+    flat_ent = np.concatenate([a[:, 1] for a in map_arr])
+    acc_mask = flat_ent <= threshold
+    rej_mask = ~acc_mask
+
+    frac_acc = float(acc_mask.mean())
+    sr_acc = float(flat_succ[acc_mask].mean()) if acc_mask.any() else float("nan")
+    sr_rej = float(flat_succ[rej_mask].mean()) if rej_mask.any() else float("nan")
+    auroc = float(roc_auc_score(1.0 - flat_succ, flat_ent))
+
+    rng = np.random.default_rng(seed)
+    n_maps = len(map_arr)
+    b_frac: list[float] = []
+    b_acc: list[float] = []
+    b_rej: list[float] = []
+    b_auc: list[float] = []
+    for _ in range(n_bootstrap):
+        idxs = rng.integers(0, n_maps, size=n_maps)
+        sample = np.concatenate([map_arr[int(i)] for i in idxs], axis=0)
+        s = sample[:, 0]
+        e = sample[:, 1]
+        am = e <= threshold
+        b_frac.append(float(am.mean()))
+        if am.any():
+            b_acc.append(float(s[am].mean()))
+        if (~am).any():
+            b_rej.append(float(s[~am].mean()))
+        yf = 1.0 - s
+        if len(np.unique(yf)) >= 2:
+            b_auc.append(float(roc_auc_score(yf, e)))
+
+    def _ci(vals: list[float]) -> list[float]:
+        lo, hi = np.quantile(vals, [0.025, 0.975])
+        return [float(lo), float(hi)]
+
+    return {
+        "label": "val, threshold chosen on frozen selection split (PROTOCOL.md)",
+        "threshold_ent_first10": threshold,
+        "n_episodes": int(len(flat_succ)),
+        "n_unique_maps": n_maps,
+        "n_accepted": int(acc_mask.sum()),
+        "n_rejected": int(rej_mask.sum()),
+        "fraction_accepted": frac_acc,
+        "fraction_accepted_ci": _ci(b_frac),
+        "accepted_success_rate": sr_acc,
+        "accepted_success_ci": _ci(b_acc),
+        "rejected_success_rate": sr_rej,
+        "rejected_success_ci": _ci(b_rej),
+        "auroc_failure": auroc,
+        "auroc_failure_ci": _ci(b_auc),
+        "n_bootstrap": n_bootstrap,
+    }
+
+
 def main() -> None:
     t0 = time.perf_counter()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -316,6 +386,9 @@ def main() -> None:
             )
 
     examples = _pick_examples(records)
+    abstention_check = _map_bootstrap_abstention_check(
+        records, threshold=FROZEN_ENT_FIRST10_THRESHOLD
+    )
     (OUT_DIR / "examples.json").write_text(json.dumps(examples, indent=2) + "\n", encoding="utf-8")
 
     git_prov = _git_provenance()
@@ -342,6 +415,7 @@ def main() -> None:
             "mismatch_rate": float(mismatch_episodes / max(1, len(records))),
             "details": mismatch_details[:20],
         },
+        "abstention_sanity_check": abstention_check,
         "length_stats": {
             "sentences": {
                 "min": int(np.min(sent_lens)),
@@ -400,6 +474,8 @@ def main() -> None:
     print(json.dumps(summary["length_stats"], indent=2))
     print("\n--- FAITHFULNESS V2 (ALL 480 EPISODES) ---")
     print(json.dumps(summary["faithfulness_v2"], indent=2))
+    print("\n--- ABSTENTION SANITY CHECK (NOT FOR TUNING) ---")
+    print(json.dumps(abstention_check, indent=2))
     print("\n--- 6 EXAMPLES (2 SUCCESS, 4 FAILURE) ---")
     for idx, ex in enumerate(examples, start=1):
         facts_compact = {

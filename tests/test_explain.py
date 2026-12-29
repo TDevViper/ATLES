@@ -41,9 +41,9 @@ def _assert_contract(log: EpisodeLog, exp: Explanation, **kwargs: object) -> Non
             assert not re.search(pat, s.text, flags=re.IGNORECASE if pat != r"\bI\b" else 0), (
                 f"Forbidden wording ({pat}) in: {s.text}"
             )
-    assert exp.suggestion.startswith("One option is to "), (
-        f"Not phrased as option: {exp.suggestion}"
-    )
+    assert exp.suggestion.startswith("One option is to ") or (
+        exp.suggestion == "No follow-up is suggested for this run."
+    ), f"Unexpected suggestion phrasing: {exp.suggestion}"
     mismatches = verify_faithfulness_v2(log, exp, **kwargs)  # type: ignore[arg-type]
     assert mismatches == [], f"Faithfulness mismatches: {mismatches}"
 
@@ -83,7 +83,7 @@ def test_success_optimal_golden_snapshot() -> None:
         "The A* plan length is 3 steps, giving a length ratio of 1.00x. "
         "Ensemble entropy over 3 visited states (fewer than 10 steps) was 0.123, "
         "which is at or below the threshold 0.278. "
-        "One option is to leave this configuration unchanged for this episode."
+        "No follow-up is suggested for this run."
     )
 
 
