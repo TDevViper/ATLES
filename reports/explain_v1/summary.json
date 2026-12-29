@@ -1,11 +1,14 @@
 {
   "split": "splits_v2/val (96 maps x 5 frozen bc_n1500 seeds = 480 episodes)",
   "wrapper": "argmax+mask+no_loop",
+  "ent_first10_source": "this episode's own first <= 10 visited states (bc_n1500_ens5)",
   "ent_first10_threshold": 0.2782882208004594,
-  "val_maps_above_ent_first10_threshold": 48,
-  "val_maps_total": 96,
+  "episodes_above_ent_first10_threshold": 248,
+  "episodes_with_fewer_than_10_steps": 186,
   "n_episodes": 480,
   "n_success": 386,
+  "expected_success": 386,
+  "success_count_diff": 0,
   "n_failures": 94,
   "unknown_cause_failures": 0,
   "category_counts": {
@@ -27,8 +30,8 @@
     "traps::timeout_loop": 12,
     "traps::trap_hit": 2
   },
-  "faithfulness_check": {
-    "n_sampled": 50,
+  "faithfulness_v2": {
+    "n_checked": 480,
     "mismatch_episodes": 0,
     "mismatch_rate": 0.0,
     "details": []
@@ -40,43 +43,45 @@
       "max": 5
     },
     "words": {
-      "min": 56,
-      "median": 58.0,
-      "max": 74
+      "min": 63,
+      "median": 72.0,
+      "max": 85
     },
     "chars": {
-      "min": 304,
-      "median": 314.0,
-      "max": 409
+      "min": 352,
+      "median": 402.0,
+      "max": 478
     }
   },
   "provenance": {
-    "git_commit": "e4b4a05b2a33f8ac21d70787baa1b8a69a365dc8",
+    "git_commit": "5541998aaad418fc5b023ad6e87bb8521cbba645",
     "git_dirty": true,
-    "git_dirty_count": 14,
+    "git_dirty_count": 16,
     "git_dirty_paths": [
       " M configs/imitation.yaml",
+      " M experiments/run_explain_eval.py",
+      " M reports/explain_v1/examples.json",
       " M src/atlas/explain/__init__.py",
+      " M src/atlas/explain/explainer.py",
+      " M src/atlas/explain/facts.py",
+      " M tests/test_explain.py",
       "?? checkpoints_colab/vision_r3.log",
       "?? checkpoints_colab/vision_r3.pid",
       "?? checkpoints_colab/vision_v1_fix.log",
       "?? checkpoints_colab/vision_v1_fix.pid",
       "?? checkpoints_colab/vision_v1_local.log",
       "?? checkpoints_colab/vision_v1_local.pid",
-      "?? experiments/run_explain_eval.py",
-      "?? reports/explain_v1/",
+      "?? reports/explain_v1/README.md",
       "?? reports/final_eval_test_v2/",
-      "?? src/atlas/explain/explainer.py",
-      "?? src/atlas/explain/facts.py",
-      "?? tests/test_explain.py"
+      "?? src/atlas/explain/faithfulness.py"
     ],
     "python_version": "3.11.18",
     "platform": "macOS-15.8.1-arm64-arm-64bit",
     "torch_version": "2.16.0",
     "numpy_version": "2.4.6",
     "device": "cpu",
-    "peak_rss_gb": 0.3625,
-    "elapsed_s": 14.022,
+    "peak_rss_gb": 0.4183,
+    "elapsed_s": 6.745,
     "checkpoints_verified": 5
   }
 }

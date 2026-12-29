@@ -1,4 +1,4 @@
-"""Evaluate Module 7 explainer on splits_v2/val with frozen bc_n1500 + wrapper + ent_first10."""
+"""Evaluate Module 7 explainer on splits_v2/val with frozen bc_n1500 + wrapper + own entropy."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from atlas.explain import (
     EpisodeLog,
     Explanation,
     explain_episode,
-    verify_explanation_faithfulness,
+    verify_faithfulness_v2,
 )
 from atlas.rl.wrappers import WrappedPolicyAgent
 from atlas.uncertainty import PolicyEnsemble
@@ -38,7 +38,7 @@ CKPT_MANIFEST = REPO_ROOT / "data" / "generated" / "checkpoint_manifest.json"
 OUT_DIR = REPO_ROOT / "reports" / "explain_v1"
 FROZEN_WRAPPER = "argmax+mask+no_loop"
 MAX_RSS_GB = 4.0
-FAITHFULNESS_SAMPLE_N = 50
+EXPECTED_SUCCESS_COUNT = 386
 
 
 def _sha256_file(path: Path) -> str:
@@ -62,7 +62,7 @@ def _git_provenance() -> dict[str, Any]:
         ).splitlines()
         dirty = len(porcelain) > 0
         dirty_count = len(porcelain)
-        dirty_paths = porcelain[:50]
+        dirty_paths = porcelain
     except Exception:
         dirty = None
         dirty_count = None
@@ -102,60 +102,71 @@ def _map_doors(spec: MapSpec) -> tuple[tuple[int, int], ...]:
     return tuple((int(r), int(c)) for r, c in coords)
 
 
-def _compute_ensemble_ent_first10(
-    ensemble: PolicyEnsemble,
-    val_maps: list[MapSpec],
-    task: TaskConfig,
-) -> dict[str, float]:
-    """Compute frozen ent_first10 per val map from 1 greedy ensemble rollout (first 10 steps)."""
-    env = GridWorldEnv(maps=val_maps, task=task, include_hazard_phase=True)
-    out: dict[str, float] = {}
-    for idx, spec in enumerate(val_maps):
-        obs, _ = env.reset(seed=spec.seed, options={"map_index": idx})
-        ents: list[float] = []
-        done = False
-        while not done:
-            est = ensemble.estimate(obs)
-            if len(ents) < 10:
-                ents.append(float(est.predictive_entropy))
-            obs, _, terminated, truncated, _ = env.step(int(est.action))
-            done = terminated or truncated
-        out[spec.map_id] = float(np.mean(ents)) if ents else 0.0
-    return out
-
-
 def _rollout_episode_log(
     env: GridWorldEnv,
     agent: WrappedPolicyAgent,
+    ensemble: PolicyEnsemble,
     spec: MapSpec,
     map_idx: int,
     seed: int,
-) -> EpisodeLog:
+) -> tuple[EpisodeLog, float, int]:
+    """Run one wrapped episode; compute ensemble ent_first10 on this episode's first 10 states."""
     obs, info = env.reset(seed=seed, options={"map_index": map_idx})
     agent.reset(env, obs, info, seed=seed)
     positions: list[tuple[int, int]] = [tuple(int(x) for x in info["agent_pos"])]
     actions: list[int] = []
+    step_events: list[str] = []
+    first_obs: list[np.ndarray] = []
     invalid_count = 0
     done = False
     while not done:
+        if len(first_obs) < 10:
+            first_obs.append(obs.copy())
         prev_pos = positions[-1]
+        prev_key = bool(info["collected_key"])
+        prev_door = bool(info["opened_door"])
+        prev_trap = bool(info["hit_trap"])
+        prev_haz = bool(info["hit_hazard"])
+
         act = int(agent.act(obs, env))
         obs, _, terminated, truncated, info = env.step(act)
         cur_pos = tuple(int(x) for x in info["agent_pos"])
         actions.append(act)
         positions.append(cur_pos)
+
+        if bool(info["collected_key"]) and not prev_key:
+            step_events.append("key")
+        if bool(info["opened_door"]) and not prev_door:
+            step_events.append("door")
+        if bool(info["hit_trap"]) and not prev_trap:
+            step_events.append("trap")
+        if bool(info["hit_hazard"]) and not prev_haz:
+            step_events.append("hazard")
+        if str(info["termination_reason"]) == "goal":
+            step_events.append("goal")
+
         if act in (0, 1, 2, 3) and cur_pos == prev_pos:
             invalid_count += 1
-        elif act == 4 and not info["opened_door"] and not spec.hazards:
+        elif act == 4 and not (bool(info["opened_door"]) and not prev_door) and not spec.hazards:
             invalid_count += 1
         done = terminated or truncated
 
-    return EpisodeLog(
+    # Ensemble predictive entropy on THIS episode's own first <= 10 visited states.
+    if first_obs:
+        est = ensemble.estimate_batch(np.stack(first_obs, axis=0))
+        ent_first10 = float(np.mean(est["predictive_entropy"]))
+        ent_steps_used = len(first_obs)
+    else:
+        ent_first10 = 0.0
+        ent_steps_used = 0
+
+    log = EpisodeLog(
         map_id=spec.map_id,
         difficulty=spec.difficulty.value,
         termination_reason=str(info["termination_reason"]),
         positions=tuple(positions),
         actions=tuple(actions),
+        step_events=tuple(step_events),
         steps=int(info["steps"]),
         collected_key=bool(info["collected_key"]),
         opened_door=bool(info["opened_door"]),
@@ -166,19 +177,20 @@ def _rollout_episode_log(
         door_positions=_map_doors(spec),
         invalid_action_count=int(invalid_count),
         abstained=False,
+        ent_steps_used=ent_steps_used,
         seed=seed,
         metadata={"archetype": spec.archetype},
     )
+    return log, ent_first10, ent_steps_used
 
 
 def _pick_examples(
-    records: list[tuple[EpisodeLog, Explanation, bool, int | None, float]],
+    records: list[tuple[EpisodeLog, Explanation, bool, int | None, float, int]],
 ) -> list[dict[str, Any]]:
     """Select 2 success examples and 4 failure examples covering distinct failure categories."""
-    selected: list[tuple[EpisodeLog, Explanation, bool, int | None, float]] = []
+    selected: list[tuple[EpisodeLog, Explanation, bool, int | None, float, int]] = []
     used_maps: set[str] = set()
 
-    # 2 successes (prefer 1 key/door + 1 static/other)
     for pref in ("keys_doors", "static_maze", "traps", "moving_hazards"):
         if len(selected) >= 2:
             break
@@ -192,7 +204,6 @@ def _pick_examples(
                 used_maps.add(rec[0].map_id)
                 break
 
-    # 4 failures (distinct categories first, then fill)
     fail_recs = [r for r in records if r[1].failure_category != "success"]
     seen_cats: set[str] = set()
     for rec in fail_recs:
@@ -217,10 +228,11 @@ def _pick_examples(
             "archetype": log.metadata.get("archetype"),
             "failure_category": exp.failure_category,
             "cause_known": exp.cause_known,
+            "ent_steps_used": ent_n,
             "would_abstain_by_ent_first10": bool(ent > FROZEN_ENT_FIRST10_THRESHOLD),
             "explanation": exp.to_dict(),
         }
-        for log, exp, _solv, _ast, ent in selected
+        for log, exp, _solv, _ast, ent, ent_n in selected
     ]
 
 
@@ -232,7 +244,6 @@ def main() -> None:
     task = TaskConfig(max_steps=100)
     peak_rss_gb = _check_mem("after_load_val")
 
-    # Precompute space-time A* plans on val (avoid_traps=True matches bc_n1500 task).
     astar_cache: dict[str, tuple[bool, int | None]] = {}
     for spec in val_maps:
         plan = solve_expert(spec, avoid_traps=True, max_time_steps=task.max_steps)
@@ -240,63 +251,57 @@ def main() -> None:
 
     models = [PPO.load(str(p), device="cpu") for p in ckpt_paths]
     ensemble = PolicyEnsemble(models, name="bc_n1500_ens5")
-    ent_by_map = _compute_ensemble_ent_first10(ensemble, val_maps, task)
-    peak_rss_gb = max(peak_rss_gb, _check_mem("after_ensemble_ent"))
-
     env = GridWorldEnv(maps=val_maps, task=task, include_hazard_phase=True)
-    records: list[tuple[EpisodeLog, Explanation, bool, int | None, float]] = []
+
+    records: list[tuple[EpisodeLog, Explanation, bool, int | None, float, int]] = []
     for seed_idx, model in enumerate(models):
         agent = WrappedPolicyAgent(model, mode=FROZEN_WRAPPER, seed=seed_idx)
         for map_idx, spec in enumerate(val_maps):
-            log = _rollout_episode_log(env, agent, spec, map_idx, seed_idx)
+            log, ent10, ent_n = _rollout_episode_log(env, agent, ensemble, spec, map_idx, seed_idx)
             solv, ast_steps = astar_cache[spec.map_id]
-            ent10 = ent_by_map[spec.map_id]
             exp = explain_episode(
                 log,
                 astar_solvable=solv,
                 astar_steps=ast_steps,
                 ent_first10=ent10,
                 ent_first10_threshold=FROZEN_ENT_FIRST10_THRESHOLD,
+                ent_steps_used=ent_n,
                 task_config=task,
             )
-            records.append((log, exp, solv, ast_steps, ent10))
+            records.append((log, exp, solv, ast_steps, ent10, ent_n))
     peak_rss_gb = max(peak_rss_gb, _check_mem("after_rollouts"))
 
-    # Faithfulness check on 50 random episodes
-    rng = np.random.default_rng(42)
-    sample_idxs = rng.choice(
-        len(records), size=min(FAITHFULNESS_SAMPLE_N, len(records)), replace=False
-    )
+    # Faithfulness v2 check across ALL 480 episodes using independent re-derivation.
     mismatch_episodes = 0
     mismatch_details: list[dict[str, Any]] = []
-    for i in sample_idxs:
-        log, exp, solv, ast_steps, ent10 = records[int(i)]
-        errs = verify_explanation_faithfulness(
+    for log, exp, solv, ast_steps, ent10, ent_n in records:
+        errs = verify_faithfulness_v2(
             log,
             exp,
             astar_solvable=solv,
             astar_steps=ast_steps,
             ent_first10=ent10,
             ent_first10_threshold=FROZEN_ENT_FIRST10_THRESHOLD,
-            task_config=task,
+            ent_steps_used=ent_n,
         )
         if errs:
             mismatch_episodes += 1
             mismatch_details.append({"map_id": log.map_id, "seed": log.seed, "errors": errs})
 
-    # Aggregate statistics
     cat_counts = Counter(r[1].failure_category for r in records)
     diff_cat_counts = Counter((r[0].difficulty, r[1].failure_category) for r in records)
+    n_success = int(cat_counts.get("success", 0))
+    success_diff = n_success - EXPECTED_SUCCESS_COUNT
     n_failures = sum(1 for r in records if r[1].failure_category != "success")
     n_unknown_cause = sum(
         1 for r in records if r[1].failure_category != "success" and not r[1].cause_known
     )
-    n_maps_above_thr = sum(1 for v in ent_by_map.values() if v > FROZEN_ENT_FIRST10_THRESHOLD)
+    n_ep_above_thr = sum(1 for r in records if r[4] > FROZEN_ENT_FIRST10_THRESHOLD)
+    n_ep_lt10 = sum(1 for r in records if r[5] < 10)
     sent_lens = [len(r[1].sentences) for r in records]
     word_lens = [len(r[1].text.split()) for r in records]
     char_lens = [len(r[1].text) for r in records]
 
-    # Write CSV breakdown
     csv_path = OUT_DIR / "category_counts.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["failure_category", "count", "fraction"])
@@ -317,22 +322,25 @@ def main() -> None:
     summary = {
         "split": "splits_v2/val (96 maps x 5 frozen bc_n1500 seeds = 480 episodes)",
         "wrapper": FROZEN_WRAPPER,
+        "ent_first10_source": "this episode's own first <= 10 visited states (bc_n1500_ens5)",
         "ent_first10_threshold": FROZEN_ENT_FIRST10_THRESHOLD,
-        "val_maps_above_ent_first10_threshold": int(n_maps_above_thr),
-        "val_maps_total": len(val_maps),
+        "episodes_above_ent_first10_threshold": int(n_ep_above_thr),
+        "episodes_with_fewer_than_10_steps": int(n_ep_lt10),
         "n_episodes": len(records),
-        "n_success": int(cat_counts.get("success", 0)),
+        "n_success": n_success,
+        "expected_success": EXPECTED_SUCCESS_COUNT,
+        "success_count_diff": success_diff,
         "n_failures": int(n_failures),
         "unknown_cause_failures": int(n_unknown_cause),
         "category_counts": dict(sorted(cat_counts.items())),
         "by_difficulty_category": {
             f"{d}::{c}": cnt for (d, c), cnt in sorted(diff_cat_counts.items())
         },
-        "faithfulness_check": {
-            "n_sampled": int(len(sample_idxs)),
+        "faithfulness_v2": {
+            "n_checked": len(records),
             "mismatch_episodes": int(mismatch_episodes),
-            "mismatch_rate": float(mismatch_episodes / max(1, len(sample_idxs))),
-            "details": mismatch_details,
+            "mismatch_rate": float(mismatch_episodes / max(1, len(records))),
+            "details": mismatch_details[:20],
         },
         "length_stats": {
             "sentences": {
@@ -365,7 +373,6 @@ def main() -> None:
     }
     (OUT_DIR / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
 
-    # Write SHA-256 manifest for outputs
     manifest: dict[str, dict[str, Any]] = {}
     for p in sorted(OUT_DIR.iterdir()):
         if p.is_file() and p.name != "manifest.json":
@@ -375,21 +382,24 @@ def main() -> None:
         json.dumps({"files": manifest}, indent=2) + "\n", encoding="utf-8"
     )
 
-    print(
-        f"PROVENANCE: commit={git_prov['git_commit'][:7]} dirty={git_prov['git_dirty']} "
-        f"(count={git_prov['git_dirty_count']}) ckpts_ok={len(ckpt_paths)}/5 "
-        f"rss={peak_rss_gb:.3f}GB elapsed={summary['provenance']['elapsed_s']}s"
-    )
+    print("PROVENANCE:")
+    print(json.dumps(summary["provenance"], indent=2))
     print("\n--- CATEGORY COUNTS ---")
     print(csv_path.read_text(encoding="utf-8").strip())
+    flag_txt = "MATCH" if success_diff == 0 else f"FLAG_DIFF={success_diff}"
     print(
-        f"\nUNKNOWN_CAUSE_FAILURES: {n_unknown_cause}/{n_failures} "
-        f"| VAL_MAPS_ABOVE_ENT_THRESHOLD: {n_maps_above_thr}/{len(val_maps)}"
+        f"\nSUCCESS_CHECK: {n_success}/{len(records)} (expected {EXPECTED_SUCCESS_COUNT}) -> "
+        f"{flag_txt}"
+    )
+    print(
+        f"UNKNOWN_CAUSE_FAILURES: {n_unknown_cause}/{n_failures} | "
+        f"EPISODES_ABOVE_ENT_THR: {n_ep_above_thr}/{len(records)} | "
+        f"EPISODES_LT_10_STEPS: {n_ep_lt10}/{len(records)}"
     )
     print("\n--- LENGTH STATS ---")
     print(json.dumps(summary["length_stats"], indent=2))
-    print("\n--- FAITHFULNESS CHECK ---")
-    print(json.dumps(summary["faithfulness_check"], indent=2))
+    print("\n--- FAITHFULNESS V2 (ALL 480 EPISODES) ---")
+    print(json.dumps(summary["faithfulness_v2"], indent=2))
     print("\n--- 6 EXAMPLES (2 SUCCESS, 4 FAILURE) ---")
     for idx, ex in enumerate(examples, start=1):
         facts_compact = {
@@ -399,7 +409,7 @@ def main() -> None:
         print(
             f"\n[{idx}] map={ex['map_id']} seed={ex['seed']} diff={ex['difficulty']} "
             f"cat={ex['failure_category']} cause_known={ex['cause_known']} "
-            f"ent_above_thr={ex['would_abstain_by_ent_first10']}"
+            f"ent_steps={ex['ent_steps_used']} ent_above_thr={ex['would_abstain_by_ent_first10']}"
         )
         print(f"TEXT: {ex['explanation']['text']}")
         print(f"FACTS_USED: {json.dumps(facts_compact)}")

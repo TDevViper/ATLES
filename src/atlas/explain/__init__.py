@@ -14,8 +14,14 @@ from atlas.explain.facts import (
     count_motion_events,
     extract_episode_facts,
 )
+from atlas.explain.faithfulness import (
+    CHECKED_RAW_KEYS,
+    rederive_facts_independently,
+    verify_faithfulness_v2,
+)
 
 __all__ = [
+    "CHECKED_RAW_KEYS",
     "FROZEN_ENT_FIRST10_THRESHOLD",
     "EpisodeLog",
     "ExplainedSentence",
@@ -25,5 +31,7 @@ __all__ = [
     "explain_episode",
     "extract_episode_facts",
     "format_fact_number",
+    "rederive_facts_independently",
     "verify_explanation_faithfulness",
+    "verify_faithfulness_v2",
 ]

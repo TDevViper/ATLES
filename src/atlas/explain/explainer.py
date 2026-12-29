@@ -91,23 +91,39 @@ def _outcome_sentence(facts: dict[str, Any]) -> ExplainedSentence:
     if outcome == "abstained":
         ent_s = format_fact_number("ent_first10", facts["ent_first10"])
         thr_s = format_fact_number("ent_first10_threshold", facts["ent_first10_threshold"])
-        return ExplainedSentence(
-            text=(
-                f"The policy abstained after {steps_s} steps because early ensemble entropy "
-                f"{ent_s} exceeded the threshold {thr_s}."
-            ),
-            fact_keys=("outcome", "abstained", "steps", "ent_first10", "ent_first10_threshold"),
-            stated_numbers={
-                "steps": steps_s,
-                "ent_first10": ent_s,
-                "ent_first10_threshold": thr_s,
-            },
+        ent_n = int(facts["ent_steps_used"])
+        ent_n_s = format_fact_number("ent_steps_used", ent_n)
+        fkeys: tuple[str, ...] = (
+            "outcome",
+            "abstained",
+            "steps",
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold",
         )
+        stated = {
+            "steps": steps_s,
+            "ent_steps_used": ent_n_s,
+            "ent_first10": ent_s,
+            "ent_first10_threshold": thr_s,
+        }
+        if ent_n < 10:
+            txt = (
+                f"The policy abstained after {steps_s} steps because ensemble entropy over "
+                f"{ent_n_s} visited states (fewer than 10 steps) was {ent_s}, above the "
+                f"threshold {thr_s}."
+            )
+        else:
+            txt = (
+                f"The policy abstained after {steps_s} steps because ensemble entropy over "
+                f"the first {ent_n_s} visited states was {ent_s}, above the threshold {thr_s}."
+            )
+        return ExplainedSentence(text=txt, fact_keys=fkeys, stated_numbers=stated)
 
     if outcome == "goal":
-        fkeys: list[str] = ["outcome", "steps"]
+        fkeys_list: list[str] = ["outcome", "steps"]
         if facts["map_has_key"] and facts["map_has_door"]:
-            fkeys.extend(["collected_key", "opened_door"])
+            fkeys_list.extend(["collected_key", "opened_door"])
             if facts["collected_key"] and facts["opened_door"]:
                 txt = (
                     f"The agent collected the key, opened the door, and reached the goal "
@@ -124,13 +140,13 @@ def _outcome_sentence(facts: dict[str, Any]) -> ExplainedSentence:
                     "or opening the door."
                 )
         elif facts["map_has_key"]:
-            fkeys.append("collected_key")
+            fkeys_list.append("collected_key")
             clause = "collected the key and " if facts["collected_key"] else ""
             txt = f"The agent {clause}reached the goal in {steps_s} steps."
         else:
             txt = f"The agent reached the goal in {steps_s} steps."
         return ExplainedSentence(
-            text=txt, fact_keys=tuple(fkeys), stated_numbers={"steps": steps_s}
+            text=txt, fact_keys=tuple(fkeys_list), stated_numbers={"steps": steps_s}
         )
 
     if outcome == "trap":
@@ -150,11 +166,11 @@ def _outcome_sentence(facts: dict[str, Any]) -> ExplainedSentence:
         )
 
     if outcome == "timeout":
-        fkeys = ["outcome", "steps"]
+        fkeys_list = ["outcome", "steps"]
         stated = {"steps": steps_s}
         if facts["max_steps"] is not None:
             max_s = format_fact_number("max_steps", facts["max_steps"])
-            fkeys.append("max_steps")
+            fkeys_list.append("max_steps")
             stated["max_steps"] = max_s
             base = (
                 f"The episode ended at the step limit of {max_s} steps without reaching the goal."
@@ -162,7 +178,7 @@ def _outcome_sentence(facts: dict[str, Any]) -> ExplainedSentence:
         else:
             base = f"The episode ended at {steps_s} steps without reaching the goal."
         if facts["map_has_key"] and facts["map_has_door"]:
-            fkeys.extend(["collected_key", "opened_door"])
+            fkeys_list.extend(["collected_key", "opened_door"])
             if not facts["collected_key"]:
                 base = base[:-1] + ", with the key not collected."
             elif not facts["opened_door"]:
@@ -170,14 +186,14 @@ def _outcome_sentence(facts: dict[str, Any]) -> ExplainedSentence:
             else:
                 base = base[:-1] + ", after collecting the key and opening the door."
         elif facts["map_has_key"]:
-            fkeys.append("collected_key")
+            fkeys_list.append("collected_key")
             key_txt = (
                 "with the key collected."
                 if facts["collected_key"]
                 else "with the key not collected."
             )
             base = base[:-1] + f", {key_txt}"
-        return ExplainedSentence(text=base, fact_keys=tuple(fkeys), stated_numbers=stated)
+        return ExplainedSentence(text=base, fact_keys=tuple(fkeys_list), stated_numbers=stated)
 
     return ExplainedSentence(
         text=f"The episode ended with status {outcome} after {steps_s} steps.",
@@ -201,32 +217,59 @@ def _motion_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
     bumps = facts["bump_count"]
     max_visits = facts["max_cell_visits"]
     near_door = facts["near_door_backtracks"]
+    cycle_n = facts["cycle_distinct_cells"]
 
     rev_s = format_fact_number("revisit_count", revisits)
     bt_s = format_fact_number("backtrack_count", backtracks)
     bmp_s = format_fact_number("bump_count", bumps)
+    rev_w = _plural(revisits, "revisit", "revisits")
+    bt_w = _plural(backtracks, "immediate reversal", "immediate reversals")
+    bmp_w = _plural(bumps, "blocked move", "blocked moves")
 
     if facts["map_has_door"] and not facts["opened_door"] and near_door >= 2:
         nd_s = format_fact_number("near_door_backtracks", near_door)
-        rev_w = _plural(revisits, "revisit", "revisits")
         return ExplainedSentence(
             text=(
-                f"The agent backtracked {nd_s} times next to a closed door and recorded "
-                f"{rev_s} cell {rev_w}."
+                f"The agent made {nd_s} immediate reversals next to a closed door and "
+                f"recorded {rev_s} cell {rev_w}."
             ),
             fact_keys=("map_has_door", "opened_door", "near_door_backtracks", "revisit_count"),
             stated_numbers={"near_door_backtracks": nd_s, "revisit_count": rev_s},
         )
 
+    if outcome == "timeout" and max_visits >= 3 and facts["most_visited_cell"] is not None:
+        mv_s = format_fact_number("max_cell_visits", max_visits)
+        cell_s = format_fact_number("most_visited_cell", facts["most_visited_cell"])
+        cyc_s = format_fact_number("cycle_distinct_cells", cycle_n)
+        cyc_w = _plural(cycle_n, "distinct cell", "distinct cells")
+        return ExplainedSentence(
+            text=(
+                f"The agent visited cell {cell_s} {mv_s} times, cycled through {cyc_s} {cyc_w}, "
+                f"and recorded {bt_s} {bt_w} and {bmp_s} {bmp_w}."
+            ),
+            fact_keys=(
+                "max_cell_visits",
+                "most_visited_cell",
+                "cycle_distinct_cells",
+                "backtrack_count",
+                "bump_count",
+            ),
+            stated_numbers={
+                "max_cell_visits": mv_s,
+                "most_visited_cell": cell_s,
+                "cycle_distinct_cells": cyc_s,
+                "backtrack_count": bt_s,
+                "bump_count": bmp_s,
+            },
+        )
+
     if max_visits >= 3 and facts["most_visited_cell"] is not None:
         mv_s = format_fact_number("max_cell_visits", max_visits)
         cell_s = format_fact_number("most_visited_cell", facts["most_visited_cell"])
-        bt_w = _plural(backtracks, "time", "times")
-        bmp_w = _plural(bumps, "blocked move", "blocked moves")
         return ExplainedSentence(
             text=(
-                f"The agent visited cell {cell_s} {mv_s} times and backtracked {bt_s} {bt_w} "
-                f"with {bmp_s} {bmp_w}."
+                f"The agent visited cell {cell_s} {mv_s} times, with {bt_s} {bt_w} "
+                f"and {bmp_s} {bmp_w}."
             ),
             fact_keys=("max_cell_visits", "most_visited_cell", "backtrack_count", "bump_count"),
             stated_numbers={
@@ -237,9 +280,6 @@ def _motion_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
             },
         )
 
-    rev_w = _plural(revisits, "revisit", "revisits")
-    bt_w = _plural(backtracks, "backtrack", "backtracks")
-    bmp_w = _plural(bumps, "blocked move", "blocked moves")
     if outcome == "timeout" and not facts["cause_known"]:
         return ExplainedSentence(
             text=(
@@ -253,17 +293,6 @@ def _motion_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
                 "backtrack_count",
                 "bump_count",
             ),
-            stated_numbers={
-                "revisit_count": rev_s,
-                "backtrack_count": bt_s,
-                "bump_count": bmp_s,
-            },
-        )
-
-    if revisits > 0 or backtracks > 0 or bumps > 0:
-        return ExplainedSentence(
-            text=(f"The step log records {rev_s} {rev_w}, {bt_s} {bt_w}, and {bmp_s} {bmp_w}."),
-            fact_keys=("revisit_count", "backtrack_count", "bump_count"),
             stated_numbers={
                 "revisit_count": rev_s,
                 "backtrack_count": bt_s,
@@ -287,14 +316,22 @@ def _motion_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
 def _astar_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
     if facts["outcome"] in ("invalid_parse", "unsolvable"):
         return None
-    if facts["astar_steps"] is None or facts["path_length_ratio"] is None:
+    if facts["astar_steps"] is None:
         return None
     astar_s = format_fact_number("astar_steps", facts["astar_steps"])
-    ratio_s = format_fact_number("path_length_ratio", facts["path_length_ratio"])
+    if facts["outcome"] == "goal" and facts["path_length_ratio"] is not None:
+        ratio_s = format_fact_number("path_length_ratio", facts["path_length_ratio"])
+        return ExplainedSentence(
+            text=f"The A* plan length is {astar_s} steps, giving a length ratio of {ratio_s}x.",
+            fact_keys=("outcome", "astar_steps", "path_length_ratio"),
+            stated_numbers={"astar_steps": astar_s, "path_length_ratio": ratio_s},
+        )
+    # Non-success episodes state steps taken and A* plan length separately (no ratio!).
+    steps_s = format_fact_number("steps", facts["steps"])
     return ExplainedSentence(
-        text=f"The A* plan length is {astar_s} steps, giving a length ratio of {ratio_s}x.",
-        fact_keys=("astar_steps", "path_length_ratio"),
-        stated_numbers={"astar_steps": astar_s, "path_length_ratio": ratio_s},
+        text=f"The run took {steps_s} steps, and the A* plan length is {astar_s} steps.",
+        fact_keys=("steps", "astar_steps"),
+        stated_numbers={"steps": steps_s, "astar_steps": astar_s},
     )
 
 
@@ -304,23 +341,43 @@ def _uncertainty_sentence(facts: dict[str, Any]) -> ExplainedSentence | None:
     if facts["ent_first10"] is None:
         return None
     ent_s = format_fact_number("ent_first10", facts["ent_first10"])
+    ent_n = int(facts["ent_steps_used"])
+    ent_n_s = format_fact_number("ent_steps_used", ent_n)
+    scope = (
+        f"{ent_n_s} visited states (fewer than 10 steps)"
+        if ent_n < 10
+        else f"the first {ent_n_s} visited states"
+    )
     if facts["ent_first10_threshold"] is not None:
         thr_s = format_fact_number("ent_first10_threshold", facts["ent_first10_threshold"])
-        relation = (
-            "at or below" if facts["ent_first10"] <= facts["ent_first10_threshold"] else "above"
-        )
-        return ExplainedSentence(
-            text=(
-                f"Ensemble entropy over the first 10 steps was {ent_s}, which is {relation} "
+        above = facts["ent_first10"] > facts["ent_first10_threshold"]
+        if facts["outcome"] == "goal" and above:
+            txt = (
+                f"Ensemble entropy over {scope} was {ent_s}, above the threshold {thr_s}; "
+                "the uncertainty rule would have flagged this run for abstention although it "
+                "succeeded."
+            )
+            fkeys = ("outcome", "ent_steps_used", "ent_first10", "ent_first10_threshold")
+        else:
+            relation = "above" if above else "at or below"
+            txt = (
+                f"Ensemble entropy over {scope} was {ent_s}, which is {relation} "
                 f"the threshold {thr_s}."
-            ),
-            fact_keys=("ent_first10", "ent_first10_threshold"),
-            stated_numbers={"ent_first10": ent_s, "ent_first10_threshold": thr_s},
+            )
+            fkeys = ("ent_steps_used", "ent_first10", "ent_first10_threshold")
+        return ExplainedSentence(
+            text=txt,
+            fact_keys=fkeys,
+            stated_numbers={
+                "ent_steps_used": ent_n_s,
+                "ent_first10": ent_s,
+                "ent_first10_threshold": thr_s,
+            },
         )
     return ExplainedSentence(
-        text=f"Ensemble entropy over the first 10 steps was {ent_s}.",
-        fact_keys=("ent_first10",),
-        stated_numbers={"ent_first10": ent_s},
+        text=f"Ensemble entropy over {scope} was {ent_s}.",
+        fact_keys=("ent_steps_used", "ent_first10"),
+        stated_numbers={"ent_steps_used": ent_n_s, "ent_first10": ent_s},
     )
 
 
@@ -331,66 +388,89 @@ def _suggestion_sentence(facts: dict[str, Any]) -> ExplainedSentence:
         if ratio is not None and ratio > 1.25:
             ratio_s = format_fact_number("path_length_ratio", ratio)
             return ExplainedSentence(
-                text=f"Inspect the detours that raised the path ratio to {ratio_s}x.",
+                text=(
+                    f"One option is to review the detours that raised the path ratio to {ratio_s}x."
+                ),
                 fact_keys=("failure_category", "path_length_ratio"),
                 stated_numbers={"path_length_ratio": ratio_s},
             )
         return ExplainedSentence(
-            text="No follow-up action is needed for this episode.",
+            text="One option is to leave this configuration unchanged for this episode.",
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "invalid_parse":
         cnt_s = format_fact_number("flagged_cells_count", facts["flagged_cells_count"])
         return ExplainedSentence(
-            text=f"Correct the {cnt_s} flagged cells before running planning or control.",
+            text=(
+                f"One option is to correct the {cnt_s} flagged cells before running "
+                "planning or control."
+            ),
             fact_keys=("failure_category", "flagged_cells_count"),
             stated_numbers={"flagged_cells_count": cnt_s},
         )
     if cat == "unsolvable":
         return ExplainedSentence(
-            text="Check wall, key, and door placement so a valid path exists.",
+            text="One option is to check wall, key, and door placement for a valid path.",
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "abstained":
         return ExplainedSentence(
-            text="Collect an expert demonstration on this board instead of running the policy.",
+            text=(
+                "One option is to collect an expert demonstration on this board instead of "
+                "running the policy."
+            ),
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "trap_hit":
         return ExplainedSentence(
-            text="Add demonstrations on similar layouts that route around trap cells.",
+            text=(
+                "One option is to add demonstrations on similar layouts that route around "
+                "trap cells."
+            ),
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "hazard_hit":
         return ExplainedSentence(
-            text="Add demonstrations showing waiting or routing around moving hazard steps.",
+            text=(
+                "One option is to add demonstrations showing waiting or routing around moving "
+                "hazard steps."
+            ),
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "timeout_stuck_near_door":
         return ExplainedSentence(
-            text="Check the key-collection and door-unlock sequence in training demonstrations.",
+            text=(
+                "One option is to check the key-collection and door-unlock sequence in training "
+                "demonstrations."
+            ),
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "timeout_loop":
         return ExplainedSentence(
-            text="Collect a demonstration from the repeated cell to cover this state.",
+            text="One option is to collect a demonstration starting from the repeated cell.",
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     if cat == "timeout_wall_or_invalid":
         return ExplainedSentence(
-            text="Apply the observation-only valid-action mask to block invalid moves.",
+            text=(
+                "One option is to apply the observation-only valid-action mask to block "
+                "invalid moves."
+            ),
             fact_keys=("failure_category",),
             stated_numbers={},
         )
     return ExplainedSentence(
-        text="Inspect the full step replay because these counters do not identify one cause.",
+        text=(
+            "One option is to inspect the full step replay because these counters do not "
+            "isolate one cause."
+        ),
         fact_keys=("failure_category", "cause_known"),
         stated_numbers={},
     )
@@ -403,6 +483,7 @@ def explain_episode(
     astar_steps: int | None = None,
     ent_first10: float | None = None,
     ent_first10_threshold: float | None = None,
+    ent_steps_used: int | None = None,
     task_config: TaskConfig | None = None,
 ) -> Explanation:
     """Build a deterministic 2-5 sentence explanation grounded strictly in `log` facts."""
@@ -412,6 +493,7 @@ def explain_episode(
         astar_steps=astar_steps,
         ent_first10=ent_first10,
         ent_first10_threshold=ent_first10_threshold,
+        ent_steps_used=ent_steps_used,
         task_config=task_config,
     )
     parts: list[ExplainedSentence] = [_outcome_sentence(facts)]
@@ -427,7 +509,6 @@ def explain_episode(
     sugg_sent = _suggestion_sentence(facts)
     parts.append(sugg_sent)
 
-    # Guarantee 2..5 sentences by keeping outcome + suggestion + up to 3 middle sentences.
     if len(parts) > 5:
         parts = [*parts[:4], parts[-1]]
 
@@ -451,33 +532,18 @@ def verify_explanation_faithfulness(
     astar_steps: int | None = None,
     ent_first10: float | None = None,
     ent_first10_threshold: float | None = None,
+    ent_steps_used: int | None = None,
     task_config: TaskConfig | None = None,
 ) -> list[str]:
-    """Independently re-derive every stated number from the raw log and return mismatches."""
-    fresh = extract_episode_facts(
+    """Verify sentence fact_keys and stated numbers using the independent v2 checker."""
+    from atlas.explain.faithfulness import verify_faithfulness_v2
+
+    return verify_faithfulness_v2(
         log,
+        explanation,
         astar_solvable=astar_solvable,
         astar_steps=astar_steps,
         ent_first10=ent_first10,
         ent_first10_threshold=ent_first10_threshold,
-        task_config=task_config,
+        ent_steps_used=ent_steps_used,
     )
-    mismatches: list[str] = []
-    for i, sent in enumerate(explanation.sentences):
-        if not sent.fact_keys:
-            mismatches.append(f"sentence_{i}: empty fact_keys")
-        for key in sent.fact_keys:
-            if key not in fresh:
-                mismatches.append(f"sentence_{i}: unknown fact key '{key}'")
-        for key, stated in sent.stated_numbers.items():
-            if key not in fresh:
-                mismatches.append(f"sentence_{i}: stated unknown key '{key}'")
-                continue
-            expected = format_fact_number(key, fresh[key])
-            if stated != expected:
-                mismatches.append(
-                    f"sentence_{i}: key '{key}' stated={stated} != derived={expected}"
-                )
-            if stated not in sent.text:
-                mismatches.append(f"sentence_{i}: stated value '{stated}' missing from text")
-    return mismatches
