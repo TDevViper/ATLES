@@ -1,0 +1,82 @@
+{
+  "split": "splits_v2/val (96 maps x 5 frozen bc_n1500 seeds = 480 episodes)",
+  "wrapper": "argmax+mask+no_loop",
+  "ent_first10_threshold": 0.2782882208004594,
+  "val_maps_above_ent_first10_threshold": 48,
+  "val_maps_total": 96,
+  "n_episodes": 480,
+  "n_success": 386,
+  "n_failures": 94,
+  "unknown_cause_failures": 0,
+  "category_counts": {
+    "hazard_hit": 37,
+    "success": 386,
+    "timeout_loop": 54,
+    "trap_hit": 3
+  },
+  "by_difficulty_category": {
+    "keys_doors::success": 115,
+    "keys_doors::timeout_loop": 5,
+    "moving_hazards::hazard_hit": 37,
+    "moving_hazards::success": 71,
+    "moving_hazards::timeout_loop": 11,
+    "moving_hazards::trap_hit": 1,
+    "static_maze::success": 94,
+    "static_maze::timeout_loop": 26,
+    "traps::success": 106,
+    "traps::timeout_loop": 12,
+    "traps::trap_hit": 2
+  },
+  "faithfulness_check": {
+    "n_sampled": 50,
+    "mismatch_episodes": 0,
+    "mismatch_rate": 0.0,
+    "details": []
+  },
+  "length_stats": {
+    "sentences": {
+      "min": 5,
+      "median": 5.0,
+      "max": 5
+    },
+    "words": {
+      "min": 56,
+      "median": 58.0,
+      "max": 74
+    },
+    "chars": {
+      "min": 304,
+      "median": 314.0,
+      "max": 409
+    }
+  },
+  "provenance": {
+    "git_commit": "e4b4a05b2a33f8ac21d70787baa1b8a69a365dc8",
+    "git_dirty": true,
+    "git_dirty_count": 14,
+    "git_dirty_paths": [
+      " M configs/imitation.yaml",
+      " M src/atlas/explain/__init__.py",
+      "?? checkpoints_colab/vision_r3.log",
+      "?? checkpoints_colab/vision_r3.pid",
+      "?? checkpoints_colab/vision_v1_fix.log",
+      "?? checkpoints_colab/vision_v1_fix.pid",
+      "?? checkpoints_colab/vision_v1_local.log",
+      "?? checkpoints_colab/vision_v1_local.pid",
+      "?? experiments/run_explain_eval.py",
+      "?? reports/explain_v1/",
+      "?? reports/final_eval_test_v2/",
+      "?? src/atlas/explain/explainer.py",
+      "?? src/atlas/explain/facts.py",
+      "?? tests/test_explain.py"
+    ],
+    "python_version": "3.11.18",
+    "platform": "macOS-15.8.1-arm64-arm-64bit",
+    "torch_version": "2.16.0",
+    "numpy_version": "2.4.6",
+    "device": "cpu",
+    "peak_rss_gb": 0.3625,
+    "elapsed_s": 14.022,
+    "checkpoints_verified": 5
+  }
+}
