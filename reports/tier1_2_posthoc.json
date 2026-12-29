@@ -70,8 +70,84 @@
     }
   },
   "c_excluding_29_near_duplicate_maps": {
-    "status": "not_computable_from_committed_episode_files",
-    "reason": "reports/final_eval_test_v2/test_v2_distance_to_train.csv records only aggregate stats (29/320 = 0.090625 within 0.05; min=0.02, median=0.10, max=0.19) and no per-map IDs. splits_v2/test_v2.json was not read."
+    "status": "computed_exploratory_post_hoc",
+    "ids_file": "reports/test_v2_near_duplicate_ids.csv",
+    "n_excluded": 29,
+    "n_remaining_maps": 291,
+    "by_difficulty_excluded": {
+      "keys_doors": 2,
+      "moving_hazards": 4,
+      "static_maze": 22,
+      "traps": 1
+    },
+    "per_agent_sensitivity": {
+      "astar": {
+        "all_320": 1.0,
+        "excl_29_n_maps": 291,
+        "excl_29": 1.0,
+        "diff_excl_minus_all": 0.0
+      },
+      "static_astar": {
+        "all_320": 0.928125,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.9209621993127147,
+        "diff_excl_minus_all": -0.007162800687285253
+      },
+      "rule": {
+        "all_320": 0.873125,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.8673539518900344,
+        "diff_excl_minus_all": -0.0057710481099656485
+      },
+      "wrapped BC": {
+        "all_320": 0.855625,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.843298969072165,
+        "diff_excl_minus_all": -0.012326030927835019
+      },
+      "warm-start (wrapped, 100k)": {
+        "all_320": 0.84875,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.8412371134020619,
+        "diff_excl_minus_all": -0.00751288659793814
+      },
+      "ensemble (exploratory, 5x)": {
+        "all_320": 0.75625,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.7422680412371134,
+        "diff_excl_minus_all": -0.013981958762886548
+      },
+      "raw BC": {
+        "all_320": 0.68875,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.6694158075601374,
+        "diff_excl_minus_all": -0.019334192439862563
+      },
+      "warm-start (raw, 100k)": {
+        "all_320": 0.67125,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.6542955326460481,
+        "diff_excl_minus_all": -0.016954467353951896
+      },
+      "scratch (wrapped, 160k)": {
+        "all_320": 0.52625,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.5079037800687285,
+        "diff_excl_minus_all": -0.0183462199312715
+      },
+      "scratch (raw, 160k)": {
+        "all_320": 0.29875,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.27491408934707906,
+        "diff_excl_minus_all": -0.023835910652920955
+      },
+      "random": {
+        "all_320": 0.058125,
+        "excl_29_n_maps": 291,
+        "excl_29": 0.048109965635738834,
+        "diff_excl_minus_all": -0.010015034364261169
+      }
+    }
   },
   "d_hazard_rate_wrapped_bc_minus_static_astar_moving_hazards": {
     "n_maps": 80,
@@ -81,5 +157,55 @@
     "ci_low": -0.16999999999999998,
     "ci_high": -0.027499999999999997,
     "excl_zero": true
+  },
+  "per_seed_success": {
+    "raw BC": {
+      "seeds": {
+        "0": 0.6875,
+        "1": 0.6625,
+        "2": 0.678125,
+        "3": 0.703125,
+        "4": 0.7125
+      },
+      "mean": 0.68875,
+      "min": 0.6625,
+      "max": 0.7125
+    },
+    "wrapped BC": {
+      "seeds": {
+        "0": 0.821875,
+        "1": 0.85625,
+        "2": 0.853125,
+        "3": 0.88125,
+        "4": 0.865625
+      },
+      "mean": 0.8556250000000001,
+      "min": 0.821875,
+      "max": 0.88125
+    },
+    "warm-start (wrapped, 100k)": {
+      "seeds": {
+        "0": 0.85,
+        "1": 0.821875,
+        "2": 0.875,
+        "3": 0.846875,
+        "4": 0.85
+      },
+      "mean": 0.8487499999999999,
+      "min": 0.821875,
+      "max": 0.875
+    },
+    "scratch (wrapped, 160k)": {
+      "seeds": {
+        "0": 0.4875,
+        "1": 0.4625,
+        "2": 0.5875,
+        "3": 0.575,
+        "4": 0.51875
+      },
+      "mean": 0.5262499999999999,
+      "min": 0.4625,
+      "max": 0.5875
+    }
   }
 }

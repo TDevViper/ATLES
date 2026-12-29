@@ -61,7 +61,9 @@ def test_difficulty_stratified_nested_subsets(tmp_path: Path) -> None:
 def test_only_final_eval_may_load_test_v2() -> None:
     """Fail if any script outside allowlist touches test_v2."""
     # hash_splits.py is a one-time post-final_eval.lock helper exporting opaque hashes only.
-    allowed = {"final_eval.py", "build_splits_v2.py", "hash_splits.py"}
+    # near_duplicates.py: test_v2 already spent, final_eval.lock exists;
+    # output is ids and distances only.
+    allowed = {"final_eval.py", "build_splits_v2.py", "hash_splits.py", "near_duplicates.py"}
     offenders: list[str] = []
     for folder in (REPO_ROOT / "src", REPO_ROOT / "experiments"):
         for path in folder.rglob("*.py"):

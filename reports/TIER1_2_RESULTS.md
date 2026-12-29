@@ -1,5 +1,9 @@
 # ATLAS Tier 1–2 Final Results (`test_v2`, `protocol-final-3` / `679c675`)
 
+## Summary
+
+Imitation learning beats both random acting and scratch reinforcement learning by wide margins on the held-out `test_v2` maps. With the hand-coded inference wrapper turned on, behavior cloning roughly matches the hand-coded rule agent (`85.6%` vs `87.3%`; exploratory paired difference `-1.75` percentage points, `95% CI [-4.4, +0.9]`). Most of behavior cloning's strong score comes from that hand-coded wrapper, which masks invalid moves and prevents immediate reversals (`H1: +16.7` points over raw `68.9%`). Adding reinforcement-learning fine-tuning on top of behavior cloning produced no measurable gain (`H2`). Training reinforcement learning from scratch stayed far behind even with more environment steps (`H3: 160k` steps vs `100k` for warm-start). The uncertainty abstention rule flags unreliable runs (`H4`), but it does not produce a stronger policy—it only chooses which runs to accept. Moving hazards remains the main weak spot, where wrapped behavior cloning succeeds on `69.5%` of maps compared with `71.25%` for the hazard-blind planner.
+
 > [!IMPORTANT]
 > **`test_v2` is SPENT.** These numbers come strictly from the single committed one-shot `final_eval.py` run (`reports/final_eval_test_v2/`, tag `protocol-final-3`, commit `679c675`, locked by `final_eval.lock`). No model or setting may be evaluated on `test_v2` again.
 >
@@ -25,7 +29,18 @@ All CIs are paired map-level bootstrap 95% intervals (`2,000` cluster resamples 
 | `exploratory_ensemble` | 5-seed ensemble *(exploratory, 5× params)* − raw BC | `0.75625` | `0.68875` | `+0.0675` | `[+0.041875, +0.094375]` | **True** |
 | `H4_primary` | selective prediction (`ent_first10` accepted − full coverage) | `0.957831` | `0.75625` | `+0.201581` | `[+0.158145, +0.248720]` | **True** |
 
-**H4 selective-prediction details (`selective_prediction.json`):** `ent_first10 <= 0.2782882208004594` (chosen in-sample on `val_b` at exact `80/160 = 50.0%` coverage). On `test_v2`: **`166/320` accepted (`51.875%` realized coverage)**, accepted success **`95.78%`**, full-coverage ensemble success **`75.625%`**. Selective prediction is **not** overall accuracy.
+**H4 selective-prediction details (`selective_prediction.json`):** `ent_first10 <= 0.2782882208004594` (chosen in-sample on `val_b` at exact `80/160 = 50.0%` coverage). On `test_v2`: **`166/320` accepted (`51.875%` realized coverage)**, accepted ensemble success **`95.78%`**, full-coverage ensemble success **`75.625%`**. **Important:** H4's `95.8%` vs `75.6%` compares the 5-member ensemble policy **against itself** (accepted subset vs full coverage), and selective prediction is **not** overall accuracy. For context:
+- **(a) Wrapped single-seed BC without abstention:** **`85.56%`** (`bc_n1500::argmax+mask+no_loop`, full `320` maps, no runs skipped).
+- **(b) Wrapped single-seed BC accepted vs rejected by the ensemble `ent_first10` rule (post hoc, Section 5b):** **`96.14%`** on accepted (`166` maps) vs **`74.16%`** on rejected (`154` maps).
+
+**Intervals & seed-to-seed variance note:** All confidence intervals in Sections 1–4 are map-level cluster bootstrap intervals over `320` maps (`80`/difficulty) with seeds pooled per map; seed-to-seed variance is not shown inside those intervals. The per-seed overall success rates (computed from `reports/final_eval_test_v2/all_episodes.csv`, `320` maps per seed) are:
+
+| Agent | Seed 0 | Seed 1 | Seed 2 | Seed 3 | Seed 4 | Mean | Min–Max |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `raw BC` (`bc_n1500::argmax`) | 68.75% | 66.25% | 67.81% | 70.31% | 71.25% | 68.88% | 66.25%–71.25% |
+| `wrapped BC` (`bc_n1500::argmax+mask+no_loop`) | 82.19% | 85.62% | 85.31% | 88.12% | 86.56% | 85.56% | 82.19%–88.12% |
+| `warm-start (wrapped, 100k)` | 85.00% | 82.19% | 87.50% | 84.69% | 85.00% | 84.87% | 82.19%–87.50% |
+| `scratch (wrapped, 160k)` | 48.75% | 46.25% | 58.75% | 57.50% | 51.88% | 52.62% | 46.25%–58.75% |
 
 ---
 
@@ -82,13 +97,17 @@ All CIs are paired map-level bootstrap 95% intervals (`2,000` cluster resamples 
 - **By difficulty:** `rule >= wrapped BC` on **`static_maze`** (`98.00%` vs `97.50%`), **`traps`** (`93.00%` vs `82.25%`), and **`keys_doors`** (`96.75%` vs `93.00%`). `wrapped BC` is higher only on **`moving_hazards`** (`69.50%` vs `61.50%`).
 - **By archetype:** `rule >= wrapped BC` on **`locked_room`** (`96.75%` vs `93.00%`), **`pillars`** (`96.07%` vs `95.36%`), **`random_obstacles`** (`87.73%` vs `83.18%`), and **`rooms_2x2`** (`79.17%` vs `76.25%`). `wrapped BC` is higher on **`corridor_h`** (`86.25%` vs `84.58%`) and **`corridor_v`** (`71.36%` vs `70.45%`).
 
+### Moving Hazards Breakdown
+On `moving_hazards` (`n=80` maps, `400` episodes per agent), **wrapped BC succeeds on `69.50%`** of episodes versus **`71.25%` for `static_astar`** (which ignores moving hazards). Wrapped BC has lower hazard collisions than `static_astar` (**`19.25%`** vs **`28.75%`**; see Section 5d), while wrapped BC's remaining failures come from **traps (`3.25%`)** and **timeouts (`8.00%`)** (`static_astar`: `0.00%` traps, `0.00%` timeouts).
+
 ---
 
 ## 5. EXPLORATORY, Post-Hoc Analyses (Committed Episode CSVs Only)
 
 > **Warning:** Every number in this section is **exploratory and post hoc** (not pre-registered in `PROTOCOL.md`), computed strictly from `reports/final_eval_test_v2/{all_episodes,ensemble_episodes}.csv` (`reports/tier1_2_posthoc.json`).
 
-### (a) Paired map-level bootstrap: `wrapped BC − rule` (`2,000` resamples)
+### (a) Paired map-level bootstrap: `wrapped BC − rule` (`2,000` resamples, 5 uncorrected comparisons)
+Five comparisons (`overall` plus 4 difficulties) were run **without multiple-comparison correction**. Overall, the interval includes zero (`no clear difference`). On individual difficulties, **`rule` is better on `keys_doors` and `traps`**, while **`wrapped BC` is better on `moving_hazards`**.
 | Scope | `n_maps` | `wrapped BC` | `rule` | Diff | 95% CI | Excludes 0 |
 |---|---:|---:|---:|---:|---:|:---:|
 | Overall | 320 | `0.8556` | `0.8731` | `-0.0175` | `[-0.0444, +0.0094]` | False *(no clear difference)* |
@@ -103,8 +122,24 @@ All CIs are paired map-level bootstrap 95% intervals (`2,000` cluster resamples 
 - **Rejected (`154` maps, `770` episodes):** **`74.16%`** [`68.57%`, `80.00%`]
 - **Difference (`accepted − rejected`):** **`+21.99 pp`** [`+15.72 pp`, `+28.03 pp`] *(excludes zero)*
 
-### (c) Headline numbers excluding the 29 near-duplicate test maps (`dist <= 0.05`)
-**Not computable from the committed files in `reports/final_eval_test_v2/` alone.** `test_v2_distance_to_train.csv` records only aggregate statistics (`n_test_maps=320`, `n_within_threshold=29`, `frac_within_threshold=0.090625`, `min=0.02`, `median=0.10`, `max=0.19`) without per-map distances or map IDs. To avoid reading `data/generated/splits_v2/test_v2.json` again, this exclusion was not computed.
+### (c) Headline numbers excluding the 29 near-duplicate test maps (`dist <= 0.05`, exploratory / post hoc)
+Exported read-only by allowlisted `scripts/near_duplicates.py` (exception: `test_v2` already spent, `final_eval.lock` exists, output is IDs and distances only) to `reports/test_v2_near_duplicate_ids.csv`. Verified exact match against `test_v2_distance_to_train.csv`: **`29/320`** maps with distance `<= 0.05` (`min=0.02`, `median=0.10`, `max=0.19`). Most excluded maps are `static_maze` (`22` `static_maze`, `4` `moving_hazards`, `2` `keys_doors`, `1` `traps`).
+
+| Agent | All `320` Maps | Excl. `29` Near-Dup (`291` Maps) | Diff (`291 − 320`) |
+|---|---:|---:|---:|
+| `astar` | 100.00% | 100.00% | +0.00 pp |
+| `static_astar` | 92.81% | 92.10% | -0.72 pp |
+| `rule` | 87.31% | 86.74% | -0.58 pp |
+| `wrapped BC` | 85.56% | 84.33% | -1.23 pp |
+| `warm-start (wrapped, 100k)` | 84.88% | 84.12% | -0.75 pp |
+| `ensemble (exploratory, 5x)` | 75.62% | 74.23% | -1.40 pp |
+| `raw BC` | 68.88% | 66.94% | -1.93 pp |
+| `warm-start (raw, 100k)` | 67.12% | 65.43% | -1.70 pp |
+| `scratch (wrapped, 160k)` | 52.62% | 50.79% | -1.83 pp |
+| `scratch (raw, 160k)` | 29.88% | 27.49% | -2.38 pp |
+| `random` | 5.81% | 4.81% | -1.00 pp |
+
+Every method drops slightly (`-0.58` to `-2.38` pp, reflecting the concentration of excluded maps in `static_maze`), and no headline ranking changes.
 
 ### (d) Hazard-collision rate on `moving_hazards`: `wrapped BC − static_astar`
 - `wrapped BC` (`bc_n1500::argmax+mask+no_loop`): **`19.25%`**
@@ -128,7 +163,7 @@ All CIs are paired map-level bootstrap 95% intervals (`2,000` cluster resamples 
 3. **`protocol-final` tag moved once before any `test_v2` access:** `9468f47 -> cdf37b5` prior to any `test_v2` evaluation; subsequent freezes used new tags (`protocol-final-2` at `04fb3bf`, `protocol-final-3` at `679c675`).
 4. **`final_eval.started` was committed:** Both `final_eval.started` and `final_eval.lock` were committed unchanged inside `reports/final_eval_test_v2/` (commit `4182823`, manifest `reports/final_eval_test_v2_manifest.json`).
 5. **"Unseen" scope:** Unseen maps are new placements/configurations on **familiar wall archetypes** (not unseen wall archetypes).
-6. **Near-duplicate test maps:** `29/320` (`9.0625%`) of `test_v2` maps are within `0.05` full-grid cell-diff distance of a `train` map (`min=0.02`, `median=0.10`, `max=0.19`). Per-map exclusion could not be computed from committed episode CSVs alone (see Section 5c).
+6. **Near-duplicate test maps:** `29/320` (`9.0625%`) of `test_v2` maps are within `0.05` full-grid cell-diff distance of a `train` map (`min=0.02`, `median=0.10`, `max=0.19`; `22` `static_maze`, `4` `moving_hazards`, `2` `keys_doors`, `1` `traps`). See Section 5c for the exploratory exclusion sensitivity table.
 7. **Archetype/difficulty confounding:** `keys_doors` is composed exclusively of `locked_room` (`80/80`); there is no separate archetype hold-out test for `keys_doors`.
 8. **In-sample threshold selection:** Both the `ent_first10` signal and the `0.2782882208004594` threshold were selected in-sample on `val_b` (`80/160 = 50.0%` coverage).
 9. **Unequal RL budgets & hand-coded wrapper:** `curriculum_scratch` received `160k` env steps vs `100k` (+ `15k` critic warmup) for `warmstart_keyaware`. The `argmax+mask+no_loop` wrapper is hand-coded inference logic.
