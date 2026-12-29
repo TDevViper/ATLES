@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import joblib
 import numpy as np
 import psutil
 import torch
@@ -41,7 +42,6 @@ from atlas.explain import FROZEN_ENT_FIRST10_THRESHOLD, EpisodeLog, explain_epis
 from atlas.nlu import (
     ID_TO_INTENT,
     TfidfLogRegBaseline,
-    build_nlu_splits,
     build_parsed_command,
 )
 from atlas.rl.wrappers import WrappedPolicyAgent
@@ -55,12 +55,12 @@ from atlas.vision import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-DEFAULT_CKPT_MANIFEST = REPO_ROOT / "data" / "generated" / "checkpoint_manifest.json"
-DEFAULT_VISION_MANIFEST = REPO_ROOT / "checkpoints_colab" / "vision_r3" / "manifest.json"
-DEFAULT_VISION_CKPT_REL = "cnn_seed0/best_model.pt"
+DEFAULT_DEMO_MANIFEST = REPO_ROOT / "reports" / "demo_model_manifest.json"
 DEFAULT_VISION_T1 = 0.32015979  # Frozen t1 from VISION_PROTOCOL.md (cnn_seed0)
 DEFAULT_TRAIN_SPLIT_DIR = REPO_ROOT / "data" / "generated" / "splits_v2"
 DEFAULT_COLLECTED_DIR = REPO_ROOT / "data" / "collected"
+PARSER_LABEL = "prototype parser, trained on synthetic commands"
+RECOGNIZER_LABEL = "trained on synthetic sketches, not real handwriting"
 FROZEN_WRAPPER = "argmax+mask+no_loop"
 MAX_RUNTIME_RSS_GB = 4.0
 NLU_ABSTAIN_CONF_THRESHOLD = 0.40
@@ -84,47 +84,51 @@ def _sha256_file(path: Path) -> str:
 def verify_frozen_checkpoints(
     *,
     repo_root: Path = REPO_ROOT,
-    ckpt_manifest_path: Path = DEFAULT_CKPT_MANIFEST,
-    vision_manifest_path: Path = DEFAULT_VISION_MANIFEST,
+    demo_manifest_path: Path = DEFAULT_DEMO_MANIFEST,
 ) -> dict[str, Any]:
-    """Verify SHA-256 of every frozen RL/BC and vision checkpoint before loading."""
-    if not ckpt_manifest_path.exists():
-        raise RuntimeError(f"Missing checkpoint manifest: {ckpt_manifest_path}")
-    if not vision_manifest_path.exists():
-        raise RuntimeError(f"Missing vision manifest: {vision_manifest_path}")
+    """Verify SHA-256 of every BC, vision, and NLU artifact in demo_model_manifest.json."""
+    if not demo_manifest_path.exists():
+        raise RuntimeError(f"Missing demo model manifest: {demo_manifest_path}")
 
-    ckpt_manifest = json.loads(ckpt_manifest_path.read_text(encoding="utf-8"))
-    bc_entries: dict[str, dict[str, Any]] = ckpt_manifest["checkpoints"]["bc_n1500"]
+    manifest = json.loads(demo_manifest_path.read_text(encoding="utf-8"))
+    models_map: dict[str, dict[str, Any]] = manifest.get("models", {})
+    if not models_map:
+        raise RuntimeError(f"Empty models list in {demo_manifest_path}")
+
     bc_paths: list[Path] = []
+    vis_path: Path | None = None
+    nlu_path: Path | None = None
     verified: dict[str, str] = {}
 
-    for rel_path, meta in sorted(bc_entries.items()):
+    for rel_path, meta in sorted(models_map.items()):
         full = repo_root / rel_path
         if not full.exists():
-            raise RuntimeError(f"Frozen checkpoint missing: {rel_path}")
+            raise RuntimeError(f"Demo model artifact missing: {rel_path}")
         actual = _sha256_file(full)
         if actual != meta["sha256"]:
             raise RuntimeError(
                 f"SHA-256 mismatch for {rel_path}: got {actual}, expected {meta['sha256']}"
             )
-        bc_paths.append(full)
         verified[rel_path] = actual
+        role = meta.get("role")
+        if role == "policy_bc_ensemble":
+            bc_paths.append(full)
+        elif role == "vision_recognizer":
+            vis_path = full
+        elif role == "nlu_parser":
+            nlu_path = full
 
-    vis_manifest = json.loads(vision_manifest_path.read_text(encoding="utf-8"))
-    if DEFAULT_VISION_CKPT_REL not in vis_manifest:
-        raise RuntimeError(f"Missing {DEFAULT_VISION_CKPT_REL} in {vision_manifest_path}")
-    vis_meta = vis_manifest[DEFAULT_VISION_CKPT_REL]
-    vis_path = vision_manifest_path.parent / DEFAULT_VISION_CKPT_REL
-    if not vis_path.exists():
-        raise RuntimeError(f"Frozen vision checkpoint missing: {vis_path}")
-    vis_actual = _sha256_file(vis_path)
-    if vis_actual != vis_meta["sha256"]:
+    if len(bc_paths) != 5 or vis_path is None or nlu_path is None:
         raise RuntimeError(
-            f"SHA-256 mismatch for vision/{DEFAULT_VISION_CKPT_REL}: "
-            f"got {vis_actual}, expected {vis_meta['sha256']}"
+            "demo_model_manifest.json must define 5 policy_bc_ensemble, 1 vision_recognizer, "
+            "and 1 nlu_parser artifact."
         )
-    verified[f"checkpoints_colab/vision_r3/{DEFAULT_VISION_CKPT_REL}"] = vis_actual
-    return {"bc_paths": bc_paths, "vision_path": vis_path, "verified_sha256": verified}
+    return {
+        "bc_paths": bc_paths,
+        "vision_path": vis_path,
+        "nlu_path": nlu_path,
+        "verified_sha256": verified,
+    }
 
 
 def _hazard_dir_label(hz: HazardSpec) -> str:
@@ -297,16 +301,14 @@ class DemoState:
 def load_demo_state(
     *,
     repo_root: Path = REPO_ROOT,
-    ckpt_manifest_path: Path = DEFAULT_CKPT_MANIFEST,
-    vision_manifest_path: Path = DEFAULT_VISION_MANIFEST,
+    demo_manifest_path: Path = DEFAULT_DEMO_MANIFEST,
     train_split_dir: Path = DEFAULT_TRAIN_SPLIT_DIR,
     collected_dir: Path = DEFAULT_COLLECTED_DIR,
 ) -> DemoState:
-    """Verify frozen manifests and load every model strictly once."""
+    """Verify frozen demo manifest and load every model strictly once."""
     ver = verify_frozen_checkpoints(
         repo_root=repo_root,
-        ckpt_manifest_path=ckpt_manifest_path,
-        vision_manifest_path=vision_manifest_path,
+        demo_manifest_path=demo_manifest_path,
     )
     bc_models = [PPO.load(str(p), device="cpu") for p in ver["bc_paths"]]
     ensemble = PolicyEnsemble(bc_models, name="bc_n1500_ens5")
@@ -316,11 +318,7 @@ def load_demo_state(
     vis_model.load_state_dict(ck["state_dict"])
     vis_model.eval()
 
-    train_nlu, _, _ = build_nlu_splits(seed=42)
-    nlu_model = TfidfLogRegBaseline(analyzer="char_wb", ngram_range=(3, 5), C=3.0, seed=0).fit(
-        [s.text for s in train_nlu],
-        np.array([s.label for s in train_nlu], dtype=np.int64),
-    )
+    nlu_model = joblib.load(ver["nlu_path"])
 
     rss_gb = psutil.Process().memory_info().rss / (1024**3)
     if rss_gb > MAX_RUNTIME_RSS_GB:
@@ -348,6 +346,7 @@ class RecognizeRequest(BaseModel):
 
 class SolveRequest(BaseModel):
     map_id: str | None = None
+    source_split: str = "custom"
     grid: list[list[int]]
     start: list[int]
     goal: list[int]
@@ -400,8 +399,7 @@ class CollectSketchRequest(BaseModel):
 def create_app(
     *,
     repo_root: Path = REPO_ROOT,
-    ckpt_manifest_path: Path = DEFAULT_CKPT_MANIFEST,
-    vision_manifest_path: Path = DEFAULT_VISION_MANIFEST,
+    demo_manifest_path: Path = DEFAULT_DEMO_MANIFEST,
     train_split_dir: Path = DEFAULT_TRAIN_SPLIT_DIR,
     collected_dir: Path = DEFAULT_COLLECTED_DIR,
 ) -> FastAPI:
@@ -412,8 +410,7 @@ def create_app(
         if "state" not in state_holder:
             state_holder["state"] = load_demo_state(
                 repo_root=repo_root,
-                ckpt_manifest_path=ckpt_manifest_path,
-                vision_manifest_path=vision_manifest_path,
+                demo_manifest_path=demo_manifest_path,
                 train_split_dir=train_split_dir,
                 collected_dir=collected_dir,
             )
@@ -449,11 +446,8 @@ def create_app(
             "memory_limit_gb": MAX_RUNTIME_RSS_GB,
             "checkpoints_verified": len(st.verified_sha256),
             "verified_sha256": st.verified_sha256,
-            "vision_label": "synthetic, same renderer; real-photo test pending",
-            "nlu_label": (
-                "tfidf_char_logreg trained on synthetic templates "
-                "(pretrained small transformer NOT yet evaluated; no human commands yet)"
-            ),
+            "vision_label": RECOGNIZER_LABEL,
+            "nlu_label": PARSER_LABEL,
             "policy_label": f"frozen bc_n1500 seed0 + {FROZEN_WRAPPER}",
             "ent_first10_threshold": FROZEN_ENT_FIRST10_THRESHOLD,
         }
@@ -481,10 +475,7 @@ def create_app(
             "predicted_intent_raw": intent,
             "confidence_threshold": NLU_ABSTAIN_CONF_THRESHOLD,
             "requires_confirmation": True,
-            "model_info": (
-                "tfidf_char_logreg (char_wb 3-5) on synthetic templates; "
-                "pretrained small transformer NOT yet evaluated"
-            ),
+            "model_info": PARSER_LABEL,
         }
 
     @app.post("/recognize")
@@ -592,7 +583,7 @@ def create_app(
             "solvable": solvable,
             "astar_steps": astar_steps,
             "explanation": exp.to_dict() if (flagged or solvable is False) else None,
-            "vision_label": "synthetic, same renderer; real-photo test pending",
+            "vision_label": RECOGNIZER_LABEL,
         }
 
     @app.post("/solve")
@@ -708,13 +699,22 @@ def create_app(
                 est = st.ensemble.estimate_batch(np.stack(first_obs, axis=0))
                 ent_first10 = float(np.mean(est["predictive_entropy"]))
                 ent_steps_used = len(first_obs)
-                if (
-                    not req.allow_abstained_continue
-                    and not done
-                    and ent_first10 > FROZEN_ENT_FIRST10_THRESHOLD
-                ):
-                    paused_abstained = True
-                    break
+                if ent_first10 > FROZEN_ENT_FIRST10_THRESHOLD and not done:
+                    if not req.allow_abstained_continue:
+                        paused_abstained = True
+                        break
+                    # Log every "Confirm & Continue" override on an abstained run.
+                    st.collected_dir.mkdir(parents=True, exist_ok=True)
+                    ov_record = {
+                        "timestamp_utc": datetime.now(UTC).isoformat(),
+                        "map_source": req.source_split,
+                        "map_id": spec.map_id,
+                        "ent_first10": ent_first10,
+                        "ent_steps_used": ent_steps_used,
+                        "threshold": FROZEN_ENT_FIRST10_THRESHOLD,
+                    }
+                    with (st.collected_dir / "overrides.jsonl").open("a", encoding="utf-8") as ovf:
+                        ovf.write(json.dumps(ov_record) + "\n")
 
         term_reason = "abstained" if paused_abstained else str(info["termination_reason"])
         log = EpisodeLog(

@@ -38,7 +38,7 @@
   <div>
     <strong>ATLAS Local Demo</strong>
     <span class="badge">127.0.0.1 only</span>
-    <span class="badge">Vision: synthetic, same renderer; real-photo test pending</span>
+    <span class="badge">Recognizer: trained on synthetic sketches, not real handwriting</span>
   </div>
   <div><a href="/collect">Data Collection (/collect) →</a></div>
 </header>
@@ -81,7 +81,7 @@
       </label>
       <div class="row">
         <button id="parseBtn" class="primary">Parse Command</button>
-        <small id="nluDisclosure">TF-IDF char_wb (synthetic templates; pretrained small transformer NOT yet evaluated)</small>
+        <small id="nluDisclosure">prototype parser, trained on synthetic commands</small>
       </div>
       <div class="grid2" style="margin-top:10px;">
         <label>Goals
@@ -163,6 +163,7 @@ let hazards = [];
 let flagged = new Set();
 let taskConfirmed = false;
 let currentTaskConfig = null;
+let currentMapSource = "custom";
 let animTimer = null;
 let sampleMaps = [];
 
@@ -232,6 +233,7 @@ function drawBoard(agentPos = null, frameHazards = null) {
 }
 
 function paintCell(r, c) {
+  currentMapSource = "custom";
   flagged.delete(`${r},${c}`);
   if (currentTool === "empty") {
     grid[r][c] = 0;
@@ -266,6 +268,7 @@ canvas.addEventListener("mousedown", (e) => {
 
 document.getElementById("clearBtn").onclick = () => {
   if (animTimer) clearInterval(animTimer);
+  currentMapSource = "custom";
   grid = Array.from({length: N}, () => Array(N).fill(0));
   start = [0, 0]; goal = [9, 9]; grid[9][9] = 2; hazards = []; flagged.clear();
   drawBoard();
@@ -289,6 +292,7 @@ async function loadSamples() {
 function applySample(idx) {
   if (animTimer) clearInterval(animTimer);
   const m = sampleMaps[idx];
+  currentMapSource = m.source_split;
   grid = m.grid.map(r => r.slice());
   start = m.start.slice();
   goal = m.goal.slice();
@@ -399,6 +403,7 @@ async function runSolve(allowContinue) {
   const res = await fetch("/solve", {
     method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
+      source_split: currentMapSource,
       grid, start, goal, hazards,
       task_config: currentTaskConfig || syncTaskFromDropdowns(),
       task_confirmed: taskConfirmed,

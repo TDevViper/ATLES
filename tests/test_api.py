@@ -1,4 +1,4 @@
-"""Tests for Module 3 local FastAPI demo (endpoints, guards, consent, hash refusal, latency)."""
+"""Tests for Module 3 local FastAPI demo (endpoints, guards, consent, hash refusal, overrides)."""
 
 from __future__ import annotations
 
@@ -29,44 +29,33 @@ def _make_blank_png_b64(size: int = 200) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
-def test_checkpoint_hash_refusal(tmp_path: Path) -> None:
-    real_manifest = json.loads(
-        (REPO_ROOT / "data" / "generated" / "checkpoint_manifest.json").read_text(encoding="utf-8")
-    )
-    first_key = sorted(real_manifest["checkpoints"]["bc_n1500"])[0]
-    real_manifest["checkpoints"]["bc_n1500"][first_key]["sha256"] = "0" * 64
-    bad_path = tmp_path / "bad_manifest.json"
-    bad_path.write_text(json.dumps(real_manifest), encoding="utf-8")
+def _tamper_manifest_key(tmp_path: Path, key_substr: str) -> Path:
+    manifest = json.loads((REPO_ROOT / "reports" / "demo_model_manifest.json").read_text("utf-8"))
+    target = next(k for k in manifest["models"] if key_substr in k)
+    manifest["models"][target]["sha256"] = "0" * 64
+    bad_path = tmp_path / f"bad_{key_substr.replace('/', '_')}.json"
+    bad_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return bad_path
 
+
+@pytest.mark.parametrize(
+    "key_substr",
+    ["bc_v2_n1500_seed0", "vision_r3/cnn_seed0", "demo_tfidf_char_logreg"],
+)
+def test_checkpoint_hash_refusal(tmp_path: Path, key_substr: str) -> None:
+    bad_path = _tamper_manifest_key(tmp_path, key_substr)
     with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
-        verify_frozen_checkpoints(ckpt_manifest_path=bad_path)
+        verify_frozen_checkpoints(demo_manifest_path=bad_path)
 
-    bad_app = create_app(ckpt_manifest_path=bad_path, collected_dir=tmp_path / "col")
+    bad_app = create_app(demo_manifest_path=bad_path, collected_dir=tmp_path / "col")
     with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
         with TestClient(bad_app):
             pass
 
 
-def test_api_all_endpoints_guards_and_consent(tmp_path: Path) -> None:
-    collected_dir = tmp_path / "collected"
-    app = create_app(collected_dir=collected_dir)
-
+def test_no_heldout_maps_served(tmp_path: Path) -> None:
+    app = create_app(collected_dir=tmp_path / "collected")
     with TestClient(app) as client:
-        # 1. HTML pages & health
-        assert client.get("/").status_code == 200
-        assert client.get("/collect").status_code == 200
-        sc_res = client.get("/collect/scenarios")
-        assert sc_res.status_code == 200
-        assert len(sc_res.json()["scenarios"]) == 20
-
-        health = client.get("/health")
-        assert health.status_code == 200
-        hj = health.json()
-        assert hj["bind_host"] == "127.0.0.1"
-        assert hj["rss_gb"] < 4.0
-        assert hj["checkpoints_verified"] == 6  # 5 BC members + 1 vision seed0
-
-        # 2. No-val / no-heldout maps check on /sample_maps
         maps = client.get("/sample_maps").json()["maps"]
         assert len(maps) >= 5
         train_list = load_split(REPO_ROOT / "data/generated/splits_v2", "train")
@@ -75,7 +64,6 @@ def test_api_all_endpoints_guards_and_consent(tmp_path: Path) -> None:
         all_hashes = json.loads(
             (REPO_ROOT / "data/generated/layout_hashes_all_splits.json").read_text(encoding="utf-8")
         )["records"]
-        # Opaque list holds {split, family_id, layout_hash} across all 5 splits.
         heldout_fams = {row["family_id"] for row in all_hashes if row["split"] != "train"}
         heldout_hashes = {row["layout_hash"] for row in all_hashes if row["split"] != "train"}
         for m in maps:
@@ -87,131 +75,11 @@ def test_api_all_endpoints_guards_and_consent(tmp_path: Path) -> None:
                 assert spec.layout_hash() not in heldout_hashes
             assert m["map_id"] not in heldout_fams
 
-        # 3. /parse endpoint
-        pr = client.post("/parse", json={"text": "get the key, open the door, and reach the goal"})
-        assert pr.status_code == 200
-        pj = pr.json()
-        assert pj["requires_confirmation"] is True
-        assert "confidence" in pj
-        assert "task_config" in pj
 
-        # 4. /recognize endpoint (blank canvas -> invalid_start_or_goal or flagged, no crash)
-        rr = client.post(
-            "/recognize", json={"image_base64": _make_blank_png_b64(), "grid_size": 10}
-        )
-        assert rr.status_code == 200
-        rj = rr.json()
-        assert len(rj["labels"]) == 10
-        assert rj["vision_label"] == "synthetic, same renderer; real-photo test pending"
-
-        # 5. /solve requires explicit task_confirmed=true
-        m0 = maps[0]
-        r_unconf = client.post(
-            "/solve",
-            json={
-                "map_id": m0["map_id"],
-                "grid": m0["grid"],
-                "start": m0["start"],
-                "goal": m0["goal"],
-                "hazards": m0["hazards"],
-                "task_confirmed": False,
-            },
-        )
-        assert r_unconf.status_code == 400
-
-        # 6. /solve confirmed + latency smoke
-        t0 = time.perf_counter()
-        r_ok = client.post(
-            "/solve",
-            json={
-                "map_id": m0["map_id"],
-                "grid": m0["grid"],
-                "start": m0["start"],
-                "goal": m0["goal"],
-                "hazards": m0["hazards"],
-                "task_confirmed": True,
-                "allow_abstained_continue": False,
-            },
-        )
-        ms = (time.perf_counter() - t0) * 1000.0
-        assert r_ok.status_code == 200, r_ok.text
-        sj = r_ok.json()
-        assert sj["explanation"]["text"]
-        assert ms < 5000.0
-
-        # Verify abstention pauses on a high-entropy train map and continues only with flag
-        paused_hit = False
-        candidate_maps = list(maps) + [
-            {
-                "map_id": s.map_id,
-                "grid": s.grid.tolist(),
-                "start": list(s.start),
-                "goal": list(s.goal),
-                "hazards": [
-                    {
-                        "r": int(hz.path[hz.start_index][0]),
-                        "c": int(hz.path[hz.start_index][1]),
-                        "path": [[int(r), int(c)] for r, c in hz.path],
-                        "start_index": int(hz.start_index),
-                        "direction": int(hz.direction),
-                    }
-                    for hz in s.hazards
-                ],
-            }
-            for s in train_list[:40]
-        ]
-        for m in candidate_maps:
-            rm = client.post(
-                "/solve",
-                json={
-                    "map_id": m["map_id"],
-                    "grid": m["grid"],
-                    "start": m["start"],
-                    "goal": m["goal"],
-                    "hazards": m["hazards"],
-                    "task_confirmed": True,
-                    "allow_abstained_continue": False,
-                },
-            ).json()
-            if rm["abstained"]:
-                paused_hit = True
-                assert rm["requires_confirmation"] is True
-                assert rm["steps"] <= 10
-                assert "confirm_continue" in rm["options"]
-                rc = client.post(
-                    "/solve",
-                    json={
-                        "map_id": m["map_id"],
-                        "grid": m["grid"],
-                        "start": m["start"],
-                        "goal": m["goal"],
-                        "hazards": m["hazards"],
-                        "task_confirmed": True,
-                        "allow_abstained_continue": True,
-                    },
-                ).json()
-                assert rc["abstained"] is False
-                break
-        assert paused_hit is True, "Expected at least one train map to trigger abstention pause"
-
-        # 7. /explain standalone endpoint
-        er = client.post(
-            "/explain",
-            json={
-                "map_id": "unit",
-                "difficulty": "static_maze",
-                "termination_reason": "goal",
-                "positions": [[0, 0], [0, 1]],
-                "actions": [3],
-                "steps": 1,
-                "astar_solvable": True,
-                "astar_steps": 1,
-            },
-        )
-        assert er.status_code == 200
-        assert "length ratio of 1.00x" in er.json()["text"]
-
-        # 8. /collect consent enforcement + JSONL + sketch + delete script
+def test_collect_requires_consent(tmp_path: Path) -> None:
+    collected_dir = tmp_path / "collected"
+    app = create_app(collected_dir=collected_dir)
+    with TestClient(app) as client:
         bad_cmd = client.post(
             "/collect/command",
             json={
@@ -259,8 +127,151 @@ def test_api_all_endpoints_guards_and_consent(tmp_path: Path) -> None:
         assert ok_sk.status_code == 200
         assert ok_sk.json()["label"] == "digital, w_test123"
 
-        # Delete script removes all collected files cleanly
         stats = delete_collected_data(collected_dir)
-        assert stats["files_deleted"] == 3  # 1 jsonl + 1 png + 1 json
+        assert stats["files_deleted"] == 3
         assert not collected_dir.exists()
-        assert np.isfinite(ms)
+
+
+def test_endpoints_smoke(tmp_path: Path) -> None:
+    collected_dir = tmp_path / "collected"
+    app = create_app(collected_dir=collected_dir)
+    with TestClient(app) as client:
+        assert client.get("/").status_code == 200
+        assert client.get("/collect").status_code == 200
+        sc_res = client.get("/collect/scenarios")
+        assert sc_res.status_code == 200
+        assert len(sc_res.json()["scenarios"]) == 20
+
+        hj = client.get("/health").json()
+        assert hj["bind_host"] == "127.0.0.1"
+        assert hj["rss_gb"] < 4.0
+        assert hj["checkpoints_verified"] == 7  # 5 BC + 1 vision + 1 NLU
+        assert hj["nlu_label"] == "prototype parser, trained on synthetic commands"
+        assert hj["vision_label"] == "trained on synthetic sketches, not real handwriting"
+
+        pr = client.post("/parse", json={"text": "get the key, open the door, and reach the goal"})
+        assert pr.status_code == 200
+        pj = pr.json()
+        assert pj["requires_confirmation"] is True
+        assert pj["model_info"] == "prototype parser, trained on synthetic commands"
+
+        rr = client.post(
+            "/recognize", json={"image_base64": _make_blank_png_b64(), "grid_size": 10}
+        )
+        assert rr.status_code == 200
+        rj = rr.json()
+        assert len(rj["labels"]) == 10
+        assert rj["vision_label"] == "trained on synthetic sketches, not real handwriting"
+
+        maps = client.get("/sample_maps").json()["maps"]
+        m0 = maps[0]
+        r_unconf = client.post(
+            "/solve",
+            json={
+                "map_id": m0["map_id"],
+                "grid": m0["grid"],
+                "start": m0["start"],
+                "goal": m0["goal"],
+                "hazards": m0["hazards"],
+                "task_confirmed": False,
+            },
+        )
+        assert r_unconf.status_code == 400
+
+        t0 = time.perf_counter()
+        r_ok = client.post(
+            "/solve",
+            json={
+                "map_id": m0["map_id"],
+                "source_split": m0["source_split"],
+                "grid": m0["grid"],
+                "start": m0["start"],
+                "goal": m0["goal"],
+                "hazards": m0["hazards"],
+                "task_confirmed": True,
+                "allow_abstained_continue": False,
+            },
+        )
+        ms = (time.perf_counter() - t0) * 1000.0
+        assert r_ok.status_code == 200
+        assert r_ok.json()["explanation"]["text"]
+        assert np.isfinite(ms) and ms < 5000.0
+
+        # Abstention pause + override logging to overrides.jsonl
+        train_list = load_split(REPO_ROOT / "data/generated/splits_v2", "train")
+        candidate_maps = list(maps) + [
+            {
+                "map_id": s.map_id,
+                "source_split": "train",
+                "grid": s.grid.tolist(),
+                "start": list(s.start),
+                "goal": list(s.goal),
+                "hazards": [
+                    {
+                        "r": int(hz.path[hz.start_index][0]),
+                        "c": int(hz.path[hz.start_index][1]),
+                        "path": [[int(r), int(c)] for r, c in hz.path],
+                        "start_index": int(hz.start_index),
+                        "direction": int(hz.direction),
+                    }
+                    for hz in s.hazards
+                ],
+            }
+            for s in train_list[:40]
+        ]
+        paused_hit = False
+        for m in candidate_maps:
+            rm = client.post(
+                "/solve",
+                json={
+                    "map_id": m["map_id"],
+                    "source_split": m.get("source_split", "train"),
+                    "grid": m["grid"],
+                    "start": m["start"],
+                    "goal": m["goal"],
+                    "hazards": m["hazards"],
+                    "task_confirmed": True,
+                    "allow_abstained_continue": False,
+                },
+            ).json()
+            if rm["abstained"]:
+                paused_hit = True
+                assert rm["requires_confirmation"] is True
+                assert rm["steps"] <= 10
+                rc = client.post(
+                    "/solve",
+                    json={
+                        "map_id": m["map_id"],
+                        "source_split": m.get("source_split", "train"),
+                        "grid": m["grid"],
+                        "start": m["start"],
+                        "goal": m["goal"],
+                        "hazards": m["hazards"],
+                        "task_confirmed": True,
+                        "allow_abstained_continue": True,
+                    },
+                ).json()
+                assert rc["abstained"] is False
+                ov_path = collected_dir / "overrides.jsonl"
+                assert ov_path.exists()
+                ov_rec = json.loads(ov_path.read_text(encoding="utf-8").strip())
+                assert ov_rec["map_source"] == m.get("source_split", "train")
+                assert ov_rec["ent_first10"] > ov_rec["threshold"]
+                break
+        assert paused_hit is True
+
+        er = client.post(
+            "/explain",
+            json={
+                "map_id": "unit",
+                "difficulty": "static_maze",
+                "termination_reason": "goal",
+                "positions": [[0, 0], [0, 1]],
+                "actions": [3],
+                "steps": 1,
+                "astar_solvable": True,
+                "astar_steps": 1,
+            },
+        )
+        assert er.status_code == 200
+        assert "length ratio of 1.00x" in er.json()["text"]

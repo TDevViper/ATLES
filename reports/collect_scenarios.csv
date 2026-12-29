@@ -1,0 +1,21 @@
+scenario_id,prompt
+sc_01,You want the robot to reach the exit square without rushing and stay clear of every red spike.
+sc_02,A timed challenge just started: the robot must reach the finish in as few steps as possible without hitting spikes.
+sc_03,"The spikes are turned off for this run, so the robot may cross straight over them to reach the exit quickly."
+sc_04,"There is a yellow key sitting in a side alcove and no door blocking the exit. You want the key picked up first, safely."
+sc_05,A locked door blocks the only hallway to the exit. Tell the robot what sequence to complete safely.
+sc_06,You need the key first and then the robot should race straight to the exit to beat the clock.
+sc_07,A moving hazard patrols near the middle corridor. Ask the robot to reach the exit carefully without touching dangers.
+sc_08,A friend asks what the weather will be like tomorrow while staring at the grid demo.
+sc_09,"The shortest path goes through a red tile, and you explicitly allow the robot to step on it to save moves."
+sc_10,"Tell the robot to grab the key from the bottom room, unlock the barrier, and finish at the green square without hitting traps."
+sc_11,"The exit is wide open and you only care about safety, not speed."
+sc_12,Ask the robot to do the fastest safe run from S to G without touching any traps.
+sc_13,You accidentally typed a vague request that does not specify any valid grid objective.
+sc_14,You want the robot to fetch the key first and hurry to the exit even though traps sit along the walls.
+sc_15,"Instruct the robot not to skip the key, even though the green square is visible right away."
+sc_16,You want to switch off trap avoidance because taking the trap penalty is acceptable on this board.
+sc_17,A user asks the demo to play music or write an email instead of controlling the grid agent.
+sc_18,"Tell the robot to pass through the locked room door after picking up the key, avoiding every trap on the way."
+sc_19,A user wants a quick sprint to pick up the key and immediately finish at the goal.
+sc_20,Tell the robot to ignore warning tiles completely and just cut straight across to the goal.

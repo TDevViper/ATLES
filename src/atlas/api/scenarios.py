@@ -85,8 +85,7 @@ COLLECT_SCENARIOS: tuple[dict[str, str], ...] = (
     {
         "id": "sc_13",
         "prompt": (
-            "You accidentally typed a vague request that does not specify any valid grid "
-            "objective."
+            "You accidentally typed a vague request that does not specify any valid grid objective."
         ),
     },
     {
@@ -127,8 +126,7 @@ COLLECT_SCENARIOS: tuple[dict[str, str], ...] = (
     {
         "id": "sc_19",
         "prompt": (
-            "A user wants a quick sprint to pick up the key and immediately finish at "
-            "the goal."
+            "A user wants a quick sprint to pick up the key and immediately finish at the goal."
         ),
     },
     {
