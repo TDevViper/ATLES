@@ -22,6 +22,7 @@ data/generated/*
 !data/generated/.gitkeep
 data/real_drawings/*
 !data/real_drawings/.gitkeep
+data/collected/
 reports/*.png
 reports/*.pdf
 reports/runs/

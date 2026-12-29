@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ATLAS Local Demo (127.0.0.1)</title>
+<style>
+  :root { --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.4; }
+  header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  header a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #0c4a6e; color: #bae6fd; }
+  main { display: grid; grid-template-columns: 440px 1fr; gap: 16px; padding: 16px 20px; max-width: 1280px; margin: 0 auto; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  h2 { margin: 0 0 10px; font-size: 15px; color: #f8fafc; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  button, select, input, textarea { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+  button { cursor: pointer; font-weight: 600; }
+  button.active { border-color: var(--accent); background: #0c4a6e; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.warn { background: #b45309; border-color: #f59e0b; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  canvas { display: block; border: 2px solid var(--border); border-radius: 6px; background: #fff; cursor: crosshair; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  .meter-bg { height: 14px; background: #0f172a; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+  .meter-fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.2s; }
+  .meter-thr { position: absolute; top: 0; bottom: 0; width: 2px; background: #f8fafc; }
+  .alert { padding: 10px; border-radius: 6px; border: 1px solid var(--warn); background: rgba(245, 158, 11, 0.14); margin-top: 10px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; background: #0f172a; padding: 8px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <strong>ATLAS Local Demo</strong>
+    <span class="badge">127.0.0.1 only</span>
+    <span class="badge">Vision: synthetic, same renderer; real-photo test pending</span>
+  </div>
+  <div><a href="/collect">Data Collection (/collect) →</a></div>
+</header>
+
+<main>
+  <section>
+    <div class="panel">
+      <h2>1. Grid Editor (10×10)</h2>
+      <div class="tools" id="toolBar"></div>
+      <div class="row" style="margin-bottom:8px;">
+        <label style="flex-direction:row;align-items:center;gap:6px;">
+          Hazard arrow:
+          <select id="hzDir">
+            <option value="right">→ right</option>
+            <option value="left">← left</option>
+            <option value="up">↑ up</option>
+            <option value="down">↓ down</option>
+          </select>
+        </label>
+        <select id="sampleSelect"></select>
+        <button id="loadSampleBtn">Load TRAIN map</button>
+      </div>
+      <canvas id="board" width="400" height="400"></canvas>
+      <div class="row">
+        <button id="clearBtn">Clear</button>
+        <button id="recognizeBtn">Recognize Canvas (CNN)</button>
+      </div>
+      <div class="row">
+        <small>Flagged-unknown cells appear with red dashed borders; click them with any tool to correct.</small>
+      </div>
+      <div id="recStatus" class="mono" style="margin-top:8px;display:none;"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>2. Task Command &amp; Explicit Confirmation</h2>
+      <label>Natural-language command
+        <textarea id="cmdText" rows="2" placeholder="e.g., grab the key, unlock the door, and reach the goal safely"></textarea>
+      </label>
+      <div class="row">
+        <button id="parseBtn" class="primary">Parse Command</button>
+        <small id="nluDisclosure">TF-IDF char_wb (synthetic templates; pretrained small transformer NOT yet evaluated)</small>
+      </div>
+      <div class="grid2" style="margin-top:10px;">
+        <label>Goals
+          <select id="ddGoals">
+            <option value="reach_goal">reach_goal</option>
+            <option value="get_key,reach_goal">get_key → reach_goal</option>
+            <option value="get_key,open_door,reach_goal">get_key → open_door → reach_goal</option>
+          </select>
+        </label>
+        <label>Avoid traps
+          <select id="ddAvoid"><option value="true">true</option><option value="false">false</option></select>
+        </label>
+        <label>Terminate on trap
+          <select id="ddTermTrap"><option value="true">true</option><option value="false">false</option></select>
+        </label>
+        <label>Max steps
+          <input id="ddMaxSteps" type="number" min="10" max="200" value="100" />
+        </label>
+      </div>
+      <div id="parsedBox" class="mono" style="margin-top:10px;">Parse a command or edit dropdowns, then click Confirm Task.</div>
+      <div class="row">
+        <button id="confirmTaskBtn" class="primary">Confirm Task</button>
+        <button id="solveBtn" class="primary" disabled>Run Frozen Policy (/solve)</button>
+        <span id="confirmBadge" class="badge">Not confirmed</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>3. Run Status, Uncertainty Meter &amp; Explanation</h2>
+      <div class="row" style="justify-content:space-between;margin-top:0;">
+        <span id="statusText">Ready.</span>
+        <span id="metricsText"><small>steps=– | astar=– | elapsed_ms=–</small></span>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span>Ensemble ent_first10</span>
+          <span id="entText">– (threshold: –)</span>
+        </div>
+        <div class="meter-bg" style="margin-top:4px;">
+          <div id="meterFill" class="meter-fill"></div>
+          <div id="meterThr" class="meter-thr" style="left:27.8%;"></div>
+        </div>
+      </div>
+
+      <div id="abstainBox" class="alert" style="display:none;">
+        <strong>Abstention triggered — run paused before continuing.</strong>
+        <div id="abstainMsg" style="font-size:13px;margin:4px 0 8px;"></div>
+        <div class="row">
+          <button id="continueBtn" class="warn">Confirm &amp; Continue</button>
+          <a href="/collect"><button type="button">Provide Demonstration (/collect)</button></a>
+          <button id="stopBtn">Stop Run</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <strong style="font-size:13px;">Module 7 Explanation (deterministic, fact-grounded)</strong>
+        <div id="explainBox" class="mono" style="margin-top:6px;">No run yet.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const N = 10, CELL = 40;
+const TOOLS = [
+  {id: "empty", label: ". Empty"},
+  {id: "wall", label: "# Wall"},
+  {id: "start", label: "S Start"},
+  {id: "goal", label: "G Goal"},
+  {id: "key", label: "K Key"},
+  {id: "door", label: "D Door"},
+  {id: "trap", label: "T Trap"},
+  {id: "hazard", label: "H Hazard"},
+];
+let currentTool = "wall";
+let grid = Array.from({length: N}, () => Array(N).fill(0));
+let start = [0, 0], goal = [9, 9];
+let hazards = [];
+let flagged = new Set();
+let taskConfirmed = false;
+let currentTaskConfig = null;
+let animTimer = null;
+let sampleMaps = [];
+
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+
+function initTools() {
+  const bar = document.getElementById("toolBar");
+  TOOLS.forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t.label;
+    b.className = t.id === currentTool ? "active" : "";
+    b.onclick = () => {
+      currentTool = t.id;
+      [...bar.children].forEach(c => c.classList.remove("active"));
+      b.classList.add("active");
+    };
+    bar.appendChild(b);
+  });
+}
+
+function drawBoard(agentPos = null, frameHazards = null) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const x = c * CELL, y = r * CELL;
+      const v = grid[r][c];
+      ctx.fillStyle = v === 1 ? "#1e293b" : "#f8fafc";
+      ctx.fillRect(x, y, CELL, CELL);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, CELL, CELL);
+
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if (v === 3) { ctx.fillStyle = "#ca8a04"; ctx.fillText("K", x + CELL/2, y + CELL/2); }
+      if (v === 4) { ctx.fillStyle = "#7c3aed"; ctx.fillText("D", x + CELL/2, y + CELL/2); }
+      if (v === 5) { ctx.fillStyle = "#dc2626"; ctx.fillText("T", x + CELL/2, y + CELL/2); }
+      if (r === goal[0] && c === goal[1]) { ctx.fillStyle = "#16a34a"; ctx.fillText("G", x + CELL/2, y + CELL/2); }
+      if (r === start[0] && c === start[1]) { ctx.fillStyle = "#2563eb"; ctx.fillText("S", x + CELL/2, y + CELL/2); }
+
+      if (flagged.has(`${r},${c}`)) {
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(239,68,68,0.22)";
+        ctx.fillRect(x, y, CELL, CELL);
+      }
+    }
+  }
+  const hzList = frameHazards ? frameHazards.map(([r, c]) => ({r, c, dir: ""})) : hazards;
+  hzList.forEach(h => {
+    const x = h.c * CELL, y = h.r * CELL;
+    const arrow = {up: "↑", down: "↓", left: "←", right: "→"}[h.dir] || "";
+    ctx.fillStyle = "#ea580c"; ctx.font = "bold 18px sans-serif";
+    ctx.fillText("H" + arrow, x + CELL/2, y + CELL/2);
+  });
+  if (agentPos) {
+    const [ar, ac] = agentPos;
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath();
+    ctx.arc(ac * CELL + CELL/2, ar * CELL + CELL/2, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+function paintCell(r, c) {
+  flagged.delete(`${r},${c}`);
+  if (currentTool === "empty") {
+    grid[r][c] = 0;
+    hazards = hazards.filter(h => !(h.r === r && h.c === c));
+  } else if (currentTool === "wall") {
+    grid[r][c] = 1;
+    hazards = hazards.filter(h => !(h.r === r && h.c === c));
+  } else if (currentTool === "start") {
+    start = [r, c]; grid[r][c] = 0;
+  } else if (currentTool === "goal") {
+    goal = [r, c]; grid[r][c] = 2;
+  } else if (currentTool === "key") {
+    grid[r][c] = 3;
+  } else if (currentTool === "door") {
+    grid[r][c] = 4;
+  } else if (currentTool === "trap") {
+    grid[r][c] = 5;
+  } else if (currentTool === "hazard") {
+    grid[r][c] = 0;
+    hazards = hazards.filter(h => !(h.r === r && h.c === c));
+    hazards.push({r, c, dir: document.getElementById("hzDir").value});
+  }
+  drawBoard();
+}
+
+canvas.addEventListener("mousedown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const c = Math.floor((e.clientX - rect.left) / CELL);
+  const r = Math.floor((e.clientY - rect.top) / CELL);
+  if (r >= 0 && r < N && c >= 0 && c < N) paintCell(r, c);
+});
+
+document.getElementById("clearBtn").onclick = () => {
+  if (animTimer) clearInterval(animTimer);
+  grid = Array.from({length: N}, () => Array(N).fill(0));
+  start = [0, 0]; goal = [9, 9]; grid[9][9] = 2; hazards = []; flagged.clear();
+  drawBoard();
+};
+
+async function loadSamples() {
+  const res = await fetch("/sample_maps");
+  const data = await res.json();
+  sampleMaps = data.maps;
+  const sel = document.getElementById("sampleSelect");
+  sel.innerHTML = "";
+  sampleMaps.forEach((m, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = `${m.difficulty} (${m.source_split})`;
+    sel.appendChild(opt);
+  });
+  if (sampleMaps.length) applySample(0);
+}
+
+function applySample(idx) {
+  if (animTimer) clearInterval(animTimer);
+  const m = sampleMaps[idx];
+  grid = m.grid.map(r => r.slice());
+  start = m.start.slice();
+  goal = m.goal.slice();
+  hazards = m.hazards.map(h => ({...h}));
+  flagged.clear();
+  drawBoard();
+}
+document.getElementById("loadSampleBtn").onclick = () => applySample(Number(document.getElementById("sampleSelect").value));
+
+function syncTaskFromDropdowns() {
+  return {
+    ordered_goals: document.getElementById("ddGoals").value.split(","),
+    avoid_traps: document.getElementById("ddAvoid").value === "true",
+    terminate_on_trap: document.getElementById("ddTermTrap").value === "true",
+    terminate_on_hazard: true,
+    max_steps: Number(document.getElementById("ddMaxSteps").value || 100),
+  };
+}
+function invalidateConfirm() {
+  taskConfirmed = false;
+  document.getElementById("solveBtn").disabled = true;
+  document.getElementById("confirmBadge").textContent = "Not confirmed";
+}
+["ddGoals", "ddAvoid", "ddTermTrap", "ddMaxSteps"].forEach(id => {
+  document.getElementById(id).onchange = invalidateConfirm;
+});
+
+document.getElementById("parseBtn").onclick = async () => {
+  invalidateConfirm();
+  const text = document.getElementById("cmdText").value.trim();
+  if (!text) return;
+  const res = await fetch("/parse", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({text}),
+  });
+  const data = await res.json();
+  if (data.task_config) {
+    document.getElementById("ddGoals").value = data.task_config.ordered_goals.join(",");
+    document.getElementById("ddAvoid").value = String(data.task_config.avoid_traps);
+    document.getElementById("ddTermTrap").value = String(data.task_config.terminate_on_trap);
+    document.getElementById("ddMaxSteps").value = String(data.task_config.max_steps);
+    currentTaskConfig = data.task_config;
+  } else {
+    currentTaskConfig = null;
+  }
+  document.getElementById("parsedBox").textContent =
+    `intent=${data.intent} (raw=${data.predicted_intent_raw}) | confidence=${data.confidence.toFixed(4)} | abstained=${data.abstained}\n` +
+    JSON.stringify(data.task_config, null, 2);
+};
+
+document.getElementById("confirmTaskBtn").onclick = () => {
+  currentTaskConfig = syncTaskFromDropdowns();
+  taskConfirmed = true;
+  document.getElementById("solveBtn").disabled = false;
+  document.getElementById("confirmBadge").textContent = "Confirmed";
+};
+
+document.getElementById("recognizeBtn").onclick = async () => {
+  const dataUrl = canvas.toDataURL("image/png");
+  const res = await fetch("/recognize", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({image_base64: dataUrl, grid_size: N}),
+  });
+  const data = await res.json();
+  flagged = new Set(data.flagged_cells.map(([r, c]) => `${r},${c}`));
+  const box = document.getElementById("recStatus");
+  box.style.display = "block";
+  box.textContent = `parse_status=${data.parse_status} | flagged=${data.flagged_cells.length} | solvable=${data.solvable} | astar_steps=${data.astar_steps} | t1=${data.threshold_t1}`;
+  drawBoard();
+};
+
+function renderSolveResponse(data) {
+  document.getElementById("statusText").textContent = `Outcome: ${data.termination_reason}`;
+  document.getElementById("metricsText").innerHTML = `<small>steps=${data.steps} | astar=${data.astar_steps} | elapsed_ms=${data.elapsed_ms}</small>`;
+  const ent = data.ent_first10;
+  const thr = data.threshold;
+  document.getElementById("entText").textContent = ent === null ? "–" : `${ent.toFixed(3)} (steps=${data.ent_steps_used}, thr=${thr.toFixed(3)})`;
+  const pct = ent === null ? 0 : Math.min(100, (ent / 1.0) * 100);
+  const fill = document.getElementById("meterFill");
+  fill.style.width = `${pct}%`;
+  fill.style.background = ent !== null && ent > thr ? "var(--warn)" : "var(--ok)";
+  document.getElementById("meterThr").style.left = `${Math.min(100, thr * 100)}%`;
+
+  document.getElementById("explainBox").textContent = data.explanation ? data.explanation.text : "None.";
+
+  const ab = document.getElementById("abstainBox");
+  if (data.abstained && data.requires_confirmation) {
+    ab.style.display = "block";
+    document.getElementById("abstainMsg").textContent =
+      `ent_first10=${ent.toFixed(3)} exceeded threshold=${thr.toFixed(3)} after ${data.ent_steps_used} steps.`;
+  } else {
+    ab.style.display = "none";
+  }
+
+  if (animTimer) clearInterval(animTimer);
+  if (data.frames && data.frames.length) {
+    let i = 0;
+    drawBoard(data.frames[0].agent, data.frames[0].hazards);
+    animTimer = setInterval(() => {
+      i++;
+      if (i >= data.frames.length) { clearInterval(animTimer); return; }
+      drawBoard(data.frames[i].agent, data.frames[i].hazards);
+    }, 120);
+  }
+}
+
+async function runSolve(allowContinue) {
+  const res = await fetch("/solve", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      grid, start, goal, hazards,
+      task_config: currentTaskConfig || syncTaskFromDropdowns(),
+      task_confirmed: taskConfirmed,
+      allow_abstained_continue: allowContinue,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("statusText").textContent = `Error: ${data.detail}`;
+    return;
+  }
+  renderSolveResponse(data);
+}
+
+document.getElementById("solveBtn").onclick = () => runSolve(false);
+document.getElementById("continueBtn").onclick = () => runSolve(true);
+document.getElementById("stopBtn").onclick = () => {
+  document.getElementById("abstainBox").style.display = "none";
+  document.getElementById("statusText").textContent = "Stopped after abstention.";
+};
+
+initTools();
+drawBoard();
+loadSamples();
+</script>
+</body>
+</html>
