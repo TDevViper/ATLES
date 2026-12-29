@@ -1,0 +1,45 @@
+agent,difficulty,n_maps,success_mean,boot_ci_low,boot_ci_high,timeout_rate,trap_rate,hazard_rate,path_ratio_succ,note
+astar,keys_doors,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,keys_doors == locked_room only
+astar,moving_hazards,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,
+astar,static_maze,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,
+astar,traps,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,
+bc_n1500::argmax,keys_doors,80,0.7725,0.6975,0.8375,0.2275,0.0,0.0,1.0096140392226838,keys_doors == locked_room only
+bc_n1500::argmax,moving_hazards,80,0.555,0.4600000000000001,0.645,0.2725,0.0175,0.155,1.0524850524850524,
+bc_n1500::argmax,static_maze,80,0.8475,0.7875,0.9,0.1525,0.0,0.0,1.020759001732453,
+bc_n1500::argmax,traps,80,0.58,0.49250000000000005,0.6699999999999999,0.3925,0.0275,0.0,1.0151067323481116,
+bc_n1500::argmax+mask+no_loop,keys_doors,80,0.93,0.8825000000000001,0.9675,0.07,0.0,0.0,1.041926468123537,keys_doors == locked_room only
+bc_n1500::argmax+mask+no_loop,moving_hazards,80,0.695,0.6025,0.78,0.08,0.0325,0.1925,1.1180521739980056,
+bc_n1500::argmax+mask+no_loop,static_maze,80,0.975,0.9425000000000001,0.9974999999999999,0.025,0.0,0.0,1.0539217193063346,
+bc_n1500::argmax+mask+no_loop,traps,80,0.8225,0.7575000000000001,0.8850000000000001,0.1125,0.065,0.0,1.0805677231010917,
+"bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",keys_doors,80,0.875,0.7875,0.95,0.125,0.0,0.0,1.006904761904762,keys_doors == locked_room only
+"bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",moving_hazards,80,0.6375,0.525,0.7375,0.2125,0.025,0.125,1.032057267351385,
+"bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",static_maze,80,0.9,0.825,0.9625,0.1,0.0,0.0,1.0156194885361554,
+"bc_n1500_ens5::ensemble_mean_argmax (exploratory, 5x params)",traps,80,0.6125,0.5125,0.725,0.3625,0.025,0.0,1.024651765468092,
+curriculum_scratch::argmax,keys_doors,80,0.0175,0.005,0.0325,0.9825,0.0,0.0,1.0793650793650793,keys_doors == locked_room only
+curriculum_scratch::argmax,moving_hazards,80,0.2975,0.22999999999999998,0.36500000000000005,0.51,0.015,0.1775,1.1574551032534226,
+curriculum_scratch::argmax,static_maze,80,0.5725,0.49750000000000005,0.6425,0.4275,0.0,0.0,1.0379808692035766,
+curriculum_scratch::argmax,traps,80,0.3075,0.23500000000000001,0.38,0.66,0.0325,0.0,1.0388630791069815,
+curriculum_scratch::argmax+mask+no_loop,keys_doors,80,0.1825,0.135,0.23000000000000004,0.8175,0.0,0.0,1.319394726242981,keys_doors == locked_room only
+curriculum_scratch::argmax+mask+no_loop,moving_hazards,80,0.4525,0.37243750000000003,0.5349999999999999,0.1875,0.0575,0.3025,1.212347229198058,
+curriculum_scratch::argmax+mask+no_loop,static_maze,80,0.845,0.7849999999999999,0.8975,0.155,0.0,0.0,1.1402443874337365,
+curriculum_scratch::argmax+mask+no_loop,traps,80,0.625,0.5525,0.6975,0.2175,0.1575,0.0,1.1381070596070597,
+random,keys_doors,80,0.005,0.0,0.0125,0.995,0.0,0.0,4.702083333333333,keys_doors == locked_room only
+random,moving_hazards,80,0.0225,0.0075000000000000015,0.04,0.14,0.3075,0.53,5.678571428571429,
+random,static_maze,80,0.185,0.1425,0.2300624999999997,0.815,0.0,0.0,7.660991673491672,
+random,traps,80,0.02,0.0075000000000000015,0.035,0.11,0.87,0.0,5.648412698412699,
+rule,keys_doors,80,0.9675,0.925,0.9949999999999999,0.0325,0.0,0.0,1.4706483753080581,keys_doors == locked_room only
+rule,moving_hazards,80,0.615,0.5225,0.7000624999999996,0.1175,0.0,0.2675,1.898847134320592,
+rule,static_maze,80,0.98,0.9525,0.9974999999999999,0.02,0.0,0.0,1.4401341147514617,
+rule,traps,80,0.93,0.8825,0.97,0.07,0.0,0.0,1.6170732321606833,
+static_astar,keys_doors,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,keys_doors == locked_room only
+static_astar,moving_hazards,80,0.7125,0.6125,0.8125,0.0,0.0,0.2875,1.0,
+static_astar,static_maze,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,
+static_astar,traps,80,1.0,1.0,1.0,0.0,0.0,0.0,1.0,
+warmstart_keyaware::argmax,keys_doors,80,0.7375,0.6575,0.8050624999999997,0.2625,0.0,0.0,1.0140154726710846,keys_doors == locked_room only
+warmstart_keyaware::argmax,moving_hazards,80,0.545,0.4525,0.6300624999999997,0.32,0.0125,0.1225,1.0782711554500546,
+warmstart_keyaware::argmax,static_maze,80,0.82,0.7525,0.8800000000000001,0.18,0.0,0.0,1.0123136856368564,
+warmstart_keyaware::argmax,traps,80,0.5825,0.4999375000000001,0.67,0.4075,0.01,0.0,1.021334126055156,
+warmstart_keyaware::argmax+mask+no_loop,keys_doors,80,0.935,0.8925000000000001,0.9675624999999997,0.065,0.0,0.0,1.070101795083004,keys_doors == locked_room only
+warmstart_keyaware::argmax+mask+no_loop,moving_hazards,80,0.675,0.5925,0.7625,0.09,0.0525,0.1825,1.1753632847423698,
+warmstart_keyaware::argmax+mask+no_loop,static_maze,80,0.9425,0.9,0.9775,0.0575,0.0,0.0,1.0417637475992914,
+warmstart_keyaware::argmax+mask+no_loop,traps,80,0.8425,0.78,0.9025000000000001,0.1075,0.05,0.0,1.075093979545018,

@@ -1,0 +1,2 @@
+n_test_maps,threshold,n_within_threshold,frac_within_threshold,min,median,max
+320,0.05,29,0.090625,0.02,0.1,0.19

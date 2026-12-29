@@ -1,0 +1,17 @@
+{
+  "rule": "online_first_10_steps_ent_mean",
+  "abstention_after_steps": 10,
+  "threshold_ent_first10": 0.2782882208004594,
+  "threshold_chosen_on": "val_b (in-sample, exact 80/160 maps = 50.0% coverage)",
+  "n_accepted": 166,
+  "n_total": 320,
+  "realized_coverage_test_v2": 0.51875,
+  "success_on_accepted": 0.9578313253012049,
+  "full_coverage_success": 0.75625,
+  "accepted_minus_full": 0.20158132530120487,
+  "accepted_minus_full_ci": [
+    0.15814474934663816,
+    0.2487201433121019
+  ],
+  "note": "Ensemble is exploratory (5x parameters); selective prediction is not overall accuracy."
+}

@@ -1,0 +1,11 @@
+scope,difficulty,comparison,n_maps,diff_auroc,ci_low,ci_high,excl_zero
+overall,ALL,ent_first10 - revisits_first10,320,0.05517588472133916,0.009564664819154056,0.10577119158836638,True
+overall,ALL,ent_first10 - bumps_backtracks_first10,320,0.036421911421911424,-0.00939054130527664,0.08316773780667515,False
+difficulty,keys_doors,ent_first10 - revisits_first10,80,0.10357142857142854,-0.1314945226917058,0.3676323863249764,False
+difficulty,keys_doors,ent_first10 - bumps_backtracks_first10,80,0.0485714285714286,-0.09684236918175929,0.2499999999999999,False
+difficulty,moving_hazards,ent_first10 - revisits_first10,80,0.0480054090601757,-0.027651561180645885,0.13266818181818196,False
+difficulty,moving_hazards,ent_first10 - bumps_backtracks_first10,80,0.04462474645030423,-0.03127172791747254,0.12853131197559112,False
+difficulty,static_maze,ent_first10 - revisits_first10,80,-0.02604166666666674,-0.09601153846153844,0.0,False
+difficulty,static_maze,ent_first10 - bumps_backtracks_first10,80,-0.02604166666666674,-0.09601153846153844,0.0,False
+difficulty,traps,ent_first10 - revisits_first10,80,0.0039499670836076195,-0.05115105799373042,0.05834945196647312,False
+difficulty,traps,ent_first10 - bumps_backtracks_first10,80,0.0039499670836076195,-0.05115105799373042,0.05834945196647312,False
