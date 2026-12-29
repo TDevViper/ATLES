@@ -1,0 +1,6 @@
+# Pinned dependencies for Module 2 Block 4 (NLU upgrade)
+transformers==5.27.1
+sentence-transformers==6.3.0
+tokenizers==0.23.3
+huggingface-hub==2.8.0
+safetensors==0.8.0
