@@ -1,9 +1,10 @@
 """Template-disjoint NLU dataset with held-out OOD paraphrases and negation traps.
 
 Important honesty label:
-  All samples are synthetic templates + hand-written held-out OOD paraphrases.
-  No external human/classmate-written corpus has been collected yet.
-  Train, val, and test_ood use STRICTLY DISJOINT template IDs (enforced by tests).
+  - `val` is template-disjoint from `train` (so `val` is OOD-like, not IID).
+  - `test_ood` was written by the same author as the templates.
+  - No human-written commands exist yet.
+  - Train, val, and test_ood use STRICTLY DISJOINT template IDs (enforced by tests).
 """
 
 from __future__ import annotations

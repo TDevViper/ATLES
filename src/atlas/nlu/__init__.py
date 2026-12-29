@@ -5,9 +5,9 @@ from atlas.nlu.models import (
     KeywordRuleBaseline,
     SimpleVocab,
     TfidfLogRegBaseline,
-    TinyIntentTransformer,
-    predict_transformer_proba,
-    train_tiny_transformer,
+    TinyScratchTransformer,
+    predict_scratch_transformer_proba,
+    train_tiny_scratch_transformer,
 )
 from atlas.nlu.schema import (
     ID_TO_INTENT,
@@ -29,11 +29,11 @@ __all__ = [
     "ParsedCommand",
     "SimpleVocab",
     "TfidfLogRegBaseline",
-    "TinyIntentTransformer",
+    "TinyScratchTransformer",
     "build_nlu_splits",
     "build_parsed_command",
     "inject_char_typos",
     "intent_to_task_config",
-    "predict_transformer_proba",
-    "train_tiny_transformer",
+    "predict_scratch_transformer_proba",
+    "train_tiny_scratch_transformer",
 ]

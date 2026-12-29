@@ -1,12 +1,12 @@
 """Benchmark Module 2 (NLU) on strictly template-disjoint splits + OOD paraphrases.
 
 Honesty disclosures baked into outputs:
-  - Dataset is synthetic templates + hand-written held-out OOD paraphrases (no external
-    human/classmate-written corpus collected yet).
-  - TinyIntentTransformer (~79K params at vocab=158) is trained FROM SCRATCH on CPU (NOT pretrained
-    DistilBERT; `transformers` is not installed offline in `.venv/`).
-  - KeywordRuleBaseline is a hand-coded heuristic whose synonym list overlaps some OOD
-    terms in `test_ood`; its OOD score is therefore an upper-bound dictionary baseline.
+  - `val` is template-disjoint from `train` (so `val` is OOD-like, not IID).
+  - `test_ood` was written by the same author as the templates; no human-written commands exist yet.
+  - `tiny_scratch_transformer` (~79K params at vocab=158) is trained FROM SCRATCH on CPU.
+    The blueprint's pretrained small transformer is NOT yet evaluated.
+  - `keyword_rule`: author-written rules, vocabulary overlaps eval, not a fair baseline;
+    excluded from headline comparisons.
 """
 
 from __future__ import annotations
@@ -37,8 +37,8 @@ from atlas.nlu import (
     build_nlu_splits,
     inject_char_typos,
     intent_to_task_config,
-    predict_transformer_proba,
-    train_tiny_transformer,
+    predict_scratch_transformer_proba,
+    train_tiny_scratch_transformer,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -244,7 +244,7 @@ def main() -> None:
 
     peak_rss_gb = max(peak_rss_gb, _check_mem("after_baselines"))
 
-    # 4. TinyIntentTransformer (from scratch, 5 seeds on CPU)
+    # 4. tiny_scratch_transformer (from scratch, 5 seeds on CPU; NOT pretrained transformer)
     tx_models = []
     tx_va_probs: list[np.ndarray] = []
     tx_oo_probs: list[np.ndarray] = []
@@ -252,7 +252,7 @@ def main() -> None:
     ckpt_paths: list[Path] = []
     for seed in SEEDS:
         ts = time.perf_counter()
-        model, vocab, info = train_tiny_transformer(
+        model, vocab, info = train_tiny_scratch_transformer(
             tr_x,
             tr_y,
             va_x,
@@ -264,13 +264,14 @@ def main() -> None:
             device="cpu",
         )
         info["train_time_s"] = round(time.perf_counter() - ts, 3)
-        ckpt_path = CKPT_DIR / f"tiny_transformer_seed{seed}.pt"
+        ckpt_path = CKPT_DIR / f"tiny_scratch_transformer_seed{seed}.pt"
         torch.save(
             {
                 "state_dict": model.state_dict(),
                 "vocab_stoi": vocab.stoi,
                 "max_len": vocab.max_len,
                 "config": {
+                    "model_name": "tiny_scratch_transformer",
                     "seed": seed,
                     "epochs": EPOCHS,
                     "batch_size": BATCH_SIZE,
@@ -287,8 +288,8 @@ def main() -> None:
         )
         ckpt_paths.append(ckpt_path)
         tx_models.append((model, vocab))
-        tx_va_probs.append(predict_transformer_proba(model, vocab, va_x, device="cpu"))
-        tx_oo_probs.append(predict_transformer_proba(model, vocab, oo_x, device="cpu"))
+        tx_va_probs.append(predict_scratch_transformer_proba(model, vocab, va_x, device="cpu"))
+        tx_oo_probs.append(predict_scratch_transformer_proba(model, vocab, oo_x, device="cpu"))
         tx_train_infos.append(info)
         peak_rss_gb = max(peak_rss_gb, _check_mem(f"after_tx_seed{seed}"))
 
@@ -342,17 +343,17 @@ def main() -> None:
                 evals["tfidf_word_logreg"]["val"]["correct_vec"],
                 seed=3001,
             ),
-            "transformer_mean5_minus_tfidf_word": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_mean5_minus_tfidf_word": _paired_bootstrap_diff(
                 tx_va_mean_correct,
                 evals["tfidf_word_logreg"]["val"]["correct_vec"],
                 seed=3002,
             ),
-            "transformer_mean5_minus_tfidf_char": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_mean5_minus_tfidf_char": _paired_bootstrap_diff(
                 tx_va_mean_correct,
                 evals["tfidf_char_logreg"]["val"]["correct_vec"],
                 seed=3003,
             ),
-            "transformer_s0_minus_tfidf_word": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_s0_minus_tfidf_word": _paired_bootstrap_diff(
                 tx_seed_evals[0]["val"]["correct_vec"],
                 evals["tfidf_word_logreg"]["val"]["correct_vec"],
                 seed=3004,
@@ -364,17 +365,17 @@ def main() -> None:
                 evals["tfidf_word_logreg"]["test_ood"]["correct_vec"],
                 seed=3011,
             ),
-            "transformer_mean5_minus_tfidf_word": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_mean5_minus_tfidf_word": _paired_bootstrap_diff(
                 tx_oo_mean_correct,
                 evals["tfidf_word_logreg"]["test_ood"]["correct_vec"],
                 seed=3012,
             ),
-            "transformer_mean5_minus_tfidf_char": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_mean5_minus_tfidf_char": _paired_bootstrap_diff(
                 tx_oo_mean_correct,
                 evals["tfidf_char_logreg"]["test_ood"]["correct_vec"],
                 seed=3013,
             ),
-            "transformer_s0_minus_tfidf_word": _paired_bootstrap_diff(
+            "tiny_scratch_transformer_s0_minus_tfidf_word": _paired_bootstrap_diff(
                 tx_seed_evals[0]["test_ood"]["correct_vec"],
                 evals["tfidf_word_logreg"]["test_ood"]["correct_vec"],
                 seed=3014,
@@ -416,15 +417,16 @@ def main() -> None:
                 float(np.mean(f1s)),
             )
 
-        for name, fn in (
-            ("keyword_rule", rule.predict),
-            ("tfidf_word_logreg", tfidf_word.predict),
-            ("tfidf_char_logreg", tfidf_char.predict),
+        for name, is_headline, fn in (
+            ("tfidf_word_logreg", True, tfidf_word.predict),
+            ("tfidf_char_logreg", True, tfidf_char.predict),
+            ("keyword_rule", False, rule.predict),
         ):
             acc_m, acc_lo, acc_hi, f1_m = _score_draws(fn)
             typo_rows.append(
                 {
                     "model": name,
+                    "is_headline": str(is_headline).lower(),
                     "n_typos": n_typos,
                     "n_draws": TYPO_DRAWS,
                     "acc_mean": round(acc_m, 4),
@@ -437,7 +439,7 @@ def main() -> None:
         tx_accs, tx_f1s = [], []
         for model, vocab in tx_models:
             acc_m, _, _, f1_m = _score_draws(
-                lambda dt, m=model, v=vocab: predict_transformer_proba(
+                lambda dt, m=model, v=vocab: predict_scratch_transformer_proba(
                     m, v, dt, device="cpu"
                 ).argmax(axis=1)
             )
@@ -445,7 +447,8 @@ def main() -> None:
             tx_f1s.append(f1_m)
         typo_rows.append(
             {
-                "model": "tiny_transformer_mean5",
+                "model": "tiny_scratch_transformer_mean5",
+                "is_headline": "true",
                 "n_typos": n_typos,
                 "n_draws": TYPO_DRAWS,
                 "acc_mean": round(float(np.mean(tx_accs)), 4),
@@ -457,7 +460,7 @@ def main() -> None:
 
     # Save confusion matrices
     _write_confusion_csv(
-        OUT_DIR / "test_ood_confusion_transformer_s0.csv",
+        OUT_DIR / "test_ood_confusion_tiny_scratch_transformer_s0.csv",
         oo_y,
         tx_seed_evals[0]["test_ood"]["y_pred"],
     )
@@ -472,6 +475,7 @@ def main() -> None:
     with summary_path.open("w", newline="", encoding="utf-8") as f:
         fieldnames = [
             "model",
+            "is_headline",
             "split",
             "n",
             "accuracy",
@@ -490,22 +494,21 @@ def main() -> None:
         ]
         w = csv.DictWriter(f, fieldnames=fieldnames)
         w.writeheader()
-        for mname, note in (
+        for mname, is_headline, note in (
+            ("tfidf_word_logreg", True, "TF-IDF word (1-2) + LogReg C=3.0"),
+            ("tfidf_char_logreg", True, "TF-IDF char_wb (3-5) + LogReg C=3.0"),
             (
                 "keyword_rule",
-                (
-                    "hand-coded rule baseline (domain synonyms overlap test_ood; "
-                    "upper-bound heuristic)"
-                ),
+                False,
+                "author-written rules, vocabulary overlaps eval, not a fair baseline",
             ),
-            ("tfidf_word_logreg", "TF-IDF word (1-2) + LogReg C=3.0"),
-            ("tfidf_char_logreg", "TF-IDF char_wb (3-5) + LogReg C=3.0"),
         ):
             for sp in ("val", "test_ood"):
                 r = evals[mname][sp]
                 w.writerow(
                     {
                         "model": mname,
+                        "is_headline": str(is_headline).lower(),
                         "split": sp,
                         "n": r["n"],
                         "accuracy": f"{r['accuracy']:.4f}",
@@ -535,7 +538,8 @@ def main() -> None:
             hards = [se[sp]["hard_subset_accuracy"] for se in tx_seed_evals]
             w.writerow(
                 {
-                    "model": "tiny_transformer_mean5",
+                    "model": "tiny_scratch_transformer_mean5",
+                    "is_headline": "true",
                     "split": sp,
                     "n": tx_seed_evals[0][sp]["n"],
                     "accuracy": f"{np.mean(accs):.4f}",
@@ -553,15 +557,16 @@ def main() -> None:
                     "oos_far": f"{np.mean(fars):.4f}",
                     "in_scope_frr": f"{np.mean(frrs):.4f}",
                     "notes": (
-                        "from-scratch ~79K-param Transformer (NOT DistilBERT); "
-                        "low/high cols = 5-seed min/max"
+                        "from-scratch ~79K-param encoder (blueprint pretrained small transformer "
+                        "NOT yet evaluated); low/high cols = 5-seed min/max"
                     ),
                 }
             )
             r = tx_ens_eval[sp]
             w.writerow(
                 {
-                    "model": "tiny_transformer_ens5_exploratory",
+                    "model": "tiny_scratch_transformer_ens5_exploratory",
+                    "is_headline": "false",
                     "split": sp,
                     "n": r["n"],
                     "accuracy": f"{r['accuracy']:.4f}",
@@ -579,7 +584,8 @@ def main() -> None:
                     "oos_far": f"{r['oos_false_accept_rate']:.4f}",
                     "in_scope_frr": f"{r['in_scope_false_reject_rate']:.4f}",
                     "notes": (
-                        "exploratory 5-seed prob avg (5x params); CI = 2000-resample bootstrap"
+                        "exploratory 5-seed prob avg of tiny_scratch_transformer (5x params); "
+                        "CI = 2000-resample bootstrap"
                     ),
                 }
             )
@@ -591,6 +597,7 @@ def main() -> None:
             f,
             fieldnames=[
                 "model",
+                "is_headline",
                 "n_typos",
                 "n_draws",
                 "acc_mean",
@@ -605,13 +612,14 @@ def main() -> None:
     # Save test_ood_errors.json
     errors_payload = {
         "label": (
-            "synthetic templates + hand-written OOD paraphrases (no classmate-written corpus yet)"
+            "val is template-disjoint (OOD-like); test_ood was written by the same author as "
+            "the templates; no human-written commands exist yet"
         ),
-        "keyword_rule": evals["keyword_rule"]["test_ood"]["errors"],
+        "non_headline_keyword_rule": evals["keyword_rule"]["test_ood"]["errors"],
         "tfidf_word_logreg": evals["tfidf_word_logreg"]["test_ood"]["errors"],
         "tfidf_char_logreg": evals["tfidf_char_logreg"]["test_ood"]["errors"],
-        "tiny_transformer_seed0": tx_seed_evals[0]["test_ood"]["errors"],
-        "tiny_transformer_ens5_exploratory": tx_ens_eval["test_ood"]["errors"],
+        "tiny_scratch_transformer_seed0": tx_seed_evals[0]["test_ood"]["errors"],
+        "tiny_scratch_transformer_ens5_exploratory": tx_ens_eval["test_ood"]["errors"],
     }
     (OUT_DIR / "test_ood_errors.json").write_text(
         json.dumps(errors_payload, indent=2) + "\n", encoding="utf-8"
@@ -621,13 +629,15 @@ def main() -> None:
     peak_rss_gb = max(peak_rss_gb, _check_mem("before_write"))
     results = {
         "data_label": (
-            "synthetic templates + hand-written OOD paraphrases (no classmate-written corpus yet)"
+            "val is template-disjoint (OOD-like); test_ood was written by the same author as "
+            "the templates; no human-written commands exist yet"
         ),
         "model_disclosure": (
-            "TinyIntentTransformer is trained FROM SCRATCH on CPU "
-            f"({tx_train_infos[0]['n_params']} params, not pretrained "
-            "DistilBERT because `transformers` is not installed offline in `.venv/`). "
-            "KeywordRuleBaseline uses hand-coded domain synonyms that overlap `test_ood` terms."
+            "tiny_scratch_transformer is trained FROM SCRATCH on CPU "
+            f"({tx_train_infos[0]['n_params']} params). The blueprint's pretrained small "
+            "transformer is NOT yet evaluated (`transformers` is not installed offline in "
+            "`.venv/`). keyword_rule: author-written rules, vocabulary overlaps eval, not a "
+            "fair baseline (excluded from headline comparisons)."
         ),
         "provenance": {
             "git_commit": _git_commit(),
@@ -646,11 +656,20 @@ def main() -> None:
             "peak_rss_gb": round(peak_rss_gb, 4),
             "elapsed_s": round(time.perf_counter() - t0, 3),
         },
-        "baselines": {
+        "headline_baselines": {
             mname: {sp: _strip_private(evals[mname][sp]) for sp in ("val", "test_ood")}
-            for mname in ("keyword_rule", "tfidf_word_logreg", "tfidf_char_logreg")
+            for mname in ("tfidf_word_logreg", "tfidf_char_logreg")
         },
-        "tiny_transformer": {
+        "non_headline_baselines": {
+            "keyword_rule": {
+                "disclosure": (
+                    "author-written rules, vocabulary overlaps eval, not a fair baseline"
+                ),
+                "val": _strip_private(evals["keyword_rule"]["val"]),
+                "test_ood": _strip_private(evals["keyword_rule"]["test_ood"]),
+            }
+        },
+        "tiny_scratch_transformer": {
             "n_params_seed0": tx_train_infos[0]["n_params"],
             "vocab_size": tx_train_infos[0]["vocab_size"],
             "per_seed": [

@@ -1,48 +1,52 @@
 {
   "files": {
+    "reports/nlu_v1/README.md": {
+      "sha256": "0813fae2ebff66087b07f7dfe06ef5283accda0a18428a1592216948a2fda2d2",
+      "bytes": 2405
+    },
     "reports/nlu_v1/results.json": {
-      "sha256": "edea865f6c1c9986dd0961b3dfec26c061e76a7162565f90a04342da5ec24733",
-      "bytes": 25055
+      "sha256": "b709999df2931975c9f35c7e2f0a27ab04832dc42ac7f87df8c1120714e27baf",
+      "bytes": 25769
     },
     "reports/nlu_v1/summary.csv": {
-      "sha256": "77346acfb0e9149f8e18ae05d8465e887e1e2a9d2dd7b8694d2d6a5b7a6c2588",
-      "bytes": 1854
+      "sha256": "21b56a3ec5c6531c8133c600eca00c806d5f7e043a004d704d84f94f8293cd9f",
+      "bytes": 2058
     },
     "reports/nlu_v1/test_ood_confusion_tfidf_char.csv": {
       "sha256": "fb8f53027963f9419a711804bd6af4ebeffdc1c69a992771e5c509b244e9414e",
       "bytes": 370
     },
-    "reports/nlu_v1/test_ood_confusion_transformer_s0.csv": {
+    "reports/nlu_v1/test_ood_confusion_tiny_scratch_transformer_s0.csv": {
       "sha256": "2c91159c85ca4aa87d5efe6952dfcfb02dd063a5483f1e06b87147dfe7e6d88e",
       "bytes": 370
     },
     "reports/nlu_v1/test_ood_errors.json": {
-      "sha256": "da4953ab9ff0bd25355e03c885ceb7cc597a1270b867ac728ee9f706c05f8e96",
-      "bytes": 63751
+      "sha256": "99fe06fd335838b1d01582dc1bc97a6d11fcace3ccf92266b5e9a1cf8686a7ae",
+      "bytes": 63826
     },
     "reports/nlu_v1/typo_stress.csv": {
-      "sha256": "6654a6878c766189ef57290990ee2f431eb9b40e12a2722a132efd235e422ec5",
-      "bytes": 664
+      "sha256": "27637105f23aa6ca27616e94097dcc99b1d426438e9d97a223ad0a057c562ab8",
+      "bytes": 763
     },
-    "checkpoints_colab/nlu_v1/tiny_transformer_seed0.pt": {
-      "sha256": "9be1961004d475b5ca908f656572879b3559efc04e4fd3ccbb6fbe2778e5c78d",
-      "bytes": 331237
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed0.pt": {
+      "sha256": "523af0f077d104b5eae51f2199cd18226aafc360ad0f70d27d7a0ab8b2bd0db0",
+      "bytes": 331589
     },
-    "checkpoints_colab/nlu_v1/tiny_transformer_seed1.pt": {
-      "sha256": "59dff8a8d5a765bfc7faa44b65a533095ba462fda81ca43e2750bc6dc74a0789",
-      "bytes": 331237
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed1.pt": {
+      "sha256": "29be6728f153aa13aa546e2610bbe1954553d586ccbf0eeb2ec630b83936d0e2",
+      "bytes": 331589
     },
-    "checkpoints_colab/nlu_v1/tiny_transformer_seed2.pt": {
-      "sha256": "afb32eadb4e67ee3a76e4f2bfd468dfe2944fa9ac938fc4018081c7d7f16578e",
-      "bytes": 331237
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed2.pt": {
+      "sha256": "93754cabf3595080110f9f69080b2382c2d855f1b14354030e2528ae54e109ed",
+      "bytes": 331589
     },
-    "checkpoints_colab/nlu_v1/tiny_transformer_seed3.pt": {
-      "sha256": "2e9144232804b9211a05a30c6810a7f9ad316d979a832c4cc5dd5f2f379e2f62",
-      "bytes": 331237
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed3.pt": {
+      "sha256": "ffeaac1af7ccd79c8a767dc4cfbe039906d0c4a774dca3f718678e773ee3dd86",
+      "bytes": 331589
     },
-    "checkpoints_colab/nlu_v1/tiny_transformer_seed4.pt": {
-      "sha256": "eedca686a533f1cd57d2f234284f2245874029b7873054dd66ec82a6e0a87836",
-      "bytes": 331237
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed4.pt": {
+      "sha256": "bd36d77a88994c75fa4fca9aa6f46910fdf4c015077a0661292e6674dcf12dd6",
+      "bytes": 331589
     }
   }
 }

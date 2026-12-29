@@ -22,7 +22,7 @@ def tokenize(text: str) -> list[str]:
 
 
 class KeywordRuleBaseline:
-    """Baseline 0: Hand-coded keyword/rule command parser (no ML)."""
+    """Author-written rules, vocabulary overlaps eval, not a fair baseline (non-headline)."""
 
     def predict_intent(self, text: str) -> str:
         t = text.lower()
@@ -165,8 +165,8 @@ class SimpleVocab:
         return np.stack(ids_list, axis=0), np.stack(mask_list, axis=0)
 
 
-class TinyIntentTransformer(nn.Module):
-    """Compact from-scratch Transformer encoder (~79K params at vocab=158) for short commands."""
+class TinyScratchTransformer(nn.Module):
+    """tiny_scratch_transformer: from-scratch encoder (~79K params, NOT pretrained DistilBERT)."""
 
     def __init__(
         self,
@@ -206,7 +206,7 @@ class TinyIntentTransformer(nn.Module):
         return self.head(self.norm(pooled))
 
 
-def train_tiny_transformer(
+def train_tiny_scratch_transformer(
     train_texts: Sequence[str],
     train_labels: np.ndarray,
     val_texts: Sequence[str],
@@ -217,8 +217,8 @@ def train_tiny_transformer(
     batch_size: int = 64,
     lr: float = 2e-3,
     device: str = "cpu",
-) -> tuple[TinyIntentTransformer, SimpleVocab, dict]:
-    """Train from-scratch TinyIntentTransformer; select checkpoint by val accuracy/loss."""
+) -> tuple[TinyScratchTransformer, SimpleVocab, dict]:
+    """Train tiny_scratch_transformer from scratch; select checkpoint by val accuracy/loss."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
 
@@ -226,7 +226,7 @@ def train_tiny_transformer(
     tr_ids, tr_mask = vocab.encode_batch(train_texts)
     va_ids, va_mask = vocab.encode_batch(val_texts)
 
-    model = TinyIntentTransformer(len(vocab.stoi)).to(device)
+    model = TinyScratchTransformer(len(vocab.stoi)).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs), eta_min=1e-4)
     crit = nn.CrossEntropyLoss()
@@ -285,8 +285,8 @@ def train_tiny_transformer(
     )
 
 
-def predict_transformer_proba(
-    model: TinyIntentTransformer,
+def predict_scratch_transformer_proba(
+    model: TinyScratchTransformer,
     vocab: SimpleVocab,
     texts: Sequence[str],
     *,

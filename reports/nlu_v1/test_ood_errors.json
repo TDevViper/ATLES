@@ -1,6 +1,6 @@
 {
-  "label": "synthetic templates + hand-written OOD paraphrases (no classmate-written corpus yet)",
-  "keyword_rule": [
+  "label": "val is template-disjoint (OOD-like); test_ood was written by the same author as the templates; no human-written commands exist yet",
+  "non_headline_keyword_rule": [
     {
       "template_id": "ood_05",
       "text": "safety first, wander cautiously toward square marked G",
@@ -1203,7 +1203,7 @@
       "is_hard": false
     }
   ],
-  "tiny_transformer_seed0": [
+  "tiny_scratch_transformer_seed0": [
     {
       "template_id": "ood_01",
       "text": "carefully steer over to the flag without stepping on thorns",
@@ -1754,7 +1754,7 @@
       "is_hard": false
     }
   ],
-  "tiny_transformer_ens5_exploratory": [
+  "tiny_scratch_transformer_ens5_exploratory": [
     {
       "template_id": "ood_01",
       "text": "carefully steer over to the flag without stepping on thorns",

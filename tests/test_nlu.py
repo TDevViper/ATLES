@@ -17,8 +17,8 @@ from atlas.nlu import (
     build_parsed_command,
     inject_char_typos,
     intent_to_task_config,
-    predict_transformer_proba,
-    train_tiny_transformer,
+    predict_scratch_transformer_proba,
+    train_tiny_scratch_transformer,
 )
 
 
@@ -106,8 +106,8 @@ def test_nlu_models_smoke_shapes_and_probs() -> None:
         assert np.allclose(pp.sum(axis=1), 1.0, atol=1e-5)
         assert clf.predict(va_x).shape == (len(va_x),)
 
-    # 2-epoch TinyIntentTransformer smoke run
-    model, vocab, info = train_tiny_transformer(
+    # 2-epoch tiny_scratch_transformer smoke run
+    model, vocab, info = train_tiny_scratch_transformer(
         tr_x[:140],
         tr_y[:140],
         va_x,
@@ -117,7 +117,7 @@ def test_nlu_models_smoke_shapes_and_probs() -> None:
         batch_size=32,
         device="cpu",
     )
-    tp = predict_transformer_proba(model, vocab, va_x, device="cpu")
+    tp = predict_scratch_transformer_proba(model, vocab, va_x, device="cpu")
     assert tp.shape == (len(va_x), NUM_INTENTS)
     assert np.allclose(tp.sum(axis=1), 1.0, atol=1e-5)
     assert info["n_params"] > 0
