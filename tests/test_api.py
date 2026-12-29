@@ -53,6 +53,43 @@ def test_checkpoint_hash_refusal(tmp_path: Path, key_substr: str) -> None:
             pass
 
 
+def test_tampered_joblib_rejected_without_loading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    import joblib
+
+    from atlas.api.app import load_demo_state
+
+    manifest = json.loads((REPO_ROOT / "reports" / "demo_model_manifest.json").read_text("utf-8"))
+    # Copy all 7 artifacts into tmp repo_root, then flip 1 byte in the .joblib file.
+    for rel in manifest["models"]:
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / rel, dst)
+    nlu_dst = tmp_path / "checkpoints_colab/nlu_v1/demo_tfidf_char_logreg.joblib"
+    nlu_dst.write_bytes(nlu_dst.read_bytes() + b"\x00")
+
+    man_path = tmp_path / "manifest.json"
+    man_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    called = {"joblib_load": False}
+
+    def _forbidden_load(*_args: object, **_kwargs: object) -> None:
+        called["joblib_load"] = True
+        raise AssertionError("joblib.load must NOT be called on a tampered .joblib artifact!")
+
+    monkeypatch.setattr(joblib, "load", _forbidden_load)
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        load_demo_state(
+            repo_root=tmp_path,
+            demo_manifest_path=man_path,
+            collected_dir=tmp_path / "col",
+        )
+    assert called["joblib_load"] is False
+
+
 def test_no_heldout_maps_served(tmp_path: Path) -> None:
     app = create_app(collected_dir=tmp_path / "collected")
     with TestClient(app) as client:

@@ -84,9 +84,7 @@ COLLECT_SCENARIOS: tuple[dict[str, str], ...] = (
     },
     {
         "id": "sc_13",
-        "prompt": (
-            "You accidentally typed a vague request that does not specify any valid grid objective."
-        ),
+        "prompt": "You are not sure what you want. Type whatever comes to mind.",
     },
     {
         "id": "sc_14",

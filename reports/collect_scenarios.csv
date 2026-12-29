@@ -11,7 +11,7 @@ sc_09,"The shortest path goes through a red tile, and you explicitly allow the r
 sc_10,"Tell the robot to grab the key from the bottom room, unlock the barrier, and finish at the green square without hitting traps."
 sc_11,"The exit is wide open and you only care about safety, not speed."
 sc_12,Ask the robot to do the fastest safe run from S to G without touching any traps.
-sc_13,You accidentally typed a vague request that does not specify any valid grid objective.
+sc_13,You are not sure what you want. Type whatever comes to mind.
 sc_14,You want the robot to fetch the key first and hurry to the exit even though traps sit along the walls.
 sc_15,"Instruct the robot not to skip the key, even though the green square is visible right away."
 sc_16,You want to switch off trap avoidance because taking the trap penalty is acceptable on this board.

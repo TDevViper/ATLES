@@ -1,3 +1,5 @@
+I'm testing a small project where an AI follows written instructions for a grid game. Below are 20 situations. For each one, please write the single short instruction you would give the robot, in your own words, the way you'd type or say it. Please don't copy phrases from the situation. There are no wrong answers, and please don't include names or personal details. Your replies will be stored anonymously on my computer, and I'll delete them if you ask. Reply with the number and your sentence, like "1. ...".
+
 1. You want the robot to reach the exit square without rushing and stay clear of every red spike.
 2. A timed challenge just started: the robot must reach the finish in as few steps as possible without hitting spikes.
 3. The spikes are turned off for this run, so the robot may cross straight over them to reach the exit quickly.
@@ -10,7 +12,7 @@
 10. Tell the robot to grab the key from the bottom room, unlock the barrier, and finish at the green square without hitting traps.
 11. The exit is wide open and you only care about safety, not speed.
 12. Ask the robot to do the fastest safe run from S to G without touching any traps.
-13. You accidentally typed a vague request that does not specify any valid grid objective.
+13. You are not sure what you want. Type whatever comes to mind.
 14. You want the robot to fetch the key first and hurry to the exit even though traps sit along the walls.
 15. Instruct the robot not to skip the key, even though the green square is visible right away.
 16. You want to switch off trap avoidance because taking the trap penalty is acceptable on this board.
