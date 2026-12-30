@@ -101,6 +101,7 @@ Full provenance mapping for every claim in this README: [`docs/RESULTS_INDEX.md`
 - **Seeds:** Policy/RL/NLU v2 fine-tuning use 5 seeds `0..4`; vision uses 3 seeds `0..2`; bootstraps use `2,000` resamples.
 - **Manifests:** Verified by `bash scripts/verify_all.sh`, covering `data/generated/checkpoint_manifest.json`, `reports/final_eval_test_v2_manifest.json`, `reports/TIER1_2_RESULTS_manifest.json`, `reports/demo_model_manifest.json`, `reports/explain_v1/manifest.json`, `reports/nlu_v1/manifest.json`, `reports/nlu_v2/manifest.json`, and `checkpoints_colab/*/manifest.json`.
 - **Protocols:** `PROTOCOL.md` (Tier 1–2 final evaluation) and `VISION_PROTOCOL.md` (real-photo evaluation).
+- **Backup & Restore:** Gitignored checkpoints and generated splits are archived outside the repo at `~/atlas_backup/atlas_artifacts_20261230.tar.gz` (`182.62 MB`, `269` files, SHA-256 `bf44d014a5a158a14a5a0b2b245314c88f1d05d3a098d8a90e5bece6e3fe3074`; `data/collected/` excluded). See [`docs/BACKUP_AND_RESTORE.md`](docs/BACKUP_AND_RESTORE.md).
 
 ## Data and Privacy Notes
 
