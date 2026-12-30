@@ -46,6 +46,8 @@ The demo binds to **`127.0.0.1` only**, serves only `train`-split maps plus one 
 
 ## Results Summary (`test_v2`, `protocol-final-3` / `679c675` — copied from `reports/TIER1_2_RESULTS.md`)
 
+Imitation learning beats both random acting and scratch reinforcement learning by wide margins on the held-out `test_v2` maps. With the hand-coded inference wrapper turned on, behavior cloning roughly matches the hand-coded rule agent (`85.6%` vs `87.3%`; exploratory paired difference `-1.75` percentage points, `95% CI [-4.4, +0.9]`). Most of behavior cloning's strong score comes from that hand-coded wrapper, which masks invalid moves and prevents immediate reversals (`H1: +16.7` points over raw `68.9%`). Adding reinforcement-learning fine-tuning on top of behavior cloning produced no measurable gain (`H2`). Training reinforcement learning from scratch stayed far behind even with more environment steps (`H3: 160k` steps vs `100k` for warm-start). The uncertainty abstention rule flags unreliable runs (`H4`), but it does not produce a stronger policy—it only chooses which runs to accept. Moving hazards remains the main weak spot, where wrapped behavior cloning succeeds on `69.5%` of maps compared with `71.25%` for the hazard-blind planner. Per training seed, wrapped BC ranges from 82.2% to 88.1% and warm-start from 82.2% to 87.5%; the rule agent (87.3%) lies inside both ranges.
+
 > **`test_v2` is SPENT.** These numbers come strictly from the single committed one-shot `final_eval.py` run (`reports/final_eval_test_v2/`, tag `protocol-final-3`, commit `679c675`, locked by `final_eval.lock`). No model or setting may be evaluated on `test_v2` again.
 >
 > - `argmax` is the learned-policy score; `argmax+mask+no_loop` is **hand-coded observation-only inference logic**.
@@ -80,9 +82,15 @@ Full provenance mapping for every claim in this README: [`docs/RESULTS_INDEX.md`
 | Module 7: Explainer (`src/atlas/explain/`) | Complete (deterministic, no LLM) | `0/480` Faithfulness v2 mismatches on `splits_v2/val` (`386/480` successes; `reports/explain_v1/summary.json`). |
 | Module 3: Web Demo (`src/atlas/api/`) | **Local (`127.0.0.1` only)** | Mandatory `/solve` `task_confirmed=true`, `0.90` warning threshold, near-domain OOS warning, SHA-256 startup gate. |
 
+### Vision Baseline (`vision-freeze-1`, `synthetic, same renderer, real-photo test pending`)
+
+Across the 3 frozen primary models (`cnn_seed0`–`cnn_seed2`, `crop_jitter=True`, `stray_mark_aug=True`, checkpoints selected on the 48-map calibration set; `checkpoints_colab/vision_r3/full_r3_report.json`), **labelled `synthetic, same renderer, real-photo test pending`**: on `val 10×10` (`n=96`), whole-board exact match averages **`85.76%` raw** (range `75.00%–91.67%`) and **`87.85%` after constrained decoding** (range `76.04%–94.79%`), with a **silent-wrong-board rate of `11.81%`** (`95% CI [7.64%, 16.67%]`, seed range `5.21%–22.92%`). On `val 12×12` (`n=64`), whole-board exact match averages **`78.13%` raw** (range `65.63%–89.06%`) and **`79.17%` constrained** (range `65.63%–89.06%`), with a **silent-wrong-board rate of `20.31%`** (`95% CI [13.54%, 27.60%]`, seed range `10.94%–32.81%`). These figures do not measure real photographed handwriting accuracy.
+
 ## Limits and Deviations
 
 - **`IMITATION_PLAN` decision rule bypassed:** Raw BC (`68.88%`) and wrapped BC (`85.56%`) remained below `rule` (`87.31%`), and the project proceeded to RL/Tier 3 anyway.
+- **Moving hazards weak spot:** moving hazards is the weak spot (wrapped BC `69.5%` vs hazard-blind static A\* `71.25%`).
+- **Vision hazard direction:** vision does not predict hazard direction (taken from the target file).
 - **Human demos (E2) excluded from `test_v2`:** No human-demonstration BC result exists on `test_v2`.
 - **`test_v2` structure:** `29/320` (`9.06%`) `test_v2` maps are within `0.05` cell-diff distance of a `train` map (excluding them drops `wrapped BC` `85.56% -> 84.33%`, exploratory post hoc). `keys_doors` is exclusively `locked_room`, and "unseen" means new placements on familiar wall archetypes.
 - **In-sample abstention threshold & unequal RL budgets:** `ent_first10 <= 0.2782882208004594` was chosen in-sample on `val_b`; `curriculum_scratch` received `160k` steps vs `100k` (+ `15k` critic warmup) for `warmstart_keyaware`.
