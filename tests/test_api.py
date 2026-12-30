@@ -312,3 +312,70 @@ def test_endpoints_smoke(tmp_path: Path) -> None:
         )
         assert er.status_code == 200
         assert "length ratio of 1.00x" in er.json()["text"]
+
+
+def test_parse_warnings_and_no_raw_text_without_consent(tmp_path: Path) -> None:
+    collected_dir = tmp_path / "collected"
+    app = create_app(collected_dir=collected_dir)
+    with TestClient(app) as client:
+        # Near-domain OOS without consent -> warning shown, raw text NOT written.
+        secret_cmd = "pause the agent and show me the map size"
+        r1 = client.post("/parse", json={"text": secret_cmd, "consent": False})
+        assert r1.status_code == 200
+        j1 = r1.json()
+        assert j1["confirm_warn_threshold"] == 0.90
+        assert j1["low_confidence_warning"] is True
+        assert j1["low_confidence_message"] == (
+            "Low-confidence parse: please check the task before running"
+        )
+        assert j1["near_domain_warning"] is True
+        assert j1["near_domain_message"] == "This may not be a grid command"
+        assert j1["requires_confirmation"] is True
+
+        # Opt-in consent -> raw text stored; /solve records edited=True and refuses unconfirmed.
+        r2 = client.post("/parse", json={"text": "get the key and reach the goal", "consent": True})
+        assert r2.status_code == 200
+        pid = r2.json()["parse_id"]
+
+        m0 = client.get("/sample_maps").json()["maps"][0]
+        r_refuse = client.post(
+            "/solve",
+            json={
+                "map_id": m0["map_id"],
+                "grid": m0["grid"],
+                "start": m0["start"],
+                "goal": m0["goal"],
+                "hazards": m0["hazards"],
+                "task_confirmed": False,
+                "parse_id": pid,
+                "user_edited_task": True,
+            },
+        )
+        assert r_refuse.status_code == 400
+
+        r_ok = client.post(
+            "/solve",
+            json={
+                "map_id": m0["map_id"],
+                "grid": m0["grid"],
+                "start": m0["start"],
+                "goal": m0["goal"],
+                "hazards": m0["hazards"],
+                "task_confirmed": True,
+                "parse_id": pid,
+                "user_edited_task": True,
+            },
+        )
+        assert r_ok.status_code == 200
+
+        log_lines = [
+            json.loads(ln)
+            for ln in (collected_dir / "parse_logs.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        assert len(log_lines) == 3
+        assert "text" not in log_lines[0]
+        assert secret_cmd not in (collected_dir / "parse_logs.jsonl").read_text(encoding="utf-8")
+        assert log_lines[1]["text"] == "get the key and reach the goal"
+        assert log_lines[2]["event"] == "confirm_run"
+        assert log_lines[2]["parse_id"] == pid
+        assert log_lines[2]["edited"] is True

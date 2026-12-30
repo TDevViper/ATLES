@@ -8,6 +8,7 @@ import io
 import json
 import re
 import time
+import uuid
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -64,6 +65,18 @@ RECOGNIZER_LABEL = "trained on synthetic sketches, not real handwriting"
 FROZEN_WRAPPER = "argmax+mask+no_loop"
 MAX_RUNTIME_RSS_GB = 4.0
 NLU_ABSTAIN_CONF_THRESHOLD = 0.40
+NLU_CONFIRM_WARN_THRESHOLD = 0.90
+NEAR_DOMAIN_OOS_RE = re.compile(
+    r"\b("
+    r"pause|resume|undo|redo|restart|reset|reload|save|load|delete|remove|edit|"
+    r"zoom|resize|animation|manual|keyboard|explain|why did|how many|"
+    r"map size|grid size|board size|steps remain|remaining steps|timeout|"
+    r"show me|what is|10x10|12x12|add another|move the goal"
+    r")\b",
+    re.IGNORECASE,
+)
+LOW_CONF_MSG = "Low-confidence parse: please check the task before running"
+NEAR_DOMAIN_MSG = "This may not be a grid command"
 WRITER_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{3,40}$")
 DIR_DELTAS: dict[str, tuple[int, int]] = {
     "up": (-1, 0),
@@ -337,6 +350,7 @@ def load_demo_state(
 
 class ParseRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+    consent: bool = False
 
 
 class RecognizeRequest(BaseModel):
@@ -354,6 +368,8 @@ class SolveRequest(BaseModel):
     task_config: dict[str, Any] = Field(default_factory=dict)
     task_confirmed: bool = False
     allow_abstained_continue: bool = False
+    parse_id: str | None = None
+    user_edited_task: bool = False
 
 
 class ExplainRequest(BaseModel):
@@ -470,10 +486,38 @@ def create_app(
             conf,
             confidence_threshold=NLU_ABSTAIN_CONF_THRESHOLD,
         )
+        low_conf_warn = conf < NLU_CONFIRM_WARN_THRESHOLD
+        near_domain_warn = intent == "out_of_scope" or bool(NEAR_DOMAIN_OOS_RE.search(req.text))
+        parse_id = uuid.uuid4().hex[:16]
+
+        st.collected_dir.mkdir(parents=True, exist_ok=True)
+        log_rec: dict[str, Any] = {
+            "event": "parse",
+            "parse_id": parse_id,
+            "timestamp_utc": datetime.now(UTC).isoformat(),
+            "confidence": round(conf, 6),
+            "predicted_intent_raw": intent,
+            "abstained": bool(parsed.abstained),
+            "low_confidence_warning": low_conf_warn,
+            "near_domain_warning": near_domain_warn,
+            "edited": None,
+            "consent": bool(req.consent),
+        }
+        if req.consent:
+            log_rec["text"] = req.text
+        with (st.collected_dir / "parse_logs.jsonl").open("a", encoding="utf-8") as pf:
+            pf.write(json.dumps(log_rec) + "\n")
+
         return {
             **parsed.to_dict(),
+            "parse_id": parse_id,
             "predicted_intent_raw": intent,
             "confidence_threshold": NLU_ABSTAIN_CONF_THRESHOLD,
+            "confirm_warn_threshold": NLU_CONFIRM_WARN_THRESHOLD,
+            "low_confidence_warning": low_conf_warn,
+            "low_confidence_message": LOW_CONF_MSG if low_conf_warn else None,
+            "near_domain_warning": near_domain_warn,
+            "near_domain_message": NEAR_DOMAIN_MSG if near_domain_warn else None,
             "requires_confirmation": True,
             "model_info": PARSER_LABEL,
         }
@@ -595,6 +639,16 @@ def create_app(
                 detail="Task must be explicitly confirmed before running /solve.",
             )
         st = _get_state()
+        if req.parse_id:
+            st.collected_dir.mkdir(parents=True, exist_ok=True)
+            edit_rec = {
+                "event": "confirm_run",
+                "parse_id": req.parse_id,
+                "timestamp_utc": datetime.now(UTC).isoformat(),
+                "edited": bool(req.user_edited_task),
+            }
+            with (st.collected_dir / "parse_logs.jsonl").open("a", encoding="utf-8") as pf:
+                pf.write(json.dumps(edit_rec) + "\n")
         spec = _request_to_map_spec(req)
         task = TaskConfig.from_dict(req.task_config) if req.task_config else TaskConfig()
         plan = solve_expert(spec, avoid_traps=task.avoid_traps, max_time_steps=task.max_steps)

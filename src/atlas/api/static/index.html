@@ -81,8 +81,15 @@
       </label>
       <div class="row">
         <button id="parseBtn" class="primary">Parse Command</button>
-        <small id="nluDisclosure">prototype parser, trained on synthetic commands</small>
+        <label style="flex-direction:row;align-items:center;gap:5px;">
+          <input id="parseConsent" type="checkbox" />
+          Consent to store command text locally (optional)
+        </label>
       </div>
+      <div class="row" style="margin-top:4px;">
+        <small id="nluDisclosure">prototype parser, trained on synthetic commands | warning threshold=0.90 (most commands trigger the warning)</small>
+      </div>
+      <div id="parseWarnBox" class="alert" style="display:none;"></div>
       <div class="grid2" style="margin-top:10px;">
         <label>Goals
           <select id="ddGoals">
@@ -163,6 +170,8 @@ let hazards = [];
 let flagged = new Set();
 let taskConfirmed = false;
 let currentTaskConfig = null;
+let lastParseId = null;
+let userEditedTask = false;
 let currentMapSource = "custom";
 let animTimer = null;
 let sampleMaps = [];
@@ -317,18 +326,24 @@ function invalidateConfirm() {
   document.getElementById("confirmBadge").textContent = "Not confirmed";
 }
 ["ddGoals", "ddAvoid", "ddTermTrap", "ddMaxSteps"].forEach(id => {
-  document.getElementById(id).onchange = invalidateConfirm;
+  document.getElementById(id).onchange = () => {
+    userEditedTask = true;
+    invalidateConfirm();
+  };
 });
 
 document.getElementById("parseBtn").onclick = async () => {
   invalidateConfirm();
   const text = document.getElementById("cmdText").value.trim();
   if (!text) return;
+  const consent = document.getElementById("parseConsent").checked;
   const res = await fetch("/parse", {
     method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({text}),
+    body: JSON.stringify({text, consent}),
   });
   const data = await res.json();
+  lastParseId = data.parse_id || null;
+  userEditedTask = false;
   if (data.task_config) {
     document.getElementById("ddGoals").value = data.task_config.ordered_goals.join(",");
     document.getElementById("ddAvoid").value = String(data.task_config.avoid_traps);
@@ -338,8 +353,19 @@ document.getElementById("parseBtn").onclick = async () => {
   } else {
     currentTaskConfig = null;
   }
+  const warnBox = document.getElementById("parseWarnBox");
+  const msgs = [];
+  if (data.near_domain_warning && data.near_domain_message) msgs.push(data.near_domain_message);
+  if (data.low_confidence_warning && data.low_confidence_message) msgs.push(data.low_confidence_message);
+  if (msgs.length) {
+    warnBox.style.display = "block";
+    warnBox.textContent = msgs.join(" | ");
+  } else {
+    warnBox.style.display = "none";
+    warnBox.textContent = "";
+  }
   document.getElementById("parsedBox").textContent =
-    `intent=${data.intent} (raw=${data.predicted_intent_raw}) | confidence=${data.confidence.toFixed(4)} | abstained=${data.abstained}\n` +
+    `intent=${data.intent} (raw=${data.predicted_intent_raw}) | confidence=${data.confidence.toFixed(4)} | warn_thr=${data.confirm_warn_threshold.toFixed(2)} | abstained=${data.abstained}\n` +
     JSON.stringify(data.task_config, null, 2);
 };
 
@@ -408,6 +434,8 @@ async function runSolve(allowContinue) {
       task_config: currentTaskConfig || syncTaskFromDropdowns(),
       task_confirmed: taskConfirmed,
       allow_abstained_continue: allowContinue,
+      parse_id: lastParseId,
+      user_edited_task: userEditedTask,
     }),
   });
   const data = await res.json();
