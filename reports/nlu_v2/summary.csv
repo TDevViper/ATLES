@@ -1,0 +1,16 @@
+model,data_label,split,n,exact_match,exact_low,exact_high,acc_in_scope,acc_ordered_goals,acc_avoid_traps,acc_terminate_on_trap,acc_pace,tuned_hp,confirm_thr_val,confirm_coverage,confirm_accepted_exact
+tfidf_word_logreg,"synthetic templates, same author",val,210,0.5810,0.5143,0.6476,0.9476,0.9333,0.8190,0.8190,0.7762,C=10.0,0.90,0.2048,0.9535
+tfidf_word_logreg,"synthetic templates, same author",test,210,0.6952,0.6333,0.7524,0.9762,0.9190,0.9429,0.9429,0.8143,C=10.0,0.90,0.2667,0.8393
+tfidf_word_logreg,"synthetic templates, same author",negation,66,0.6818,0.5606,0.7879,1.0000,0.9848,0.8333,0.8333,0.8636,C=10.0,0.90,0.1970,0.8462
+tfidf_char_logreg,"synthetic templates, same author",val,210,0.7048,0.6381,0.7667,0.9619,0.9571,0.8429,0.8429,0.8857,C=10.0,0.95,0.0857,0.9444
+tfidf_char_logreg,"synthetic templates, same author",test,210,0.7333,0.6762,0.7905,0.9857,0.9524,0.9286,0.9286,0.8429,C=10.0,0.95,0.1476,1.0000
+tfidf_char_logreg,"synthetic templates, same author",negation,66,0.6818,0.5606,0.7879,1.0000,0.9848,0.8333,0.8333,0.8636,C=10.0,0.95,0.1061,0.7143
+minilm_emb_logreg,"synthetic templates, same author",val,210,0.8429,0.7952,0.8905,1.0000,1.0000,0.9143,0.9143,0.9190,C=3.0,0.75,0.6476,0.9559
+minilm_emb_logreg,"synthetic templates, same author",test,210,0.8762,0.8286,0.9190,1.0000,0.9905,0.9476,0.9476,0.9381,C=3.0,0.75,0.6000,0.9762
+minilm_emb_logreg,"synthetic templates, same author",negation,66,0.7576,0.6515,0.8636,1.0000,0.9848,0.8788,0.8788,0.8636,C=3.0,0.75,0.6364,0.8810
+finetuned_minilm_mps_ens5_exploratory,"synthetic templates, same author",val,210,0.8429,0.7905,0.8905,0.9905,0.9810,0.9524,0.9476,0.9095,"lr=2e-05,5x_params",0.80,0.6381,0.9627
+finetuned_minilm_mps_ens5_exploratory,"synthetic templates, same author",test,210,0.8381,0.7857,0.8857,1.0000,0.9857,0.9524,0.9524,0.9000,"lr=2e-05,5x_params",0.80,0.7048,0.9865
+finetuned_minilm_mps_ens5_exploratory,"synthetic templates, same author",negation,66,0.6970,0.5909,0.8030,1.0000,1.0000,0.8333,0.8333,0.8333,"lr=2e-05,5x_params",0.80,0.5909,0.8205
+finetuned_minilm_mps_mean5,"synthetic templates, same author",val,210,0.8467,0.8286,0.8667,0.9943,0.9867,0.9410,0.9371,0.9162,"lr=2e-05,low/high=5-seed_range",0.88,0.4552,0.9648
+finetuned_minilm_mps_mean5,"synthetic templates, same author",test,210,0.8324,0.7714,0.8857,1.0000,0.9829,0.9438,0.9429,0.9095,"lr=2e-05,low/high=5-seed_range",0.88,0.5295,0.9808
+finetuned_minilm_mps_mean5,"synthetic templates, same author",negation,66,0.7121,0.6364,0.7727,1.0000,0.9939,0.8545,0.8636,0.8394,"lr=2e-05,low/high=5-seed_range",0.88,0.4242,0.8177
