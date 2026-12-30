@@ -6,6 +6,7 @@ from pathlib import Path
 
 from atlas.nlu.dataset_v2 import (
     TEMPLATES_V2,
+    build_near_domain_oos_v2,
     build_nlu_v2_splits,
     check_human_eval_readiness,
 )
@@ -52,3 +53,17 @@ def test_human_eval_readiness_not_ready(tmp_path: Path) -> None:
     res = check_human_eval_readiness(tmp_path / "missing.jsonl")
     assert res["ready"] is False
     assert "synthetic templates, same author" in str(res["status"])
+
+
+def test_near_domain_oos_v2_disjoint() -> None:
+    train_s, val_s, test_s, neg_s = build_nlu_v2_splits(seed=42)
+    nd = build_near_domain_oos_v2()
+    assert len(nd) == 20
+    assert all(s.intent == "out_of_scope" for s in nd)
+    assert all(s.fields["in_scope"] == "false" for s in nd)
+    nd_texts = {s.text.lower().strip(" .!") for s in nd}
+    assert len(nd_texts) == 20
+    for split in (train_s, val_s, test_s, neg_s):
+        assert not ({s.family_id for s in nd} & {s.family_id for s in split})
+        assert not ({s.template_id for s in nd} & {s.template_id for s in split})
+        assert not (nd_texts & {s.text.lower().strip(" .!") for s in split})

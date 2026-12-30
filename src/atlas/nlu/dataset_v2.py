@@ -469,6 +469,31 @@ NEGATION_SET_V2: list[tuple[str, str, str]] = [
     ("without wasting moves, fetch key then dash to final tile", "key_then_goal_fast", "neg_66"),
 ]
 
+# 20 harder near-domain out-of-scope items (game/agent UI controls, queries, edits).
+# Held out from train/val/test/negation; gold intent is always "out_of_scope".
+NEAR_DOMAIN_OOS_V2: list[tuple[str, str]] = [
+    ("pause the agent right now", "nd_oos_01"),
+    ("resume from where you stopped", "nd_oos_02"),
+    ("undo the last move", "nd_oos_03"),
+    ("redo the previous step", "nd_oos_04"),
+    ("what is the map size", "nd_oos_05"),
+    ("restart the current episode", "nd_oos_06"),
+    ("reset the board to the beginning", "nd_oos_07"),
+    ("how many traps are on this grid", "nd_oos_08"),
+    ("show me the shortest path length", "nd_oos_09"),
+    ("save this level for later", "nd_oos_10"),
+    ("load the previous maze", "nd_oos_11"),
+    ("delete the wall at row 3 column 4", "nd_oos_12"),
+    ("add another key near the start", "nd_oos_13"),
+    ("move the goal tile to the bottom corner", "nd_oos_14"),
+    ("slow down the animation speed", "nd_oos_15"),
+    ("switch to manual keyboard control", "nd_oos_16"),
+    ("zoom in on the locked door", "nd_oos_17"),
+    ("explain why you hit that spike", "nd_oos_18"),
+    ("how many steps remain before timeout", "nd_oos_19"),
+    ("change the grid size from 10x10 to 12x12", "nd_oos_20"),
+]
+
 
 @dataclass(frozen=True)
 class NLUV2Sample:
@@ -562,6 +587,14 @@ def build_nlu_v2_splits(
             assert not (ta & tb), f"Text leak between {names[i]} and {names[j]}: {ta & tb}"
 
     return train, val, test, neg
+
+
+def build_near_domain_oos_v2() -> list[NLUV2Sample]:
+    """Return the 20 held-out harder near-domain out-of-scope commands."""
+    return [
+        _make_sample(txt, "out_of_scope", "near_domain_oos_heldout", iid, "near_domain_oos")
+        for txt, iid in NEAR_DOMAIN_OOS_V2
+    ]
 
 
 def check_human_eval_readiness(
