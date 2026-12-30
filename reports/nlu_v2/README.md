@@ -5,6 +5,26 @@
 > `>= 150` commands from `>= 6` writers threshold required for a writer-disjoint human test).
 > **Do not draw any conclusions about real-world NLU quality from these results.**
 
+## Headline Takeaways (`synthetic templates, same author`)
+
+- **Headline intervals are family-cluster (`G=7`) and template-cluster (`G=42`/`66`) 95%
+  bootstraps (`2,000` resamples):** `val` and `test` contain only **`G=7` held-out template
+  families** (`1` per intent). **`negation` has only `1` `family_id` (`negation_heldout`)**, so
+  whole-family resampling on `negation` is degenerate (`G=1`, `[mean, mean]`); `intent`-clustered
+  (`G=6`) and unique-item (`G=66`) intervals are shown instead.
+- **No pairwise difference on `test` is distinguishable:** Under whole-family cluster bootstrap
+  (`G=7`), all five paired 95% CIs on `test` include zero.
+- **Near-domain OOS (`n=20`) fails on raw `in_scope`; the confirm step is the real protection:**
+  All models falsely mark `60%–85%` of near-domain UI/query/edit commands as `in_scope=true`.
+  Gating behind the `val`-tuned confirm threshold catches `100%` for TF-IDF models (`0/20`
+  auto-accepted, at low coverage) and `95%` for MiniLM models (`1/20` auto-accepted).
+- **Redundant field:** `terminate_on_trap` is 100% tied to `avoid_traps` in every split, so the
+  table below reports both 5-field exact match and 4-field exact match (excluding the redundant
+  head) side by side.
+- **Best point estimate & demo mismatch:** Frozen `minilm_emb_logreg` has the highest point
+  estimate (`0.8762` test, `0.7576` negation); fine-tuning MiniLM on MPS (`0.8324` test, `0.7121`
+  negation) is not clearly better. The local demo still runs the older v1 char TF-IDF parser.
+
 ## Setup & Provenance
 
 - Original benchmark commit: `9ad5aedc40a094e10bcda1e34c94cc5f01cc57e6` (`git_dirty: false`),
@@ -47,30 +67,31 @@
   (degenerate `[mean, mean]`); `intent`-clustered (`G=6`) and item-level (`G=66`) intervals are
   reported alongside it.
 
-## Exact Match: Item-Level vs Template-Cluster vs Template-Family Bootstrap (`synthetic templates, same author`)
+## Exact Match — Family- and Template-Cluster Headlines (`synthetic templates, same author`)
 
-> `results.json` bootstrapped over `210` rendered rows (`5` slot renders per template).
-> `followup.json` adds clustering by `template_id` (`G=42` on `val`/`test`, `G=66` on `negation`)
-> and by whole `family_id` (`G=7` on `val`/`test`, `G=1` degenerate on `negation`), plus
-> `intent` (`G=6`) on `negation`. All use `2,000` resamples.
+> **Headline CIs:** Whole-family cluster bootstrap (`G=7` on `val`/`test`; degenerate `G=1` on
+> `negation`, where `intent` `G=6` is shown) and template-cluster bootstrap (`G=42` on
+> `val`/`test`, `G=66` unique items on `negation`), `2,000` resamples. Naive `210`-row CIs from
+> `results.json` (which treat 5 slot renders per template as independent) are retained only in
+> `results.json` as non-headline reference values.
 
-| Model | Split | Exact (5) | 210-row CI (`results.json`) | Template CI (`G=42`/`66`) | Family CI (`G=7`/`1`) | Exact (4, no `terminate_on_trap`) |
-|---|---|---:|---:|---:|---:|---:|
-| `tfidf_word_logreg` | val | 0.5810 | [0.5143, 0.6476] | [0.4381, 0.7238] | [0.3524, 0.7905] | 0.5810 |
-| `tfidf_word_logreg` | test | 0.6952 | [0.6333, 0.7524] | [0.5667, 0.8238] | [0.5048, 0.8619] | 0.6952 |
-| `tfidf_word_logreg` | negation | 0.6818 | [0.5606, 0.7879] | [0.5758, 0.7879] | deg (G=1); intent [0.5147, 0.8529] | 0.6818 |
-| `tfidf_char_logreg` | val | 0.7048 | [0.6381, 0.7667] | [0.5762, 0.8286] | [0.4714, 0.8954] | 0.7048 |
-| `tfidf_char_logreg` | test | 0.7333 | [0.6762, 0.7905] | [0.6046, 0.8477] | [0.5476, 0.8905] | 0.7333 |
-| `tfidf_char_logreg` | negation | 0.6818 | [0.5606, 0.7879] | [0.5606, 0.7879] | deg (G=1); intent [0.4844, 0.8750] | 0.6818 |
-| `minilm_emb_logreg` | val | 0.8429 | [0.7952, 0.8905] | [0.7381, 0.9286] | [0.6667, 0.9810] | 0.8429 |
-| `minilm_emb_logreg` | test | 0.8762 | [0.8286, 0.9190] | [0.7856, 0.9571] | [0.7999, 0.9619] | 0.8762 |
-| `minilm_emb_logreg` | negation | 0.7576 | [0.6515, 0.8636] | [0.6515, 0.8636] | deg (G=1); intent [0.5303, 0.9413] | 0.7576 |
-| `finetuned_minilm_mps_mean5` | val | 0.8467 | [0.8076, 0.8848] | [0.7524, 0.9276] | [0.6990, 0.9552] | 0.8524 |
-| `finetuned_minilm_mps_mean5` | test | 0.8324 | [0.7886, 0.8743] | [0.7286, 0.9181] | [0.6952, 0.9505] | 0.8362 |
-| `finetuned_minilm_mps_mean5` | negation | 0.7121 | [0.6091, 0.8061] | [0.6091, 0.8030] | deg (G=1); intent [0.4467, 0.9556] | 0.7121 |
-| `finetuned_minilm_mps_ens5_exploratory` | val | 0.8429 | [0.7905, 0.8905] | [0.7286, 0.9286] | [0.6476, 0.9762] | 0.8476 |
-| `finetuned_minilm_mps_ens5_exploratory` | test | 0.8381 | [0.7857, 0.8857] | [0.7286, 0.9381] | [0.6667, 0.9714] | 0.8381 |
-| `finetuned_minilm_mps_ens5_exploratory` | negation | 0.6970 | [0.5909, 0.8030] | [0.5758, 0.8030] | deg (G=1); intent [0.3939, 0.9706] | 0.6970 |
+| Model | Split | Exact (5) | Family CI (headline: `G=7` / `G=1` deg.) | Template CI (`G=42` / `G=66`) | Exact (4, `terminate_on_trap` tied to `avoid_traps`) |
+|---|---|---:|---:|---:|---:|
+| `tfidf_word_logreg` | val | 0.5810 | [0.3524, 0.7905] | [0.4381, 0.7238] | 0.5810 |
+| `tfidf_word_logreg` | test | 0.6952 | [0.5048, 0.8619] | [0.5667, 0.8238] | 0.6952 |
+| `tfidf_word_logreg` | negation | 0.6818 | deg (`G=1`); intent (`G=6`) [0.5147, 0.8529] | [0.5758, 0.7879] | 0.6818 |
+| `tfidf_char_logreg` | val | 0.7048 | [0.4714, 0.8954] | [0.5762, 0.8286] | 0.7048 |
+| `tfidf_char_logreg` | test | 0.7333 | [0.5476, 0.8905] | [0.6046, 0.8477] | 0.7333 |
+| `tfidf_char_logreg` | negation | 0.6818 | deg (`G=1`); intent (`G=6`) [0.4844, 0.8750] | [0.5606, 0.7879] | 0.6818 |
+| `minilm_emb_logreg` | val | 0.8429 | [0.6667, 0.9810] | [0.7381, 0.9286] | 0.8429 |
+| `minilm_emb_logreg` | test | 0.8762 | [0.7999, 0.9619] | [0.7856, 0.9571] | 0.8762 |
+| `minilm_emb_logreg` | negation | 0.7576 | deg (`G=1`); intent (`G=6`) [0.5303, 0.9413] | [0.6515, 0.8636] | 0.7576 |
+| `finetuned_minilm_mps_mean5` | val | 0.8467 | [0.6990, 0.9552] | [0.7524, 0.9276] | 0.8524 |
+| `finetuned_minilm_mps_mean5` | test | 0.8324 | [0.6952, 0.9505] | [0.7286, 0.9181] | 0.8362 |
+| `finetuned_minilm_mps_mean5` | negation | 0.7121 | deg (`G=1`); intent (`G=6`) [0.4467, 0.9556] | [0.6091, 0.8030] | 0.7121 |
+| `finetuned_minilm_mps_ens5_exploratory` | val | 0.8429 | [0.6476, 0.9762] | [0.7286, 0.9286] | 0.8476 |
+| `finetuned_minilm_mps_ens5_exploratory` | test | 0.8381 | [0.6667, 0.9714] | [0.7286, 0.9381] | 0.8381 |
+| `finetuned_minilm_mps_ens5_exploratory` | negation | 0.6970 | deg (`G=1`); intent (`G=6`) [0.3939, 0.9706] | [0.5758, 0.8030] | 0.6970 |
 
 5-seed min/max ranges (`finetuned_minilm_mps`): `val` `0.8286–0.8667`, `test` `0.7714–0.8857`,
 `negation` `0.6364–0.7727`.
@@ -89,22 +110,23 @@ Dropping `terminate_on_trap` rescues `0` items for all three linear models on ev
 item for `ens5`, and `0–3` items per seed for `finetuned_minilm_mps` (`val` `0.8467 -> 0.8524`,
 `test` `0.8324 -> 0.8362`, `negation` `0.7121 -> 0.7121`).
 
-## Paired Differences: Test (`G=7` families, `synthetic templates, same author`)
+## Paired Differences — Family-Cluster Headline (`test`, `G=7`, `synthetic templates, same author`)
 
-| Pair | Diff | 210-row CI (`results.json`) | Template CI (`G=42`) | Family CI (`G=7`) |
-|---|---:|---:|---:|---:|
-| `finetuned_minilm_mean5 - minilm_emb` | -0.0438 | [-0.0971, +0.0067] | [-0.1381, +0.0495] | [-0.1324, +0.0152] |
-| `finetuned_minilm_mean5 - tfidf_char` | +0.0990 | [+0.0410, +0.1600] * | [-0.0305, +0.2267] | [-0.1467, +0.3057] |
-| `finetuned_minilm_mean5 - tfidf_word` | +0.1371 | [+0.0714, +0.2105] * | [-0.0067, +0.2743] | [-0.1352, +0.3819] |
-| `minilm_emb - tfidf_char` | +0.1429 | [+0.0810, +0.2095] * | [+0.0286, +0.2714] * | [-0.0190, +0.2952] |
-| `tfidf_char - tfidf_word` | +0.0381 | [0.0000, +0.0762] | [-0.0381, +0.1143] | [-0.0429, +0.1095] |
+| Pair | Diff | Family CI (headline, `G=7`) | Template CI (`G=42`) | Distinguishable (`G=7`)? |
+|---|---:|---:|---:|---|
+| `finetuned_minilm_mean5 - minilm_emb` | -0.0438 | [-0.1324, +0.0152] | [-0.1381, +0.0495] | No |
+| `finetuned_minilm_mean5 - tfidf_char` | +0.0990 | [-0.1467, +0.3057] | [-0.0305, +0.2267] | No |
+| `finetuned_minilm_mean5 - tfidf_word` | +0.1371 | [-0.1352, +0.3819] | [-0.0067, +0.2743] | No |
+| `minilm_emb - tfidf_char` | +0.1429 | [-0.0190, +0.2952] | [+0.0286, +0.2714] * | No |
+| `tfidf_char - tfidf_word` | +0.0381 | [-0.0429, +0.1095] | [-0.0381, +0.1143] | No |
 
-`*` marks CIs excluding zero. **Under whole-family cluster bootstrap (`G=7`), zero paired
-differences on `test` exclude zero.** On `val` (`G=7`), only `finetuned_minilm_mean5 - tfidf_word`
-(`[+0.0647, +0.4819]`) and `tfidf_char - tfidf_word` (`[+0.0619, +0.1952]`) exclude zero. On
-`negation`, all `item` (`G=66`) CIs include zero; under `intent` (`G=6`), only
-`minilm_emb - tfidf_char` (`[+0.0156, +0.1389]`) excludes zero (with `family_id` degenerate at
-`G=1`).
+`*` marks template-cluster CI excluding zero (only `minilm_emb - tfidf_char` at `G=42`).
+**No pairwise difference on `test` is distinguishable under whole-family cluster bootstrap
+(`G=7`).** On `val` (`G=7`), only `finetuned_minilm_mean5 - tfidf_word` (`[+0.0647, +0.4819]`)
+and `tfidf_char - tfidf_word` (`[+0.0619, +0.1952]`) exclude zero. On `negation`, all `item`
+(`G=66`) CIs include zero; under `intent` (`G=6`), only `minilm_emb - tfidf_char`
+(`[+0.0156, +0.1389]`) excludes zero (with `family_id` degenerate at `G=1`). Naive `210`-row
+paired CIs remain in `results.json` for audit traceability only.
 
 ## Out-of-Scope Detection: Far-Domain (`n=30`) vs Near-Domain (`n=20`, `synthetic templates, same author`)
 
@@ -113,7 +135,9 @@ laptop restart, bank balance, sourdough bread, workout plan, dark blue wallpaper
 whatever you feel like") are far-domain. The `20` added near-domain OOS items (`NEAR_DOMAIN_OOS_V2`:
 pause, resume, undo, redo, `"what is the map size"`, restart episode, reset board, trap count,
 save/load, wall edit, add key, move goal, animation speed, manual control, zoom door, explain
-spike, steps remaining, resize grid) expose severe over-acceptance:
+spike, steps remaining, resize grid) expose severe over-acceptance on the raw `in_scope` head —
+**the confirm step (explicit confirmation + `val`-tuned confidence gate) is the real protection**
+against near-domain out-of-scope inputs:
 
 | Model | Std OOS `in_scope` reject (`n=30`) | Std false auto-acc | Near-domain `in_scope` reject (`n=20`) | Near-domain false accept (`in_scope=true`) | Near-domain false auto-acc (past `val_thr`) |
 |---|---:|---:|---:|---:|---:|
