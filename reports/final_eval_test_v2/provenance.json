@@ -1,0 +1,78 @@
+{
+  "git_commit": "679c675",
+  "config_path": "configs/imitation_v2.yaml",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "library_versions": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "scipy": "1.17.1",
+    "sklearn": "1.9.1",
+    "torch": "2.16.0",
+    "gymnasium": "1.4.0",
+    "stable_baselines3": "2.9.2"
+  },
+  "extra": {
+    "required_tag": "protocol-final-3",
+    "checkpoint_manifest": "data/generated/checkpoint_manifest.json",
+    "verified_checkpoint_sha256": {
+      "checkpoints/imitation_v2/bc_v2_n1500_seed0.zip": "315484f039e96cd2c877f858bf9ea721e86b13e5446c675f5389b06cb964ee62",
+      "checkpoints/imitation_v2/bc_v2_n1500_seed1.zip": "a6d39218645a55c8d8d6825a1a8c2f16d33aee726533ce5bab98ac6019b44798",
+      "checkpoints/imitation_v2/bc_v2_n1500_seed2.zip": "10fe1c4d71cd3e2041999988e1b598b6c955445e0035286a7e701c26b62896c0",
+      "checkpoints/imitation_v2/bc_v2_n1500_seed3.zip": "ad52e322ff9365fa61fc91fa16604479f8d7b859117a663cff772e9b28c5f9d0",
+      "checkpoints/imitation_v2/bc_v2_n1500_seed4.zip": "807a0f7aeed2edd0c1b20a342d96cbfeb0b2e4a9da296b4938fbe230c8b5fd0d",
+      "checkpoints/ppo_warmup_v2/warmstart_keyaware_seed0.zip": "f262d2022e1c264b9a12205e085b6a45efef830fc15a2048b1702eb44670db51",
+      "checkpoints/ppo_warmup_v2/warmstart_keyaware_seed1.zip": "8b8238844c02aed1664ac0ded25b5084eecb5519861fc2a2a752a44587394893",
+      "checkpoints/ppo_warmup_v2/warmstart_keyaware_seed2.zip": "b5cd201e8f5a64be6ab4c81adc6573fc11366447de0cd7bf7a26b44cf9a0623e",
+      "checkpoints/ppo_warmup_v2/warmstart_keyaware_seed3.zip": "01965d9daeb8e4865a5997d565156c3b3aaa0f9d408046c16c14d4f496c80fc1",
+      "checkpoints/ppo_warmup_v2/warmstart_keyaware_seed4.zip": "e1c51a5142d329fdc9f44357b8a61173e1e246f8247b3f1e1023230884eefa66",
+      "checkpoints/task1_curriculum_scratch/curriculum_scratch_seed0.zip": "66ce9a78ca194fb567ef11203de113b7bfc3319eb038e33b190f67d0910d103e",
+      "checkpoints/task1_curriculum_scratch/curriculum_scratch_seed1.zip": "7351316002dd2598c06e88a81b71295538d3d55f0bc0fb1b95e4ae44167c2ac1",
+      "checkpoints/task1_curriculum_scratch/curriculum_scratch_seed2.zip": "5eb9b1185a92e19c9b1cd185e7d3fb366621043ba6326e201820bb716a83d579",
+      "checkpoints/task1_curriculum_scratch/curriculum_scratch_seed3.zip": "d3625a162dd883aa242aa41dc2ffbad435ce0084ed9947382731893480154e6b",
+      "checkpoints/task1_curriculum_scratch/curriculum_scratch_seed4.zip": "380b3e409a8fbb42eefbec179e55c7cf28e1df85f062fff9765bf03cdba739d2"
+    },
+    "override_reason": null,
+    "step_budgets": {
+      "warmstart_keyaware": 100000,
+      "curriculum_scratch": 160000
+    },
+    "distance_to_train": {
+      "n_test_maps": 320,
+      "threshold": 0.05,
+      "n_within_threshold": 29,
+      "frac_within_threshold": 0.090625,
+      "min": 0.02,
+      "median": 0.1,
+      "max": 0.19
+    },
+    "val_b_vs_test_v2_overlap": {
+      "checked": true,
+      "shared_families": 0,
+      "shared_layout_hashes": 0
+    },
+    "selective_prediction": {
+      "rule": "online_first_10_steps_ent_mean",
+      "abstention_after_steps": 10,
+      "threshold_ent_first10": 0.2782882208004594,
+      "threshold_chosen_on": "val_b (in-sample, exact 80/160 maps = 50.0% coverage)",
+      "n_accepted": 166,
+      "n_total": 320,
+      "realized_coverage_test_v2": 0.51875,
+      "success_on_accepted": 0.9578313253012049,
+      "full_coverage_success": 0.75625,
+      "accepted_minus_full": 0.20158132530120487,
+      "accepted_minus_full_ci": [
+        0.15814474934663816,
+        0.2487201433121019
+      ],
+      "note": "Ensemble is exploratory (5x parameters); selective prediction is not overall accuracy."
+    }
+  }
+}

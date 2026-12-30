@@ -1,0 +1,61 @@
+experiment_name: vision_sketch_v1_full
+split_dir: data/generated/splits_v2
+real_drawings_dir: data/real_drawings
+max_steps: 100
+
+data:
+  cell_px: 48
+  samples_per_epoch: 60000
+  unknown_prob: 0.111111
+  val_eval_unknown_prob: 0.04
+  val_12x12_families: 8
+  val_12x12_variants: 2
+  val_12x12_seed: 88881
+  pen_styles: [pen, pencil, marker, ballpoint]
+  wall_styles: [solid, hatched, scribbled]
+  train_fonts:
+    - /usr/share/fonts/truetype/breip/Breip.ttf
+    - /usr/share/fonts/opentype/bwht/BecauseWeBuild-Regular.otf
+    - /usr/share/fonts/opentype/bwht/BecauseWeCreate-Regular.otf
+    - /usr/share/fonts/opentype/bwht/BecauseWeLearn-Regular.otf
+    - /usr/share/fonts/opentype/dancingscript/DancingScript-Regular.otf
+    - /usr/share/fonts/truetype/fifthhorseman/dkg.ttf
+    - /usr/share/fonts/truetype/femkeklaver/femkeklaver.ttf
+    - /usr/share/fonts/truetype/humor-sans/Humor-Sans.ttf
+    - /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+    - /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
+    - /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf
+    - /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
+    - /usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf
+    - /usr/share/fonts/truetype/lato/Lato-Regular.ttf
+  val_fonts:
+    - /usr/share/fonts/opentype/comic-neue/ComicNeue-Regular.otf
+    - /usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf
+    - /usr/share/fonts/truetype/crosextra/Carlito-Regular.ttf
+    - /usr/share/fonts/truetype/freefont/FreeSerif.ttf
+  fonts_manifest: reports/vision_v1/fonts.json
+
+model:
+  num_classes: 9
+  dropout: 0.2
+  classes: [empty, wall, start, goal, key, door, trap, hazard, unknown]
+
+train:
+  epochs: 30
+  early_stop_patience: 5
+  batch_size: 256
+  seeds: [0, 1, 2]
+  lr: 0.001
+  weight_decay: 0.0001
+  num_workers: 2
+  classical_fit_samples: 9000
+  classical_seed: 0
+  loo_seed: 0
+  device: cuda
+
+stress_tests:
+  blur: [0.5, 1.0, 1.5, 2.2]
+  rotation: [5, 10, 15, 20]
+  lighting_gradient: [0.15, 0.30, 0.45, 0.60]
+  contrast_drop: [0.80, 0.60, 0.40, 0.25]
+  stray_marks: [1, 2, 4, 6]

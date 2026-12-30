@@ -1,0 +1,13 @@
+{
+  "completed": true,
+  "required_tag": "protocol-final-3",
+  "n_test_maps": 320,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "override_reason": null
+}

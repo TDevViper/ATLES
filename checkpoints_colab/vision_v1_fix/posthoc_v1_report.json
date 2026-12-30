@@ -1,0 +1,3427 @@
+{
+  "data_label": "synthetic, same renderer",
+  "source_dir": "checkpoints_colab/vision_v1_local",
+  "calibration_set": {
+    "master_seed": 91919,
+    "n_maps": 48,
+    "n_cells": 4800,
+    "overlap_vs_val_hashes": 0,
+    "overlap_vs_train_hashes": 0
+  },
+  "v1_3seed_summary": {
+    "data_label": "synthetic, same renderer",
+    "runs": [
+      "cnn_seed0",
+      "cnn_seed1",
+      "cnn_seed2"
+    ],
+    "val_10x10_clean_cell_acc": {
+      "mean": 0.9969444444444444,
+      "min": 0.9967708333333333,
+      "max": 0.9970833333333333,
+      "values": [
+        0.9970833333333333,
+        0.9967708333333333,
+        0.9969791666666667
+      ]
+    },
+    "val_10x10_clean_non_empty_acc": {
+      "mean": 0.9967233994216554,
+      "min": 0.9947680626116817,
+      "max": 0.9979077105379188,
+      "values": [
+        0.9979077105379188,
+        0.9974944251153656,
+        0.9947680626116817
+      ]
+    },
+    "val_10x10_clean_macro_f1_known8": {
+      "mean": 0.9591873495184561,
+      "min": 0.9503901136393746,
+      "max": 0.973178059671622,
+      "values": [
+        0.9539938752443717,
+        0.9503901136393746,
+        0.973178059671622
+      ]
+    },
+    "val_10x10_clean_exact_raw": {
+      "mean": 0.75,
+      "min": 0.7395833333333334,
+      "max": 0.7604166666666666,
+      "values": [
+        0.7604166666666666,
+        0.75,
+        0.7395833333333334
+      ]
+    },
+    "val_10x10_clean_exact_constrained": {
+      "mean": 0.795138888888889,
+      "min": 0.78125,
+      "max": 0.8020833333333334,
+      "values": [
+        0.8020833333333334,
+        0.78125,
+        0.8020833333333334
+      ]
+    },
+    "val_10x10_clean_exact_after_review": {
+      "mean": 0.8055555555555555,
+      "min": 0.7916666666666666,
+      "max": 0.8229166666666666,
+      "values": [
+        0.8229166666666666,
+        0.7916666666666666,
+        0.8020833333333334
+      ]
+    },
+    "val_10x10_clean_needs_review_cells": {
+      "mean": 0.052083333333333336,
+      "min": 0.03125,
+      "max": 0.07291666666666667,
+      "values": [
+        0.052083333333333336,
+        0.07291666666666667,
+        0.03125
+      ]
+    },
+    "val_10x10_clean_invalid_raw": {
+      "mean": 0.09027777777777778,
+      "min": 0.08333333333333333,
+      "max": 0.10416666666666667,
+      "values": [
+        0.08333333333333333,
+        0.10416666666666667,
+        0.08333333333333333
+      ]
+    },
+    "val_10x10_clean_invalid_constrained": {
+      "mean": 0.031249999999999997,
+      "min": 0.020833333333333332,
+      "max": 0.041666666666666664,
+      "values": [
+        0.03125,
+        0.041666666666666664,
+        0.020833333333333332
+      ]
+    },
+    "val_12x12_clean_cell_acc": {
+      "mean": 0.9970341435185185,
+      "min": 0.9959852430555556,
+      "max": 0.9983723958333333,
+      "values": [
+        0.9983723958333333,
+        0.9959852430555556,
+        0.9967447916666667
+      ]
+    },
+    "val_12x12_clean_non_empty_acc": {
+      "mean": 0.9968747316162174,
+      "min": 0.994078766823405,
+      "max": 0.9988603913086503,
+      "values": [
+        0.9988603913086503,
+        0.997685036716597,
+        0.994078766823405
+      ]
+    },
+    "val_12x12_clean_macro_f1_known8": {
+      "mean": 0.955072603896331,
+      "min": 0.917505146322929,
+      "max": 0.9743079637126768,
+      "values": [
+        0.9743079637126768,
+        0.917505146322929,
+        0.9734047016533867
+      ]
+    },
+    "val_12x12_clean_exact_raw": {
+      "mean": 0.6875,
+      "min": 0.59375,
+      "max": 0.796875,
+      "values": [
+        0.796875,
+        0.59375,
+        0.671875
+      ]
+    },
+    "val_12x12_clean_exact_constrained": {
+      "mean": 0.703125,
+      "min": 0.59375,
+      "max": 0.828125,
+      "values": [
+        0.828125,
+        0.59375,
+        0.6875
+      ]
+    }
+  },
+  "v1_per_seed": {
+    "cnn_seed0": {
+      "data_label": "synthetic, same renderer",
+      "metrics_10x10_clean": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5107,
+        "cell_acc": {
+          "mean": 0.9970833333333333,
+          "ci_low": 0.9958333333333332,
+          "ci_high": 0.998125
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9979077105379188,
+          "ci_low": 0.9960082706404322,
+          "ci_high": 0.9992683531746032
+        },
+        "whole_map_exact_match": {
+          "mean": 0.7604166666666666,
+          "ci_low": 0.6666666666666666,
+          "ci_high": 0.84375
+        },
+        "macro_f1_known8": {
+          "mean": 0.9539938752443717,
+          "ci_low": 0.9298551816092095,
+          "ci_high": 0.9729944249057757
+        },
+        "class_support": {
+          "empty": 4493,
+          "wall": 4651,
+          "start": 96,
+          "goal": 96,
+          "key": 24,
+          "door": 24,
+          "trap": 168,
+          "hazard": 48,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.9981045824506634,
+          "wall": 1.0,
+          "start": 0.9693877551020408,
+          "goal": 0.9947643979057592,
+          "key": 0.7741935483870968,
+          "door": 0.96,
+          "trap": 0.978978978978979,
+          "hazard": 0.9565217391304348,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4476,
+            0,
+            5,
+            0,
+            10,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            4651,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            95,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            95,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            163,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0,
+            44,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 96,
+          "invalid_parse_rate": 0.08333333333333333,
+          "invalid_reasons": {
+            "invalid_start_count_2": 5,
+            "contains_unknown": 3
+          },
+          "solvability_changed_rate": {
+            "mean": 0.08333333333333333,
+            "ci_low": 0.03125,
+            "ci_high": 0.14583333333333334
+          },
+          "false_unsolvable_count": 8,
+          "false_solvable_count": 0,
+          "both_solvable_count": 88,
+          "mean_abs_path_len_delta": 0.06818181818181818,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "metrics_10x10_with_unknown": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5283,
+        "cell_acc": {
+          "mean": 0.9950000000000001,
+          "ci_low": 0.9936458333333335,
+          "ci_high": 0.9963541666666668
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9939007481579601,
+          "ci_low": 0.991760443501831,
+          "ci_high": 0.995848515407631
+        },
+        "whole_map_exact_match": {
+          "mean": 0.59375,
+          "ci_low": 0.5,
+          "ci_high": 0.6979166666666666
+        },
+        "macro_f1_known8": {
+          "mean": 0.9408121820976096,
+          "ci_low": 0.9222786174988818,
+          "ci_high": 0.9564728132158055
+        },
+        "class_support": {
+          "empty": 4317,
+          "wall": 4475,
+          "start": 96,
+          "goal": 96,
+          "key": 23,
+          "door": 24,
+          "trap": 163,
+          "hazard": 46,
+          "unknown": 360
+        },
+        "per_class_f1": {
+          "empty": 0.9974489795918368,
+          "wall": 1.0,
+          "start": 0.95,
+          "goal": 0.9523809523809523,
+          "key": 0.71875,
+          "door": 0.9795918367346939,
+          "trap": 0.9908256880733946,
+          "hazard": 0.9375,
+          "unknown": 0.9614835948644793
+        },
+        "rejection_overall": {
+          "tp": 337,
+          "fp": 4,
+          "fn": 23,
+          "precision": 0.9882697947214076,
+          "recall": 0.9361111111111111,
+          "f1": 0.9614835948644793
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": 0.9942950336700336,
+          "ci_low": 0.9885344478796508,
+          "ci_high": 0.9988097008638748
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": 0.9937503006253007,
+          "ci_low": 0.988173947329354,
+          "ci_high": 0.9979755518672216
+        },
+        "confusion_matrix": [
+          [
+            4301,
+            0,
+            3,
+            0,
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4475,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            95,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            3,
+            90,
+            0,
+            0,
+            1,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            23,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            162,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            45,
+            0
+          ],
+          [
+            6,
+            0,
+            3,
+            3,
+            4,
+            1,
+            1,
+            5,
+            337
+          ]
+        ],
+        "rejection_per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "tp": 75,
+            "fp_known": 4,
+            "fn": 0,
+            "precision_vs_known": 0.9493670886075949,
+            "recall": 1.0,
+            "f1_vs_known": 0.974025974025974,
+            "auroc_p_unknown": 1.0,
+            "auroc_1_minus_max_known": 1.0
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "tp": 70,
+            "fp_known": 4,
+            "fn": 10,
+            "precision_vs_known": 0.9459459459459459,
+            "recall": 0.875,
+            "f1_vs_known": 0.9090909090909091,
+            "auroc_p_unknown": 0.9909347943722944,
+            "auroc_1_minus_max_known": 0.9912378246753246
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "tp": 54,
+            "fp_known": 4,
+            "fn": 12,
+            "precision_vs_known": 0.9310344827586207,
+            "recall": 0.8181818181818182,
+            "f1_vs_known": 0.8709677419354839,
+            "auroc_p_unknown": 0.9799045651318379,
+            "auroc_1_minus_max_known": 0.9767234028597664
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "tp": 68,
+            "fp_known": 4,
+            "fn": 0,
+            "precision_vs_known": 0.9444444444444444,
+            "recall": 1.0,
+            "f1_vs_known": 0.9714285714285714,
+            "auroc_p_unknown": 0.9999968169085817,
+            "auroc_1_minus_max_known": 0.9999904507257449
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "tp": 70,
+            "fp_known": 4,
+            "fn": 1,
+            "precision_vs_known": 0.9459459459459459,
+            "recall": 0.9859154929577465,
+            "f1_vs_known": 0.9655172413793103,
+            "auroc_p_unknown": 0.9999710383513201,
+            "auroc_1_minus_max_known": 0.9998308029998171
+          }
+        }
+      },
+      "metrics_12x12_clean": {
+        "n_maps": 64,
+        "n_cells": 9216,
+        "non_empty_n_cells": 4369,
+        "cell_acc": {
+          "mean": 0.9983723958333333,
+          "ci_low": 0.9975043402777777,
+          "ci_high": 0.9991319444444444
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9988603913086503,
+          "ci_low": 0.9977984815783288,
+          "ci_high": 0.9997702205882353
+        },
+        "whole_map_exact_match": {
+          "mean": 0.796875,
+          "ci_low": 0.703125,
+          "ci_high": 0.890625
+        },
+        "macro_f1_known8": {
+          "mean": 0.9743079637126768,
+          "ci_low": 0.9572618872723918,
+          "ci_high": 0.9891084062463593
+        },
+        "class_support": {
+          "empty": 4847,
+          "wall": 4049,
+          "start": 64,
+          "goal": 64,
+          "key": 16,
+          "door": 16,
+          "trap": 128,
+          "hazard": 32,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.9986579952513678,
+          "wall": 0.9998764974681981,
+          "start": 0.9696969696969697,
+          "goal": 1.0,
+          "key": 0.8421052631578947,
+          "door": 1.0,
+          "trap": 0.9841269841269841,
+          "hazard": 1.0,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4837,
+            0,
+            4,
+            0,
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4048,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            124,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            32,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 64,
+          "invalid_parse_rate": 0.09375,
+          "invalid_reasons": {
+            "invalid_start_count_2": 4,
+            "contains_unknown": 2
+          },
+          "solvability_changed_rate": {
+            "mean": 0.09375,
+            "ci_low": 0.03125,
+            "ci_high": 0.171875
+          },
+          "false_unsolvable_count": 6,
+          "false_solvable_count": 0,
+          "both_solvable_count": 58,
+          "mean_abs_path_len_delta": 0.0,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "decoding_10x10_clean": {
+        "raw_argmax": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.7604166666666666,
+            "ci_low": 0.6666666666666666,
+            "ci_high": 0.84375
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.052083333333333336,
+            "ci_low": 0.0,
+            "ci_high": 0.13541666666666666
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.78125,
+            "ci_low": 0.6875,
+            "ci_high": 0.8541666666666666
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.08333333333333333,
+            "invalid_reasons": {
+              "invalid_start_count_2": 5,
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.08333333333333333,
+              "ci_low": 0.03125,
+              "ci_high": 0.14583333333333334
+            },
+            "false_unsolvable_count": 8,
+            "false_solvable_count": 0,
+            "both_solvable_count": 88,
+            "mean_abs_path_len_delta": 0.06818181818181818,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.8020833333333334,
+            "ci_low": 0.71875,
+            "ci_high": 0.875
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.052083333333333336,
+            "ci_low": 0.0,
+            "ci_high": 0.13541666666666666
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.8229166666666666,
+            "ci_low": 0.7395833333333334,
+            "ci_high": 0.8958333333333334
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.03125,
+            "invalid_reasons": {
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.03125,
+              "ci_low": 0.0,
+              "ci_high": 0.07291666666666667
+            },
+            "false_unsolvable_count": 3,
+            "false_solvable_count": 0,
+            "both_solvable_count": 93,
+            "mean_abs_path_len_delta": 0.06451612903225806,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "decoding_12x12_clean": {
+        "raw_argmax": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.796875,
+            "ci_low": 0.703125,
+            "ci_high": 0.890625
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.03125,
+            "ci_low": 0.0,
+            "ci_high": 0.078125
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.828125,
+            "ci_low": 0.734375,
+            "ci_high": 0.90625
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.09375,
+            "invalid_reasons": {
+              "invalid_start_count_2": 4,
+              "contains_unknown": 2
+            },
+            "solvability_changed_rate": {
+              "mean": 0.09375,
+              "ci_low": 0.03125,
+              "ci_high": 0.171875
+            },
+            "false_unsolvable_count": 6,
+            "false_solvable_count": 0,
+            "both_solvable_count": 58,
+            "mean_abs_path_len_delta": 0.0,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.828125,
+            "ci_low": 0.734375,
+            "ci_high": 0.90625
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.03125,
+            "ci_low": 0.0,
+            "ci_high": 0.078125
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.859375,
+            "ci_low": 0.780859375,
+            "ci_high": 0.9375
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.03125,
+            "invalid_reasons": {
+              "contains_unknown": 2
+            },
+            "solvability_changed_rate": {
+              "mean": 0.03125,
+              "ci_low": 0.0,
+              "ci_high": 0.078125
+            },
+            "false_unsolvable_count": 2,
+            "false_solvable_count": 0,
+            "both_solvable_count": 62,
+            "mean_abs_path_len_delta": 0.22580645161290322,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "threshold_rejection_in_dist": {
+        "thresholds": {
+          "fpr_1pct": {
+            "target_fpr": 0.01,
+            "threshold": 0.2552616000175476,
+            "cal_realized_fpr": 0.009791666666666667
+          },
+          "fpr_5pct": {
+            "target_fpr": 0.05,
+            "threshold": 0.04549795389175415,
+            "cal_realized_fpr": 0.049791666666666665
+          }
+        },
+        "eval_fpr_known": {
+          "argmax_unknown": 0.0004329004329004329,
+          "thresh_1pct": 0.009956709956709957,
+          "thresh_5pct": 0.05335497835497836
+        },
+        "overall": {
+          "argmax_unknown": {
+            "tp": 337,
+            "fp_known": 4,
+            "fn": 23,
+            "recall": 0.9361111111111111,
+            "precision_vs_known": 0.9882697947214076,
+            "eval_fpr_known": 0.0004329004329004329
+          },
+          "thresh_1pct": {
+            "tp": 346,
+            "fp_known": 92,
+            "fn": 14,
+            "recall": 0.9611111111111111,
+            "precision_vs_known": 0.7899543378995434,
+            "eval_fpr_known": 0.009956709956709957
+          },
+          "thresh_5pct": {
+            "tp": 352,
+            "fp_known": 493,
+            "fn": 8,
+            "recall": 0.9777777777777777,
+            "precision_vs_known": 0.4165680473372781,
+            "eval_fpr_known": 0.05335497835497836
+          }
+        },
+        "per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 75,
+              "fp_known": 4,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.9493670886075949,
+              "f1_vs_known": 0.974025974025974,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 75,
+              "fp_known": 92,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.4491017964071856,
+              "f1_vs_known": 0.6198347107438016,
+              "eval_fpr_known": 0.009956709956709957
+            },
+            "thresh_5pct": {
+              "tp": 75,
+              "fp_known": 493,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.13204225352112675,
+              "f1_vs_known": 0.2332814930015552,
+              "eval_fpr_known": 0.05335497835497836
+            }
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 70,
+              "fp_known": 4,
+              "fn": 10,
+              "recall": 0.875,
+              "precision_vs_known": 0.9459459459459459,
+              "f1_vs_known": 0.9090909090909091,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 73,
+              "fp_known": 92,
+              "fn": 7,
+              "recall": 0.9125,
+              "precision_vs_known": 0.44242424242424244,
+              "f1_vs_known": 0.5959183673469388,
+              "eval_fpr_known": 0.009956709956709957
+            },
+            "thresh_5pct": {
+              "tp": 77,
+              "fp_known": 493,
+              "fn": 3,
+              "recall": 0.9625,
+              "precision_vs_known": 0.13508771929824562,
+              "f1_vs_known": 0.2369230769230769,
+              "eval_fpr_known": 0.05335497835497836
+            }
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 54,
+              "fp_known": 4,
+              "fn": 12,
+              "recall": 0.8181818181818182,
+              "precision_vs_known": 0.9310344827586207,
+              "f1_vs_known": 0.8709677419354839,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 59,
+              "fp_known": 92,
+              "fn": 7,
+              "recall": 0.8939393939393939,
+              "precision_vs_known": 0.39072847682119205,
+              "f1_vs_known": 0.543778801843318,
+              "eval_fpr_known": 0.009956709956709957
+            },
+            "thresh_5pct": {
+              "tp": 61,
+              "fp_known": 493,
+              "fn": 5,
+              "recall": 0.9242424242424242,
+              "precision_vs_known": 0.11010830324909747,
+              "f1_vs_known": 0.1967741935483871,
+              "eval_fpr_known": 0.05335497835497836
+            }
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 68,
+              "fp_known": 4,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.9444444444444444,
+              "f1_vs_known": 0.9714285714285714,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 68,
+              "fp_known": 92,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.425,
+              "f1_vs_known": 0.5964912280701754,
+              "eval_fpr_known": 0.009956709956709957
+            },
+            "thresh_5pct": {
+              "tp": 68,
+              "fp_known": 493,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.12121212121212122,
+              "f1_vs_known": 0.21621621621621626,
+              "eval_fpr_known": 0.05335497835497836
+            }
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 70,
+              "fp_known": 4,
+              "fn": 1,
+              "recall": 0.9859154929577465,
+              "precision_vs_known": 0.9459459459459459,
+              "f1_vs_known": 0.9655172413793103,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 71,
+              "fp_known": 92,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.43558282208588955,
+              "f1_vs_known": 0.6068376068376068,
+              "eval_fpr_known": 0.009956709956709957
+            },
+            "thresh_5pct": {
+              "tp": 71,
+              "fp_known": 493,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.12588652482269502,
+              "f1_vs_known": 0.22362204724409446,
+              "eval_fpr_known": 0.05335497835497836
+            }
+          }
+        }
+      },
+      "calibration_n_cells": 4800,
+      "calibration_n_maps": 48
+    },
+    "cnn_seed1": {
+      "data_label": "synthetic, same renderer",
+      "metrics_10x10_clean": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5107,
+        "cell_acc": {
+          "mean": 0.9967708333333333,
+          "ci_low": 0.9952083333333334,
+          "ci_high": 0.9980208333333334
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9974944251153656,
+          "ci_low": 0.9952782941230022,
+          "ci_high": 0.9991549617169229
+        },
+        "whole_map_exact_match": {
+          "mean": 0.75,
+          "ci_low": 0.65625,
+          "ci_high": 0.8333333333333334
+        },
+        "macro_f1_known8": {
+          "mean": 0.9503901136393746,
+          "ci_low": 0.9284879149917121,
+          "ci_high": 0.9694634991873606
+        },
+        "class_support": {
+          "empty": 4493,
+          "wall": 4651,
+          "start": 96,
+          "goal": 96,
+          "key": 24,
+          "door": 24,
+          "trap": 168,
+          "hazard": 48,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.997992863514719,
+          "wall": 1.0,
+          "start": 0.96875,
+          "goal": 0.9842931937172775,
+          "key": 0.8888888888888888,
+          "door": 0.8275862068965517,
+          "trap": 0.975609756097561,
+          "hazard": 0.96,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 7,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4475,
+            0,
+            3,
+            1,
+            6,
+            5,
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            4651,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            93,
+            0,
+            0,
+            2,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            94,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            160,
+            1,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            48,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 96,
+          "invalid_parse_rate": 0.10416666666666667,
+          "invalid_reasons": {
+            "invalid_start_count_2": 2,
+            "invalid_start_count_0": 2,
+            "invalid_goal_count_0": 1,
+            "contains_unknown": 4,
+            "invalid_goal_count_2": 1
+          },
+          "solvability_changed_rate": {
+            "mean": 0.11458333333333333,
+            "ci_low": 0.052083333333333336,
+            "ci_high": 0.1875
+          },
+          "false_unsolvable_count": 11,
+          "false_solvable_count": 0,
+          "both_solvable_count": 85,
+          "mean_abs_path_len_delta": 0.03529411764705882,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "metrics_10x10_with_unknown": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5283,
+        "cell_acc": {
+          "mean": 0.9922916666666669,
+          "ci_low": 0.9907291666666668,
+          "ci_high": 0.99375
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9910661766970427,
+          "ci_low": 0.9885729993907219,
+          "ci_high": 0.9934709257893682
+        },
+        "whole_map_exact_match": {
+          "mean": 0.4166666666666667,
+          "ci_low": 0.3125,
+          "ci_high": 0.5208333333333334
+        },
+        "macro_f1_known8": {
+          "mean": 0.9057496958281626,
+          "ci_low": 0.8813166085912449,
+          "ci_high": 0.9254522455044883
+        },
+        "class_support": {
+          "empty": 4317,
+          "wall": 4475,
+          "start": 96,
+          "goal": 96,
+          "key": 23,
+          "door": 24,
+          "trap": 163,
+          "hazard": 46,
+          "unknown": 360
+        },
+        "per_class_f1": {
+          "empty": 0.9960529370791734,
+          "wall": 0.9998882556710247,
+          "start": 0.9591836734693877,
+          "goal": 0.9387755102040817,
+          "key": 0.696969696969697,
+          "door": 0.7741935483870968,
+          "trap": 0.9877300613496932,
+          "hazard": 0.8932038834951457,
+          "unknown": 0.936046511627907
+        },
+        "rejection_overall": {
+          "tp": 322,
+          "fp": 6,
+          "fn": 38,
+          "precision": 0.9817073170731707,
+          "recall": 0.8944444444444445,
+          "f1": 0.936046511627907
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": 0.9887442881192882,
+          "ci_low": 0.9818826382426683,
+          "ci_high": 0.9942578954524939
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": 0.9850589225589226,
+          "ci_low": 0.9776137729985126,
+          "ci_high": 0.9913705080790775
+        },
+        "confusion_matrix": [
+          [
+            4290,
+            0,
+            0,
+            0,
+            12,
+            11,
+            2,
+            2,
+            0
+          ],
+          [
+            0,
+            4474,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            94,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            92,
+            0,
+            0,
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            23,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            161,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            46,
+            0
+          ],
+          [
+            6,
+            0,
+            5,
+            8,
+            8,
+            2,
+            0,
+            9,
+            322
+          ]
+        ],
+        "rejection_per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "tp": 75,
+            "fp_known": 6,
+            "fn": 0,
+            "precision_vs_known": 0.9259259259259259,
+            "recall": 1.0,
+            "f1_vs_known": 0.9615384615384615,
+            "auroc_p_unknown": 1.0,
+            "auroc_1_minus_max_known": 1.0
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "tp": 64,
+            "fp_known": 6,
+            "fn": 16,
+            "precision_vs_known": 0.9142857142857143,
+            "recall": 0.8,
+            "f1_vs_known": 0.8533333333333333,
+            "auroc_p_unknown": 0.9799986471861473,
+            "auroc_1_minus_max_known": 0.9727042748917748
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "tp": 48,
+            "fp_known": 6,
+            "fn": 18,
+            "precision_vs_known": 0.8888888888888888,
+            "recall": 0.7272727272727273,
+            "f1_vs_known": 0.7999999999999999,
+            "auroc_p_unknown": 0.9631837859110586,
+            "auroc_1_minus_max_known": 0.9539174209628756
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "tp": 67,
+            "fp_known": 6,
+            "fn": 1,
+            "precision_vs_known": 0.9178082191780822,
+            "recall": 0.9852941176470589,
+            "f1_vs_known": 0.9503546099290779,
+            "auroc_p_unknown": 0.9999092818945761,
+            "auroc_1_minus_max_known": 0.9993840718105425
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "tp": 68,
+            "fp_known": 6,
+            "fn": 3,
+            "precision_vs_known": 0.918918918918919,
+            "recall": 0.9577464788732394,
+            "f1_vs_known": 0.9379310344827587,
+            "auroc_p_unknown": 0.9997759282970551,
+            "auroc_1_minus_max_known": 0.9984254008901896
+          }
+        }
+      },
+      "metrics_12x12_clean": {
+        "n_maps": 64,
+        "n_cells": 9216,
+        "non_empty_n_cells": 4369,
+        "cell_acc": {
+          "mean": 0.9959852430555556,
+          "ci_low": 0.9944661458333333,
+          "ci_high": 0.9973958333333333
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.997685036716597,
+          "ci_low": 0.9960900287805016,
+          "ci_high": 0.9990553536005689
+        },
+        "whole_map_exact_match": {
+          "mean": 0.59375,
+          "ci_low": 0.46875,
+          "ci_high": 0.7035156249999979
+        },
+        "macro_f1_known8": {
+          "mean": 0.917505146322929,
+          "ci_low": 0.8801187147497382,
+          "ci_high": 0.9490624536529475
+        },
+        "class_support": {
+          "empty": 4847,
+          "wall": 4049,
+          "start": 64,
+          "goal": 64,
+          "key": 16,
+          "door": 16,
+          "trap": 128,
+          "hazard": 32,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.996794540378451,
+          "wall": 1.0,
+          "start": 0.9767441860465116,
+          "goal": 0.9921259842519685,
+          "key": 0.7441860465116279,
+          "door": 0.7111111111111111,
+          "trap": 0.963855421686747,
+          "hazard": 0.9552238805970149,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4820,
+            0,
+            2,
+            0,
+            11,
+            12,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            4049,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            1,
+            120,
+            1,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            32,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 64,
+          "invalid_parse_rate": 0.09375,
+          "invalid_reasons": {
+            "invalid_goal_count_0": 1,
+            "invalid_start_count_2": 2,
+            "contains_unknown": 3
+          },
+          "solvability_changed_rate": {
+            "mean": 0.09375,
+            "ci_low": 0.03125,
+            "ci_high": 0.171875
+          },
+          "false_unsolvable_count": 6,
+          "false_solvable_count": 0,
+          "both_solvable_count": 58,
+          "mean_abs_path_len_delta": 0.0,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "decoding_10x10_clean": {
+        "raw_argmax": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.75,
+            "ci_low": 0.65625,
+            "ci_high": 0.8333333333333334
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.07291666666666667,
+            "ci_low": 0.010416666666666666,
+            "ci_high": 0.17708333333333334
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.7604166666666666,
+            "ci_low": 0.6770833333333334,
+            "ci_high": 0.84375
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.10416666666666667,
+            "invalid_reasons": {
+              "invalid_start_count_2": 2,
+              "invalid_start_count_0": 2,
+              "invalid_goal_count_0": 1,
+              "contains_unknown": 4,
+              "invalid_goal_count_2": 1
+            },
+            "solvability_changed_rate": {
+              "mean": 0.11458333333333333,
+              "ci_low": 0.052083333333333336,
+              "ci_high": 0.1875
+            },
+            "false_unsolvable_count": 11,
+            "false_solvable_count": 0,
+            "both_solvable_count": 85,
+            "mean_abs_path_len_delta": 0.03529411764705882,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.78125,
+            "ci_low": 0.6979166666666666,
+            "ci_high": 0.8645833333333334
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.07291666666666667,
+            "ci_low": 0.010416666666666666,
+            "ci_high": 0.17708333333333334
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.7916666666666666,
+            "ci_low": 0.7083333333333334,
+            "ci_high": 0.8645833333333334
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.041666666666666664,
+            "invalid_reasons": {
+              "contains_unknown": 4
+            },
+            "solvability_changed_rate": {
+              "mean": 0.052083333333333336,
+              "ci_low": 0.010416666666666666,
+              "ci_high": 0.10416666666666667
+            },
+            "false_unsolvable_count": 5,
+            "false_solvable_count": 0,
+            "both_solvable_count": 91,
+            "mean_abs_path_len_delta": 0.03296703296703297,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "decoding_12x12_clean": {
+        "raw_argmax": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.59375,
+            "ci_low": 0.46875,
+            "ci_high": 0.7035156249999979
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.046875,
+            "ci_low": 0.0,
+            "ci_high": 0.109375
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.625,
+            "ci_low": 0.5,
+            "ci_high": 0.734375
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.09375,
+            "invalid_reasons": {
+              "invalid_goal_count_0": 1,
+              "invalid_start_count_2": 2,
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.09375,
+              "ci_low": 0.03125,
+              "ci_high": 0.171875
+            },
+            "false_unsolvable_count": 6,
+            "false_solvable_count": 0,
+            "both_solvable_count": 58,
+            "mean_abs_path_len_delta": 0.0,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.59375,
+            "ci_low": 0.46875,
+            "ci_high": 0.7035156249999979
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.046875,
+            "ci_low": 0.0,
+            "ci_high": 0.109375
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.609375,
+            "ci_low": 0.5,
+            "ci_high": 0.71875
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.046875,
+            "invalid_reasons": {
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.046875,
+              "ci_low": 0.0,
+              "ci_high": 0.109375
+            },
+            "false_unsolvable_count": 3,
+            "false_solvable_count": 0,
+            "both_solvable_count": 61,
+            "mean_abs_path_len_delta": 0.0,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "threshold_rejection_in_dist": {
+        "thresholds": {
+          "fpr_1pct": {
+            "target_fpr": 0.01,
+            "threshold": 0.4958280920982361,
+            "cal_realized_fpr": 0.009791666666666667
+          },
+          "fpr_5pct": {
+            "target_fpr": 0.05,
+            "threshold": 0.12109881639480591,
+            "cal_realized_fpr": 0.049791666666666665
+          }
+        },
+        "eval_fpr_known": {
+          "argmax_unknown": 0.0006493506493506494,
+          "thresh_1pct": 0.009523809523809525,
+          "thresh_5pct": 0.054004329004329006
+        },
+        "overall": {
+          "argmax_unknown": {
+            "tp": 322,
+            "fp_known": 6,
+            "fn": 38,
+            "recall": 0.8944444444444445,
+            "precision_vs_known": 0.9817073170731707,
+            "eval_fpr_known": 0.0006493506493506494
+          },
+          "thresh_1pct": {
+            "tp": 323,
+            "fp_known": 88,
+            "fn": 37,
+            "recall": 0.8972222222222223,
+            "precision_vs_known": 0.7858880778588808,
+            "eval_fpr_known": 0.009523809523809525
+          },
+          "thresh_5pct": {
+            "tp": 340,
+            "fp_known": 499,
+            "fn": 20,
+            "recall": 0.9444444444444444,
+            "precision_vs_known": 0.4052443384982122,
+            "eval_fpr_known": 0.054004329004329006
+          }
+        },
+        "per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 75,
+              "fp_known": 6,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.9259259259259259,
+              "f1_vs_known": 0.9615384615384615,
+              "eval_fpr_known": 0.0006493506493506494
+            },
+            "thresh_1pct": {
+              "tp": 75,
+              "fp_known": 88,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.4601226993865031,
+              "f1_vs_known": 0.6302521008403361,
+              "eval_fpr_known": 0.009523809523809525
+            },
+            "thresh_5pct": {
+              "tp": 75,
+              "fp_known": 499,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.13066202090592335,
+              "f1_vs_known": 0.23112480739599386,
+              "eval_fpr_known": 0.054004329004329006
+            }
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 64,
+              "fp_known": 6,
+              "fn": 16,
+              "recall": 0.8,
+              "precision_vs_known": 0.9142857142857143,
+              "f1_vs_known": 0.8533333333333333,
+              "eval_fpr_known": 0.0006493506493506494
+            },
+            "thresh_1pct": {
+              "tp": 65,
+              "fp_known": 88,
+              "fn": 15,
+              "recall": 0.8125,
+              "precision_vs_known": 0.42483660130718953,
+              "f1_vs_known": 0.5579399141630901,
+              "eval_fpr_known": 0.009523809523809525
+            },
+            "thresh_5pct": {
+              "tp": 71,
+              "fp_known": 499,
+              "fn": 9,
+              "recall": 0.8875,
+              "precision_vs_known": 0.12456140350877193,
+              "f1_vs_known": 0.21846153846153846,
+              "eval_fpr_known": 0.054004329004329006
+            }
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 48,
+              "fp_known": 6,
+              "fn": 18,
+              "recall": 0.7272727272727273,
+              "precision_vs_known": 0.8888888888888888,
+              "f1_vs_known": 0.7999999999999999,
+              "eval_fpr_known": 0.0006493506493506494
+            },
+            "thresh_1pct": {
+              "tp": 48,
+              "fp_known": 88,
+              "fn": 18,
+              "recall": 0.7272727272727273,
+              "precision_vs_known": 0.35294117647058826,
+              "f1_vs_known": 0.4752475247524753,
+              "eval_fpr_known": 0.009523809523809525
+            },
+            "thresh_5pct": {
+              "tp": 55,
+              "fp_known": 499,
+              "fn": 11,
+              "recall": 0.8333333333333334,
+              "precision_vs_known": 0.09927797833935018,
+              "f1_vs_known": 0.1774193548387097,
+              "eval_fpr_known": 0.054004329004329006
+            }
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 67,
+              "fp_known": 6,
+              "fn": 1,
+              "recall": 0.9852941176470589,
+              "precision_vs_known": 0.9178082191780822,
+              "f1_vs_known": 0.9503546099290779,
+              "eval_fpr_known": 0.0006493506493506494
+            },
+            "thresh_1pct": {
+              "tp": 67,
+              "fp_known": 88,
+              "fn": 1,
+              "recall": 0.9852941176470589,
+              "precision_vs_known": 0.432258064516129,
+              "f1_vs_known": 0.6008968609865472,
+              "eval_fpr_known": 0.009523809523809525
+            },
+            "thresh_5pct": {
+              "tp": 68,
+              "fp_known": 499,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.11992945326278659,
+              "f1_vs_known": 0.2141732283464567,
+              "eval_fpr_known": 0.054004329004329006
+            }
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 68,
+              "fp_known": 6,
+              "fn": 3,
+              "recall": 0.9577464788732394,
+              "precision_vs_known": 0.918918918918919,
+              "f1_vs_known": 0.9379310344827587,
+              "eval_fpr_known": 0.0006493506493506494
+            },
+            "thresh_1pct": {
+              "tp": 68,
+              "fp_known": 88,
+              "fn": 3,
+              "recall": 0.9577464788732394,
+              "precision_vs_known": 0.4358974358974359,
+              "f1_vs_known": 0.5991189427312776,
+              "eval_fpr_known": 0.009523809523809525
+            },
+            "thresh_5pct": {
+              "tp": 71,
+              "fp_known": 499,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.12456140350877193,
+              "f1_vs_known": 0.2215288611544462,
+              "eval_fpr_known": 0.054004329004329006
+            }
+          }
+        }
+      },
+      "calibration_n_cells": 4800,
+      "calibration_n_maps": 48
+    },
+    "cnn_seed2": {
+      "data_label": "synthetic, same renderer",
+      "metrics_10x10_clean": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5107,
+        "cell_acc": {
+          "mean": 0.9969791666666667,
+          "ci_low": 0.9957291666666667,
+          "ci_high": 0.9980208333333334
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9947680626116817,
+          "ci_low": 0.9925410944398313,
+          "ci_high": 0.9966960039600037
+        },
+        "whole_map_exact_match": {
+          "mean": 0.7395833333333334,
+          "ci_low": 0.6458333333333334,
+          "ci_high": 0.8229166666666666
+        },
+        "macro_f1_known8": {
+          "mean": 0.973178059671622,
+          "ci_low": 0.9564836345344231,
+          "ci_high": 0.9861871481743613
+        },
+        "class_support": {
+          "empty": 4493,
+          "wall": 4651,
+          "start": 96,
+          "goal": 96,
+          "key": 24,
+          "door": 24,
+          "trap": 168,
+          "hazard": 48,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.9991101223581758,
+          "wall": 0.9984926787252368,
+          "start": 0.9841269841269841,
+          "goal": 0.96875,
+          "key": 0.9411764705882353,
+          "door": 1.0,
+          "trap": 0.956268221574344,
+          "hazard": 0.9375,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4491,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            4637,
+            0,
+            3,
+            0,
+            0,
+            8,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            93,
+            0,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            93,
+            0,
+            0,
+            1,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            164,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            45,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 96,
+          "invalid_parse_rate": 0.08333333333333333,
+          "invalid_reasons": {
+            "invalid_start_count_0": 2,
+            "invalid_goal_count_2": 3,
+            "contains_unknown": 2,
+            "invalid_goal_count_0": 1
+          },
+          "solvability_changed_rate": {
+            "mean": 0.08333333333333333,
+            "ci_low": 0.03125,
+            "ci_high": 0.14583333333333334
+          },
+          "false_unsolvable_count": 8,
+          "false_solvable_count": 0,
+          "both_solvable_count": 88,
+          "mean_abs_path_len_delta": 0.045454545454545456,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "metrics_10x10_with_unknown": {
+        "n_maps": 96,
+        "n_cells": 9600,
+        "non_empty_n_cells": 5283,
+        "cell_acc": {
+          "mean": 0.9905208333333334,
+          "ci_low": 0.9886432291666667,
+          "ci_high": 0.9923958333333335
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.9830587928033173,
+          "ci_low": 0.9797631373190488,
+          "ci_high": 0.9862888897927026
+        },
+        "whole_map_exact_match": {
+          "mean": 0.375,
+          "ci_low": 0.28125,
+          "ci_high": 0.4791666666666667
+        },
+        "macro_f1_known8": {
+          "mean": 0.9076476476475566,
+          "ci_low": 0.8838365925738213,
+          "ci_high": 0.9274421978116475
+        },
+        "class_support": {
+          "empty": 4317,
+          "wall": 4475,
+          "start": 96,
+          "goal": 96,
+          "key": 23,
+          "door": 24,
+          "trap": 163,
+          "hazard": 46,
+          "unknown": 360
+        },
+        "per_class_f1": {
+          "empty": 0.9982648930017352,
+          "wall": 0.999664767013074,
+          "start": 0.9353233830845771,
+          "goal": 0.9278350515463918,
+          "key": 0.7419354838709677,
+          "door": 0.8679245283018868,
+          "trap": 0.9411764705882353,
+          "hazard": 0.8490566037735849,
+          "unknown": 0.88
+        },
+        "rejection_overall": {
+          "tp": 286,
+          "fp": 4,
+          "fn": 74,
+          "precision": 0.9862068965517241,
+          "recall": 0.7944444444444444,
+          "f1": 0.88
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": 0.9916489297739298,
+          "ci_low": 0.9866246997660773,
+          "ci_high": 0.9958522781176831
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": 0.983979377104377,
+          "ci_low": 0.9770775149354085,
+          "ci_high": 0.9899583088249946
+        },
+        "confusion_matrix": [
+          [
+            4315,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            4473,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            94,
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            3,
+            90,
+            0,
+            0,
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            23,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            23,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            160,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            45,
+            0
+          ],
+          [
+            8,
+            1,
+            8,
+            8,
+            16,
+            6,
+            13,
+            14,
+            286
+          ]
+        ],
+        "rejection_per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "tp": 74,
+            "fp_known": 4,
+            "fn": 1,
+            "precision_vs_known": 0.9487179487179487,
+            "recall": 0.9866666666666667,
+            "f1_vs_known": 0.9673202614379085,
+            "auroc_p_unknown": 0.999995670995671,
+            "auroc_1_minus_max_known": 0.999969696969697
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "tp": 61,
+            "fp_known": 4,
+            "fn": 19,
+            "precision_vs_known": 0.9384615384615385,
+            "recall": 0.7625,
+            "f1_vs_known": 0.8413793103448275,
+            "auroc_p_unknown": 0.9814001623376623,
+            "auroc_1_minus_max_known": 0.9755762987012987
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "tp": 34,
+            "fp_known": 4,
+            "fn": 32,
+            "precision_vs_known": 0.8947368421052632,
+            "recall": 0.5151515151515151,
+            "f1_vs_known": 0.6538461538461537,
+            "auroc_p_unknown": 0.9779827495736586,
+            "auroc_1_minus_max_known": 0.9496458087367178
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "tp": 55,
+            "fp_known": 4,
+            "fn": 13,
+            "precision_vs_known": 0.9322033898305084,
+            "recall": 0.8088235294117647,
+            "f1_vs_known": 0.8661417322834646,
+            "auroc_p_unknown": 0.9996387191240133,
+            "auroc_1_minus_max_known": 0.9967516552075376
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "tp": 62,
+            "fp_known": 4,
+            "fn": 9,
+            "precision_vs_known": 0.9393939393939394,
+            "recall": 0.8732394366197183,
+            "f1_vs_known": 0.9051094890510948,
+            "auroc_p_unknown": 0.9994314371074935,
+            "auroc_1_minus_max_known": 0.9962395585635022
+          }
+        }
+      },
+      "metrics_12x12_clean": {
+        "n_maps": 64,
+        "n_cells": 9216,
+        "non_empty_n_cells": 4369,
+        "cell_acc": {
+          "mean": 0.9967447916666667,
+          "ci_low": 0.9953314887152778,
+          "ci_high": 0.998046875
+        },
+        "non_empty_cell_acc": {
+          "mean": 0.994078766823405,
+          "ci_low": 0.9913286362986085,
+          "ci_high": 0.9963972343740093
+        },
+        "whole_map_exact_match": {
+          "mean": 0.671875,
+          "ci_low": 0.546875,
+          "ci_high": 0.78125
+        },
+        "macro_f1_known8": {
+          "mean": 0.9734047016533867,
+          "ci_low": 0.9578439897527453,
+          "ci_high": 0.9846056132828459
+        },
+        "class_support": {
+          "empty": 4847,
+          "wall": 4049,
+          "start": 64,
+          "goal": 64,
+          "key": 16,
+          "door": 16,
+          "trap": 128,
+          "hazard": 32,
+          "unknown": 0
+        },
+        "per_class_f1": {
+          "empty": 0.9986596556346015,
+          "wall": 0.9982681840672935,
+          "start": 0.9921259842519685,
+          "goal": 0.9612403100775194,
+          "key": 0.9696969696969697,
+          "door": 1.0,
+          "trap": 0.9260700389105059,
+          "hazard": 0.9411764705882353,
+          "unknown": 0.0
+        },
+        "rejection_overall": {
+          "tp": 0,
+          "fp": 3,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rejection_auroc_p_unknown": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "rejection_auroc_1_minus_max_known": {
+          "mean": NaN,
+          "ci_low": NaN,
+          "ci_high": NaN
+        },
+        "confusion_matrix": [
+          [
+            4843,
+            0,
+            0,
+            0,
+            1,
+            0,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            4035,
+            0,
+            3,
+            0,
+            0,
+            7,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            63,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            62,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0,
+            0,
+            119,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            32,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "astar_solvability_check": {
+          "n_maps": 64,
+          "invalid_parse_rate": 0.09375,
+          "invalid_reasons": {
+            "invalid_goal_count_2": 3,
+            "contains_unknown": 3
+          },
+          "solvability_changed_rate": {
+            "mean": 0.09375,
+            "ci_low": 0.03125,
+            "ci_high": 0.171875
+          },
+          "false_unsolvable_count": 6,
+          "false_solvable_count": 0,
+          "both_solvable_count": 58,
+          "mean_abs_path_len_delta": 0.0,
+          "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+        }
+      },
+      "decoding_10x10_clean": {
+        "raw_argmax": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.7395833333333334,
+            "ci_low": 0.6458333333333334,
+            "ci_high": 0.8229166666666666
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.03125,
+            "ci_low": 0.0,
+            "ci_high": 0.08333333333333333
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.75,
+            "ci_low": 0.65625,
+            "ci_high": 0.8333333333333334
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.08333333333333333,
+            "invalid_reasons": {
+              "invalid_start_count_0": 2,
+              "invalid_goal_count_2": 3,
+              "contains_unknown": 2,
+              "invalid_goal_count_0": 1
+            },
+            "solvability_changed_rate": {
+              "mean": 0.08333333333333333,
+              "ci_low": 0.03125,
+              "ci_high": 0.14583333333333334
+            },
+            "false_unsolvable_count": 8,
+            "false_solvable_count": 0,
+            "both_solvable_count": 88,
+            "mean_abs_path_len_delta": 0.045454545454545456,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 96,
+          "whole_map_exact_match": {
+            "mean": 0.8020833333333334,
+            "ci_low": 0.71875,
+            "ci_high": 0.875
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.03125,
+            "ci_low": 0.0,
+            "ci_high": 0.08333333333333333
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.8020833333333334,
+            "ci_low": 0.71875,
+            "ci_high": 0.875
+          },
+          "astar_solvability_check": {
+            "n_maps": 96,
+            "invalid_parse_rate": 0.020833333333333332,
+            "invalid_reasons": {
+              "contains_unknown": 2
+            },
+            "solvability_changed_rate": {
+              "mean": 0.020833333333333332,
+              "ci_low": 0.0,
+              "ci_high": 0.052083333333333336
+            },
+            "false_unsolvable_count": 2,
+            "false_solvable_count": 0,
+            "both_solvable_count": 94,
+            "mean_abs_path_len_delta": 0.0425531914893617,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "decoding_12x12_clean": {
+        "raw_argmax": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.671875,
+            "ci_low": 0.546875,
+            "ci_high": 0.78125
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.046875,
+            "ci_low": 0.0,
+            "ci_high": 0.109375
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.71875,
+            "ci_low": 0.609375,
+            "ci_high": 0.828125
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.09375,
+            "invalid_reasons": {
+              "invalid_goal_count_2": 3,
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.09375,
+              "ci_low": 0.03125,
+              "ci_high": 0.171875
+            },
+            "false_unsolvable_count": 6,
+            "false_solvable_count": 0,
+            "both_solvable_count": 58,
+            "mean_abs_path_len_delta": 0.0,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        },
+        "constrained": {
+          "n_maps": 64,
+          "whole_map_exact_match": {
+            "mean": 0.6875,
+            "ci_low": 0.578125,
+            "ci_high": 0.796875
+          },
+          "needs_review_mean_flagged_cells": {
+            "mean": 0.046875,
+            "ci_low": 0.0,
+            "ci_high": 0.109375
+          },
+          "exact_match_after_oracle_review": {
+            "mean": 0.6875,
+            "ci_low": 0.578125,
+            "ci_high": 0.796875
+          },
+          "astar_solvability_check": {
+            "n_maps": 64,
+            "invalid_parse_rate": 0.046875,
+            "invalid_reasons": {
+              "contains_unknown": 3
+            },
+            "solvability_changed_rate": {
+              "mean": 0.046875,
+              "ci_low": 0.0,
+              "ci_high": 0.109375
+            },
+            "false_unsolvable_count": 3,
+            "false_solvable_count": 0,
+            "both_solvable_count": 61,
+            "mean_abs_path_len_delta": 0.03278688524590164,
+            "note": "Static sketch cannot reveal moving-hazard patrol vectors; matched hazard starts inherit reference patrol specs and extra hazards are stationary."
+          }
+        }
+      },
+      "threshold_rejection_in_dist": {
+        "thresholds": {
+          "fpr_1pct": {
+            "target_fpr": 0.01,
+            "threshold": 0.35809534788131714,
+            "cal_realized_fpr": 0.009791666666666667
+          },
+          "fpr_5pct": {
+            "target_fpr": 0.05,
+            "threshold": 0.10817867517471313,
+            "cal_realized_fpr": 0.049791666666666665
+          }
+        },
+        "eval_fpr_known": {
+          "argmax_unknown": 0.0004329004329004329,
+          "thresh_1pct": 0.008982683982683983,
+          "thresh_5pct": 0.05616883116883117
+        },
+        "overall": {
+          "argmax_unknown": {
+            "tp": 286,
+            "fp_known": 4,
+            "fn": 74,
+            "recall": 0.7944444444444444,
+            "precision_vs_known": 0.9862068965517241,
+            "eval_fpr_known": 0.0004329004329004329
+          },
+          "thresh_1pct": {
+            "tp": 309,
+            "fp_known": 83,
+            "fn": 51,
+            "recall": 0.8583333333333333,
+            "precision_vs_known": 0.7882653061224489,
+            "eval_fpr_known": 0.008982683982683983
+          },
+          "thresh_5pct": {
+            "tp": 336,
+            "fp_known": 519,
+            "fn": 24,
+            "recall": 0.9333333333333333,
+            "precision_vs_known": 0.3929824561403509,
+            "eval_fpr_known": 0.05616883116883117
+          }
+        },
+        "per_subtype": {
+          "smudge": {
+            "n_pos": 75,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 74,
+              "fp_known": 4,
+              "fn": 1,
+              "recall": 0.9866666666666667,
+              "precision_vs_known": 0.9487179487179487,
+              "f1_vs_known": 0.9673202614379085,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 75,
+              "fp_known": 83,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.47468354430379744,
+              "f1_vs_known": 0.6437768240343348,
+              "eval_fpr_known": 0.008982683982683983
+            },
+            "thresh_5pct": {
+              "tp": 75,
+              "fp_known": 519,
+              "fn": 0,
+              "recall": 1.0,
+              "precision_vs_known": 0.12626262626262627,
+              "f1_vs_known": 0.2242152466367713,
+              "eval_fpr_known": 0.05616883116883117
+            }
+          },
+          "partial_symbol": {
+            "n_pos": 80,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 61,
+              "fp_known": 4,
+              "fn": 19,
+              "recall": 0.7625,
+              "precision_vs_known": 0.9384615384615385,
+              "f1_vs_known": 0.8413793103448275,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 65,
+              "fp_known": 83,
+              "fn": 15,
+              "recall": 0.8125,
+              "precision_vs_known": 0.4391891891891892,
+              "f1_vs_known": 0.5701754385964912,
+              "eval_fpr_known": 0.008982683982683983
+            },
+            "thresh_5pct": {
+              "tp": 70,
+              "fp_known": 519,
+              "fn": 10,
+              "recall": 0.875,
+              "precision_vs_known": 0.11884550084889643,
+              "f1_vs_known": 0.20926756352765322,
+              "eval_fpr_known": 0.05616883116883117
+            }
+          },
+          "double_drawn": {
+            "n_pos": 66,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 34,
+              "fp_known": 4,
+              "fn": 32,
+              "recall": 0.5151515151515151,
+              "precision_vs_known": 0.8947368421052632,
+              "f1_vs_known": 0.6538461538461537,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 40,
+              "fp_known": 83,
+              "fn": 26,
+              "recall": 0.6060606060606061,
+              "precision_vs_known": 0.3252032520325203,
+              "f1_vs_known": 0.42328042328042326,
+              "eval_fpr_known": 0.008982683982683983
+            },
+            "thresh_5pct": {
+              "tp": 54,
+              "fp_known": 519,
+              "fn": 12,
+              "recall": 0.8181818181818182,
+              "precision_vs_known": 0.09424083769633508,
+              "f1_vs_known": 0.16901408450704225,
+              "eval_fpr_known": 0.05616883116883117
+            }
+          },
+          "out_of_legend": {
+            "n_pos": 68,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 55,
+              "fp_known": 4,
+              "fn": 13,
+              "recall": 0.8088235294117647,
+              "precision_vs_known": 0.9322033898305084,
+              "f1_vs_known": 0.8661417322834646,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 64,
+              "fp_known": 83,
+              "fn": 4,
+              "recall": 0.9411764705882353,
+              "precision_vs_known": 0.43537414965986393,
+              "f1_vs_known": 0.5953488372093023,
+              "eval_fpr_known": 0.008982683982683983
+            },
+            "thresh_5pct": {
+              "tp": 67,
+              "fp_known": 519,
+              "fn": 1,
+              "recall": 0.9852941176470589,
+              "precision_vs_known": 0.11433447098976109,
+              "f1_vs_known": 0.20489296636085624,
+              "eval_fpr_known": 0.05616883116883117
+            }
+          },
+          "heavy_blotch": {
+            "n_pos": 71,
+            "n_neg_known": 9240,
+            "argmax_unknown": {
+              "tp": 62,
+              "fp_known": 4,
+              "fn": 9,
+              "recall": 0.8732394366197183,
+              "precision_vs_known": 0.9393939393939394,
+              "f1_vs_known": 0.9051094890510948,
+              "eval_fpr_known": 0.0004329004329004329
+            },
+            "thresh_1pct": {
+              "tp": 65,
+              "fp_known": 83,
+              "fn": 6,
+              "recall": 0.9154929577464789,
+              "precision_vs_known": 0.4391891891891892,
+              "f1_vs_known": 0.5936073059360731,
+              "eval_fpr_known": 0.008982683982683983
+            },
+            "thresh_5pct": {
+              "tp": 70,
+              "fp_known": 519,
+              "fn": 1,
+              "recall": 0.9859154929577465,
+              "precision_vs_known": 0.11884550084889643,
+              "f1_vs_known": 0.2121212121212121,
+              "eval_fpr_known": 0.05616883116883117
+            }
+          }
+        }
+      },
+      "calibration_n_cells": 4800,
+      "calibration_n_maps": 48
+    }
+  },
+  "v1_loo_threshold_rejection": {
+    "smudge": {
+      "data_label": "synthetic, same renderer",
+      "checkpoint_source": "checkpoints_colab/vision_v1_local/loo_exclude_smudge/best_model.pt",
+      "note": "Existing v1_local LOO checkpoint (commit b72b2c0, early-stopped, no stray-mark aug).",
+      "thresholds": {
+        "fpr_1pct": {
+          "target_fpr": 0.01,
+          "threshold": 0.29774242639541626,
+          "cal_realized_fpr": 0.009791666666666667
+        },
+        "fpr_5pct": {
+          "target_fpr": 0.05,
+          "threshold": 0.07328307628631592,
+          "cal_realized_fpr": 0.049791666666666665
+        }
+      },
+      "eval_fpr_known": {
+        "argmax_unknown": 0.0015379545204877512,
+        "thresh_1pct": 0.00988685048884983,
+        "thresh_5pct": 0.05020322970449302
+      },
+      "overall": {
+        "argmax_unknown": {
+          "tp": 469,
+          "fp_known": 14,
+          "fn": 28,
+          "recall": 0.9436619718309859,
+          "precision_vs_known": 0.9710144927536232,
+          "eval_fpr_known": 0.0015379545204877512
+        },
+        "thresh_1pct": {
+          "tp": 480,
+          "fp_known": 90,
+          "fn": 17,
+          "recall": 0.96579476861167,
+          "precision_vs_known": 0.8421052631578947,
+          "eval_fpr_known": 0.00988685048884983
+        },
+        "thresh_5pct": {
+          "tp": 495,
+          "fp_known": 457,
+          "fn": 2,
+          "recall": 0.9959758551307847,
+          "precision_vs_known": 0.5199579831932774,
+          "eval_fpr_known": 0.05020322970449302
+        }
+      },
+      "per_subtype": {
+        "smudge": {
+          "n_pos": 497,
+          "n_neg_known": 9103,
+          "argmax_unknown": {
+            "tp": 469,
+            "fp_known": 14,
+            "fn": 28,
+            "recall": 0.9436619718309859,
+            "precision_vs_known": 0.9710144927536232,
+            "f1_vs_known": 0.9571428571428571,
+            "eval_fpr_known": 0.0015379545204877512
+          },
+          "thresh_1pct": {
+            "tp": 480,
+            "fp_known": 90,
+            "fn": 17,
+            "recall": 0.96579476861167,
+            "precision_vs_known": 0.8421052631578947,
+            "f1_vs_known": 0.8997188378631676,
+            "eval_fpr_known": 0.00988685048884983
+          },
+          "thresh_5pct": {
+            "tp": 495,
+            "fp_known": 457,
+            "fn": 2,
+            "recall": 0.9959758551307847,
+            "precision_vs_known": 0.5199579831932774,
+            "f1_vs_known": 0.6832298136645962,
+            "eval_fpr_known": 0.05020322970449302
+          }
+        }
+      }
+    },
+    "partial_symbol": {
+      "data_label": "synthetic, same renderer",
+      "checkpoint_source": "checkpoints_colab/vision_v1_local/loo_exclude_partial_symbol/best_model.pt",
+      "note": "Existing v1_local LOO checkpoint (commit b72b2c0, early-stopped, no stray-mark aug).",
+      "thresholds": {
+        "fpr_1pct": {
+          "target_fpr": 0.01,
+          "threshold": 0.41405653953552246,
+          "cal_realized_fpr": 0.009791666666666667
+        },
+        "fpr_5pct": {
+          "target_fpr": 0.05,
+          "threshold": 0.147213876247406,
+          "cal_realized_fpr": 0.049791666666666665
+        }
+      },
+      "eval_fpr_known": {
+        "argmax_unknown": 0.0006556660474265108,
+        "thresh_1pct": 0.008632936291115724,
+        "thresh_5pct": 0.0507048410009835
+      },
+      "overall": {
+        "argmax_unknown": {
+          "tp": 20,
+          "fp_known": 6,
+          "fn": 429,
+          "recall": 0.044543429844097995,
+          "precision_vs_known": 0.7692307692307693,
+          "eval_fpr_known": 0.0006556660474265108
+        },
+        "thresh_1pct": {
+          "tp": 195,
+          "fp_known": 79,
+          "fn": 254,
+          "recall": 0.43429844097995546,
+          "precision_vs_known": 0.7116788321167883,
+          "eval_fpr_known": 0.008632936291115724
+        },
+        "thresh_5pct": {
+          "tp": 343,
+          "fp_known": 464,
+          "fn": 106,
+          "recall": 0.7639198218262806,
+          "precision_vs_known": 0.4250309789343247,
+          "eval_fpr_known": 0.0507048410009835
+        }
+      },
+      "per_subtype": {
+        "partial_symbol": {
+          "n_pos": 449,
+          "n_neg_known": 9151,
+          "argmax_unknown": {
+            "tp": 20,
+            "fp_known": 6,
+            "fn": 429,
+            "recall": 0.044543429844097995,
+            "precision_vs_known": 0.7692307692307693,
+            "f1_vs_known": 0.08421052631578949,
+            "eval_fpr_known": 0.0006556660474265108
+          },
+          "thresh_1pct": {
+            "tp": 195,
+            "fp_known": 79,
+            "fn": 254,
+            "recall": 0.43429844097995546,
+            "precision_vs_known": 0.7116788321167883,
+            "f1_vs_known": 0.5394190871369294,
+            "eval_fpr_known": 0.008632936291115724
+          },
+          "thresh_5pct": {
+            "tp": 343,
+            "fp_known": 464,
+            "fn": 106,
+            "recall": 0.7639198218262806,
+            "precision_vs_known": 0.4250309789343247,
+            "f1_vs_known": 0.5461783439490445,
+            "eval_fpr_known": 0.0507048410009835
+          }
+        }
+      }
+    },
+    "double_drawn": {
+      "data_label": "synthetic, same renderer",
+      "checkpoint_source": "checkpoints_colab/vision_v1_local/loo_exclude_double_drawn/best_model.pt",
+      "note": "Existing v1_local LOO checkpoint (commit b72b2c0, early-stopped, no stray-mark aug).",
+      "thresholds": {
+        "fpr_1pct": {
+          "target_fpr": 0.01,
+          "threshold": 0.26908910274505615,
+          "cal_realized_fpr": 0.009791666666666667
+        },
+        "fpr_5pct": {
+          "target_fpr": 0.05,
+          "threshold": 0.05953335762023926,
+          "cal_realized_fpr": 0.049791666666666665
+        }
+      },
+      "eval_fpr_known": {
+        "argmax_unknown": 0.00043821209465381246,
+        "thresh_1pct": 0.009640666082383873,
+        "thresh_5pct": 0.05576248904469763
+      },
+      "overall": {
+        "argmax_unknown": {
+          "tp": 20,
+          "fp_known": 4,
+          "fn": 452,
+          "recall": 0.0423728813559322,
+          "precision_vs_known": 0.8333333333333334,
+          "eval_fpr_known": 0.00043821209465381246
+        },
+        "thresh_1pct": {
+          "tp": 81,
+          "fp_known": 88,
+          "fn": 391,
+          "recall": 0.1716101694915254,
+          "precision_vs_known": 0.47928994082840237,
+          "eval_fpr_known": 0.009640666082383873
+        },
+        "thresh_5pct": {
+          "tp": 184,
+          "fp_known": 509,
+          "fn": 288,
+          "recall": 0.3898305084745763,
+          "precision_vs_known": 0.26551226551226553,
+          "eval_fpr_known": 0.05576248904469763
+        }
+      },
+      "per_subtype": {
+        "double_drawn": {
+          "n_pos": 472,
+          "n_neg_known": 9128,
+          "argmax_unknown": {
+            "tp": 20,
+            "fp_known": 4,
+            "fn": 452,
+            "recall": 0.0423728813559322,
+            "precision_vs_known": 0.8333333333333334,
+            "f1_vs_known": 0.08064516129032258,
+            "eval_fpr_known": 0.00043821209465381246
+          },
+          "thresh_1pct": {
+            "tp": 81,
+            "fp_known": 88,
+            "fn": 391,
+            "recall": 0.1716101694915254,
+            "precision_vs_known": 0.47928994082840237,
+            "f1_vs_known": 0.25273010920436817,
+            "eval_fpr_known": 0.009640666082383873
+          },
+          "thresh_5pct": {
+            "tp": 184,
+            "fp_known": 509,
+            "fn": 288,
+            "recall": 0.3898305084745763,
+            "precision_vs_known": 0.26551226551226553,
+            "f1_vs_known": 0.3158798283261803,
+            "eval_fpr_known": 0.05576248904469763
+          }
+        }
+      }
+    },
+    "out_of_legend": {
+      "data_label": "synthetic, same renderer",
+      "checkpoint_source": "checkpoints_colab/vision_v1_local/loo_exclude_out_of_legend/best_model.pt",
+      "note": "Existing v1_local LOO checkpoint (commit b72b2c0, early-stopped, no stray-mark aug).",
+      "thresholds": {
+        "fpr_1pct": {
+          "target_fpr": 0.01,
+          "threshold": 0.3069194555282593,
+          "cal_realized_fpr": 0.009791666666666667
+        },
+        "fpr_5pct": {
+          "target_fpr": 0.05,
+          "threshold": 0.08890348672866821,
+          "cal_realized_fpr": 0.049791666666666665
+        }
+      },
+      "eval_fpr_known": {
+        "argmax_unknown": 0.00021891418563922942,
+        "thresh_1pct": 0.010398423817863397,
+        "thresh_5pct": 0.056151488616462346
+      },
+      "overall": {
+        "argmax_unknown": {
+          "tp": 193,
+          "fp_known": 2,
+          "fn": 271,
+          "recall": 0.41594827586206895,
+          "precision_vs_known": 0.9897435897435898,
+          "eval_fpr_known": 0.00021891418563922942
+        },
+        "thresh_1pct": {
+          "tp": 259,
+          "fp_known": 95,
+          "fn": 205,
+          "recall": 0.5581896551724138,
+          "precision_vs_known": 0.731638418079096,
+          "eval_fpr_known": 0.010398423817863397
+        },
+        "thresh_5pct": {
+          "tp": 331,
+          "fp_known": 513,
+          "fn": 133,
+          "recall": 0.7133620689655172,
+          "precision_vs_known": 0.3921800947867299,
+          "eval_fpr_known": 0.056151488616462346
+        }
+      },
+      "per_subtype": {
+        "out_of_legend": {
+          "n_pos": 464,
+          "n_neg_known": 9136,
+          "argmax_unknown": {
+            "tp": 193,
+            "fp_known": 2,
+            "fn": 271,
+            "recall": 0.41594827586206895,
+            "precision_vs_known": 0.9897435897435898,
+            "f1_vs_known": 0.5857359635811835,
+            "eval_fpr_known": 0.00021891418563922942
+          },
+          "thresh_1pct": {
+            "tp": 259,
+            "fp_known": 95,
+            "fn": 205,
+            "recall": 0.5581896551724138,
+            "precision_vs_known": 0.731638418079096,
+            "f1_vs_known": 0.6332518337408314,
+            "eval_fpr_known": 0.010398423817863397
+          },
+          "thresh_5pct": {
+            "tp": 331,
+            "fp_known": 513,
+            "fn": 133,
+            "recall": 0.7133620689655172,
+            "precision_vs_known": 0.3921800947867299,
+            "f1_vs_known": 0.5061162079510704,
+            "eval_fpr_known": 0.056151488616462346
+          }
+        }
+      }
+    },
+    "heavy_blotch": {
+      "data_label": "synthetic, same renderer",
+      "checkpoint_source": "checkpoints_colab/vision_v1_local/loo_exclude_heavy_blotch/best_model.pt",
+      "note": "Existing v1_local LOO checkpoint (commit b72b2c0, early-stopped, no stray-mark aug).",
+      "thresholds": {
+        "fpr_1pct": {
+          "target_fpr": 0.01,
+          "threshold": 0.37193357944488525,
+          "cal_realized_fpr": 0.009791666666666667
+        },
+        "fpr_5pct": {
+          "target_fpr": 0.05,
+          "threshold": 0.13069647550582886,
+          "cal_realized_fpr": 0.049791666666666665
+        }
+      },
+      "eval_fpr_known": {
+        "argmax_unknown": 0.00043840420868040335,
+        "thresh_1pct": 0.009644892590968873,
+        "thresh_5pct": 0.049539675580885574
+      },
+      "overall": {
+        "argmax_unknown": {
+          "tp": 26,
+          "fp_known": 4,
+          "fn": 450,
+          "recall": 0.0546218487394958,
+          "precision_vs_known": 0.8666666666666667,
+          "eval_fpr_known": 0.00043840420868040335
+        },
+        "thresh_1pct": {
+          "tp": 259,
+          "fp_known": 88,
+          "fn": 217,
+          "recall": 0.5441176470588235,
+          "precision_vs_known": 0.7463976945244957,
+          "eval_fpr_known": 0.009644892590968873
+        },
+        "thresh_5pct": {
+          "tp": 430,
+          "fp_known": 452,
+          "fn": 46,
+          "recall": 0.9033613445378151,
+          "precision_vs_known": 0.4875283446712018,
+          "eval_fpr_known": 0.049539675580885574
+        }
+      },
+      "per_subtype": {
+        "heavy_blotch": {
+          "n_pos": 476,
+          "n_neg_known": 9124,
+          "argmax_unknown": {
+            "tp": 26,
+            "fp_known": 4,
+            "fn": 450,
+            "recall": 0.0546218487394958,
+            "precision_vs_known": 0.8666666666666667,
+            "f1_vs_known": 0.10276679841897232,
+            "eval_fpr_known": 0.00043840420868040335
+          },
+          "thresh_1pct": {
+            "tp": 259,
+            "fp_known": 88,
+            "fn": 217,
+            "recall": 0.5441176470588235,
+            "precision_vs_known": 0.7463976945244957,
+            "f1_vs_known": 0.6294046172539489,
+            "eval_fpr_known": 0.009644892590968873
+          },
+          "thresh_5pct": {
+            "tp": 430,
+            "fp_known": 452,
+            "fn": 46,
+            "recall": 0.9033613445378151,
+            "precision_vs_known": 0.4875283446712018,
+            "f1_vs_known": 0.6332842415316642,
+            "eval_fpr_known": 0.049539675580885574
+          }
+        }
+      }
+    }
+  }
+}

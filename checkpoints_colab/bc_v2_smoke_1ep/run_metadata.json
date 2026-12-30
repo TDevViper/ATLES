@@ -1,0 +1,28 @@
+{
+  "timestamp_utc": "2026-12-25T07:39:25.919064+00:00",
+  "git_commit": "0da2e5f634b79689b330c6f39e17f993d333696d",
+  "config_path": "/content/atlas/configs/imitation_v2.yaml",
+  "config_sha256": "b20535ee7ffdc22a5bceb3b4a12a8026b954657ea9d51c428c59f277d85c1cbf",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "total_vram_mb": 14912.6875,
+  "torch_version": "2.14.1+cu130",
+  "cuda_version": "13.0",
+  "cudnn_deterministic": true,
+  "cudnn_benchmark": false,
+  "seed": 0,
+  "n_demos": 1500,
+  "n_transitions": 15574,
+  "epochs": 1,
+  "fixed_grad_steps": null,
+  "last_epoch": 1,
+  "last_grad_step": 61,
+  "epoch_times_sec": [
+    1.524313857999914
+  ],
+  "total_wall_sec": 3.1094641729998784,
+  "final_train_loss": 1.079451084136963,
+  "final_train_acc": 0.4975599944591522,
+  "gpu_peak_mem_mb": 654.88525390625,
+  "peak_rss_gb": 2.7941888
+}

@@ -108,3 +108,71 @@ def test_bc_tiny_overfit_and_ppo_checkpoint_export(tmp_path: Path) -> None:
         a1, _ = res.model.predict(obs[i], deterministic=True)
         a2, _ = reloaded.predict(obs[i], deterministic=True)
         assert int(a1) == int(a2)
+
+
+def test_bc_checkpoint_save_and_resume(tmp_path: Path) -> None:
+    """Verify train_bc saves epoch checkpoints and resumes seamlessly to target epoch."""
+    splits = generate_splits(
+        difficulties=[Difficulty.STATIC_MAZE],
+        families_per_difficulty={"train": 2},
+        variants_per_family=1,
+        size=10,
+        master_seed=303,
+    )
+    demos, _ = generate_expert_demos(splits["train"], include_hazard_phase=True)
+    obs, act = flatten_episodes(demos)
+    ckpt_dir = tmp_path / "ckpts"
+
+    r1 = train_bc(
+        obs=obs,
+        actions=act,
+        env_template_maps=splits["train"],
+        val_maps=(),
+        seed=0,
+        batch_size=8,
+        max_epochs=1,
+        eval_every_steps=10**9,
+        checkpoint_dir=ckpt_dir,
+        save_every_epoch=True,
+    )
+    assert r1.last_epoch == 1
+    assert (ckpt_dir / "latest.pt").exists()
+    assert (ckpt_dir / "epoch_0001.pt").exists()
+
+    r2 = train_bc(
+        obs=obs,
+        actions=act,
+        env_template_maps=splits["train"],
+        val_maps=(),
+        seed=0,
+        batch_size=8,
+        max_epochs=2,
+        eval_every_steps=10**9,
+        checkpoint_dir=ckpt_dir,
+        resume_from=ckpt_dir / "latest.pt",
+        save_every_epoch=True,
+    )
+    assert r2.last_epoch == 2
+    assert r2.last_grad_step == 2 * r1.last_grad_step
+    assert (ckpt_dir / "epoch_0002.pt").exists()
+    assert len(r2.epoch_times_sec) == 2
+
+    # Verify resumed 2-epoch run matches uninterrupted 2-epoch run closely
+    r_full = train_bc(
+        obs=obs,
+        actions=act,
+        env_template_maps=splits["train"],
+        val_maps=(),
+        seed=0,
+        batch_size=8,
+        max_epochs=2,
+        eval_every_steps=10**9,
+    )
+    assert r2.last_grad_step == r_full.last_grad_step
+    for (k1, v1), (k2, v2) in zip(
+        r2.model.policy.state_dict().items(),
+        r_full.model.policy.state_dict().items(),
+        strict=True,
+    ):
+        assert k1 == k2
+        torch.testing.assert_close(v1, v2, atol=1e-6, rtol=1e-5)

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import copy
+import os
+import random
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,6 +34,18 @@ class BCTrainResult:
     final_train_acc: float
     peak_rss_gb: float
     history: list[dict[str, float]] = field(default_factory=list)
+    epoch_times_sec: list[float] = field(default_factory=list)
+    gpu_peak_mem_mb: float = 0.0
+    checkpoint_paths: list[str] = field(default_factory=list)
+    last_epoch: int = 0
+    last_grad_step: int = 0
+
+
+def _atomic_torch_save(payload: dict, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    torch.save(payload, str(tmp_path))
+    os.replace(tmp_path, path)
 
 
 def _quick_rollout_success(
@@ -94,12 +109,18 @@ def train_bc(
     use_class_weights: bool = True,
     device: str = "cpu",
     save_path: str | Path | None = None,
+    checkpoint_dir: str | Path | None = None,
+    resume_from: str | Path | None = None,
+    save_every_epoch: bool = False,
+    verbose: bool = False,
 ) -> BCTrainResult:
     """Train BC directly on a fresh SB3 PPO policy object.
 
     If `fixed_grad_steps` is set, every run takes the exact same number of optimizer updates
     (ensuring fair comparisons across demonstration counts).
     Early stopping selects the checkpoint with highest rollout success rate on `val_maps`.
+    If `checkpoint_dir` is set, atomic epoch checkpoints (`latest.pt` and optionally
+    `epoch_XXXX.pt`) are written so training can resume cleanly via `resume_from`.
     """
     set_global_seed(seed)
     env_task = task if task is not None else TaskConfig()
@@ -137,16 +158,60 @@ def train_bc(
     best_val_success = -1.0
     best_step = 0
     history: list[dict[str, float]] = []
+    epoch_times_sec: list[float] = []
+    checkpoint_paths: list[str] = []
+    gpu_peak_mem_mb = 0.0
 
+    epoch = 0
     grad_step = 0
     final_loss = float("nan")
     final_acc = float("nan")
     target_steps = fixed_grad_steps if fixed_grad_steps is not None else max_epochs * len(loader)
+    use_cuda = device.startswith("cuda") and torch.cuda.is_available()
+    if use_cuda:
+        torch.cuda.reset_peak_memory_stats()
+
+    if resume_from is not None:
+        rpath = Path(resume_from)
+        if not rpath.exists():
+            raise FileNotFoundError(f"Resume checkpoint not found: {rpath}")
+        ckpt = torch.load(str(rpath), map_location=device, weights_only=False)
+        policy.load_state_dict(ckpt["policy_state_dict"])
+        optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        best_state = ckpt["best_state_dict"]
+        best_val_success = float(ckpt["best_val_success"])
+        best_step = int(ckpt["best_step"])
+        epoch = int(ckpt["epoch"])
+        grad_step = int(ckpt["grad_step"])
+        final_loss = float(ckpt["final_loss"])
+        final_acc = float(ckpt["final_acc"])
+        history = list(ckpt.get("history", []))
+        epoch_times_sec = list(ckpt.get("epoch_times_sec", []))
+        gpu_peak_mem_mb = float(ckpt.get("gpu_peak_mem_mb", 0.0))
+        if ckpt.get("torch_rng_state") is not None:
+            torch.set_rng_state(ckpt["torch_rng_state"].cpu())
+        if use_cuda and ckpt.get("cuda_rng_state") is not None:
+            torch.cuda.set_rng_state_all([s.cpu() for s in ckpt["cuda_rng_state"]])
+        if ckpt.get("np_rng_state") is not None:
+            np.random.set_state(ckpt["np_rng_state"])
+        if ckpt.get("py_rng_state") is not None:
+            random.setstate(ckpt["py_rng_state"])
+        if ckpt.get("loader_gen_state") is not None:
+            generator.set_state(ckpt["loader_gen_state"].cpu())
+        if verbose:
+            print(
+                f"Resumed from {rpath} at epoch={epoch}, grad_step={grad_step}, "
+                f"loss={final_loss:.6f}",
+                flush=True,
+            )
+
+    ckpt_dir_path = Path(checkpoint_dir) if checkpoint_dir is not None else None
 
     with PeakMemoryTracker() as mem_tracker:
-        epoch = 0
-        while grad_step < target_steps:
+        while grad_step < target_steps and (fixed_grad_steps is not None or epoch < max_epochs):
             epoch += 1
+            ep_t0 = time.perf_counter()
+            ep_losses: list[float] = []
             for obs_b, act_b in loader:
                 if grad_step >= target_steps:
                     break
@@ -166,6 +231,7 @@ def train_bc(
                 grad_step += 1
 
                 final_loss = float(loss.detach().cpu().item())
+                ep_losses.append(final_loss)
 
                 should_eval = (
                     (grad_step % eval_every_steps == 0)
@@ -201,6 +267,55 @@ def train_bc(
                         best_state = copy.deepcopy(policy.state_dict())
                     history.append(record)
 
+            ep_sec = time.perf_counter() - ep_t0
+            epoch_times_sec.append(ep_sec)
+            if use_cuda:
+                gpu_peak_mem_mb = max(
+                    gpu_peak_mem_mb, float(torch.cuda.max_memory_allocated() / (1024**2))
+                )
+            if ckpt_dir_path is not None:
+                if ep_losses and np.isnan(final_acc):
+                    policy.eval()
+                    with torch.no_grad():
+                        dist = policy.get_distribution(obs_tensor)
+                        preds = dist.distribution.probs.argmax(dim=-1)
+                        final_acc = float((preds == act_tensor).float().mean().cpu().item())
+                payload = {
+                    "epoch": epoch,
+                    "grad_step": grad_step,
+                    "policy_state_dict": policy.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "best_state_dict": best_state,
+                    "best_val_success": best_val_success,
+                    "best_step": best_step,
+                    "final_loss": final_loss,
+                    "final_acc": final_acc,
+                    "history": history,
+                    "epoch_times_sec": epoch_times_sec,
+                    "gpu_peak_mem_mb": gpu_peak_mem_mb,
+                    "torch_rng_state": torch.get_rng_state(),
+                    "cuda_rng_state": torch.cuda.get_rng_state_all() if use_cuda else None,
+                    "np_rng_state": np.random.get_state(),
+                    "py_rng_state": random.getstate(),
+                    "loader_gen_state": generator.get_state(),
+                }
+                latest_path = ckpt_dir_path / "latest.pt"
+                _atomic_torch_save(payload, latest_path)
+                checkpoint_paths.append(str(latest_path))
+                if save_every_epoch:
+                    ep_path = ckpt_dir_path / f"epoch_{epoch:04d}.pt"
+                    _atomic_torch_save(payload, ep_path)
+                    checkpoint_paths.append(str(ep_path))
+            if verbose:
+                mean_ep_loss = float(np.mean(ep_losses)) if ep_losses else float("nan")
+                print(
+                    f"[epoch {epoch}] grad_step={grad_step}/{target_steps} | "
+                    f"mean_loss={mean_ep_loss:.6f} | last_loss={final_loss:.6f} | "
+                    f"train_acc={final_acc:.4f} | time={ep_sec:.3f}s | "
+                    f"gpu_peak_mb={gpu_peak_mem_mb:.2f}",
+                    flush=True,
+                )
+
     policy.load_state_dict(best_state)
     policy.eval()
 
@@ -217,6 +332,11 @@ def train_bc(
         final_train_acc=final_acc,
         peak_rss_gb=mem_tracker.peak_gb,
         history=history,
+        epoch_times_sec=epoch_times_sec,
+        gpu_peak_mem_mb=gpu_peak_mem_mb,
+        checkpoint_paths=list(dict.fromkeys(checkpoint_paths)),
+        last_epoch=epoch,
+        last_grad_step=grad_step,
     )
 
 

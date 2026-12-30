@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ATLAS Local Data Collection (/collect)</title>
+<style>
+  :root { --bg: #0f172a; --panel: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  header a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  main { max-width: 900px; margin: 16px auto; padding: 0 20px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .notice { border-color: #38bdf8; background: rgba(56,189,248,0.1); font-size: 13px; }
+  button, textarea, select, input { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  canvas { border: 2px solid var(--border); background: #fff; border-radius: 6px; cursor: crosshair; }
+</style>
+</head>
+<body>
+<header>
+  <strong>ATLAS Local Data Collection (/collect)</strong>
+  <a href="/">← Back to Demo</a>
+</header>
+<main>
+  <div class="panel notice">
+    <strong>Local Storage Notice:</strong> Entries submitted here are stored <strong>locally only</strong>
+    on this machine (<code>data/collected/</code>) with a random anonymous <code>writer_id</code>.
+    Do <strong>not</strong> enter your name, email, or any personal data. Run
+    <code>python scripts/delete_collected_data.py</code> at any time to delete all collected files.
+    <div style="margin-top:8px;">
+      Anonymous Writer ID: <code id="writerId"></code>
+      &nbsp;|&nbsp;
+      <label style="cursor:pointer;">
+        <input type="checkbox" id="consentBox" />
+        <strong>I agree</strong> to store my anonymous inputs locally for project evaluation.
+      </label>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabCmd" class="primary">1. Command Sentences (20 Scenarios)</button>
+    <button id="tabSketch">2. Digital Sketch Export</button>
+  </div>
+
+  <section id="secCmd" class="panel">
+    <div id="scenarioPrompt" style="font-size:15px;margin-bottom:10px;">Loading scenario...</div>
+    <textarea id="cmdInput" rows="3" style="width:100%;" placeholder="Type the command you would give the robot in this situation..."></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center;">
+      <button id="submitCmd" class="primary">Submit Command</button>
+      <button id="nextScBtn">Next Scenario</button>
+      <span id="scProgress" style="font-size:12px;color:var(--muted);"></span>
+    </div>
+    <div id="cmdStatus" style="margin-top:8px;font-size:13px;color:var(--ok);"></div>
+  </section>
+
+  <section id="secSketch" class="panel" style="display:none;">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Draw a digital grid sketch below. Saved files are labeled strictly <code>"digital, &lt;writer_id&gt;"</code> (never as paper photos).
+    </p>
+    <canvas id="skCanvas" width="360" height="360"></canvas>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button id="skClear">Clear Canvas</button>
+      <button id="skSave" class="primary">Save Digital Sketch</button>
+    </div>
+    <div id="skStatus" style="margin-top:8px;font-size:13px;color:var(--ok);"></div>
+  </section>
+</main>
+
+<script>
+const writerId = "w_" + Math.random().toString(36).slice(2, 10);
+document.getElementById("writerId").textContent = writerId;
+
+let scenarios = [], scIdx = 0;
+async function loadScenarios() {
+  const res = await fetch("/collect/scenarios");
+  const data = await res.json();
+  scenarios = data.scenarios;
+  renderScenario();
+}
+function renderScenario() {
+  if (!scenarios.length) return;
+  document.getElementById("scenarioPrompt").textContent = scenarios[scIdx].prompt;
+  document.getElementById("scProgress").textContent = `Scenario ${scIdx + 1} / ${scenarios.length}`;
+}
+
+document.getElementById("tabCmd").onclick = () => {
+  document.getElementById("secCmd").style.display = "block";
+  document.getElementById("secSketch").style.display = "none";
+};
+document.getElementById("tabSketch").onclick = () => {
+  document.getElementById("secCmd").style.display = "none";
+  document.getElementById("secSketch").style.display = "block";
+};
+document.getElementById("nextScBtn").onclick = () => {
+  scIdx = (scIdx + 1) % scenarios.length;
+  renderScenario();
+};
+
+document.getElementById("submitCmd").onclick = async () => {
+  const consent = document.getElementById("consentBox").checked;
+  const text = document.getElementById("cmdInput").value.trim();
+  const status = document.getElementById("cmdStatus");
+  if (!consent) { status.style.color = "#ef4444"; status.textContent = "Please check 'I agree' first."; return; }
+  if (!text) { status.style.color = "#ef4444"; status.textContent = "Enter a command first."; return; }
+  const res = await fetch("/collect/command", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({writer_id: writerId, scenario_id: scenarios[scIdx].id, text, consent}),
+  });
+  const data = await res.json();
+  if (!res.ok) { status.style.color = "#ef4444"; status.textContent = data.detail; return; }
+  status.style.color = "#22c55e";
+  status.textContent = `Saved anonymously (${writerId}) to local JSONL.`;
+  document.getElementById("cmdInput").value = "";
+  scIdx = (scIdx + 1) % scenarios.length;
+  renderScenario();
+};
+
+// Simple black-ink freehand digital sketch pad
+const sk = document.getElementById("skCanvas");
+const sctx = sk.getContext("2d");
+function clearSketch() {
+  sctx.fillStyle = "#ffffff";
+  sctx.fillRect(0, 0, sk.width, sk.height);
+  sctx.strokeStyle = "#cbd5e1"; sctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    sctx.beginPath(); sctx.moveTo(i * 36, 0); sctx.lineTo(i * 36, 360); sctx.stroke();
+    sctx.beginPath(); sctx.moveTo(0, i * 36); sctx.lineTo(360, i * 36); sctx.stroke();
+  }
+}
+clearSketch();
+let drawing = false;
+sk.onmousedown = () => { drawing = true; };
+sk.onmouseup = () => { drawing = false; sctx.beginPath(); };
+sk.onmousemove = (e) => {
+  if (!drawing) return;
+  const r = sk.getBoundingClientRect();
+  sctx.fillStyle = "#111827";
+  sctx.beginPath(); sctx.arc(e.clientX - r.left, e.clientY - r.top, 2.5, 0, Math.PI * 2); sctx.fill();
+};
+document.getElementById("skClear").onclick = clearSketch;
+document.getElementById("skSave").onclick = async () => {
+  const consent = document.getElementById("consentBox").checked;
+  const status = document.getElementById("skStatus");
+  if (!consent) { status.style.color = "#ef4444"; status.textContent = "Please check 'I agree' first."; return; }
+  const res = await fetch("/collect/sketch", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({writer_id: writerId, image_base64: sk.toDataURL("image/png"), consent}),
+  });
+  const data = await res.json();
+  if (!res.ok) { status.style.color = "#ef4444"; status.textContent = data.detail; return; }
+  status.style.color = "#22c55e";
+  status.textContent = `Saved locally as "${data.label}" (${data.file}).`;
+};
+
+loadScenarios();
+</script>
+</body>
+</html>

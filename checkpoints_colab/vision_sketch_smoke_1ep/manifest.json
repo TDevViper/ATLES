@@ -1,0 +1,22 @@
+{
+  "confusion_matrix_cnn_val_with_unknown.csv": {
+    "size_bytes": 364,
+    "sha256": "ab8713e38ada1373737a80e7efb15183c911ef66fa2169c8a8ac5c749a21d856"
+  },
+  "epoch_0001.pt": {
+    "size_bytes": 2939481,
+    "sha256": "c946299145dd707d3e275efd97ca49a3357344276e87032eafb2513c4c70a233"
+  },
+  "latest.pt": {
+    "size_bytes": 2939177,
+    "sha256": "25ffea864f70e16e6544a2fa300f3e71fc298aa300ec3575a5b01243a72444cb"
+  },
+  "metrics.json": {
+    "size_bytes": 10709,
+    "sha256": "acc23536529e4252991b3e502d40bef08d36b88ad010b9e406ca29fc5a09546b"
+  },
+  "run_metadata.json": {
+    "size_bytes": 1689,
+    "sha256": "aab4c8abd3955949a305463364e800f2aee2bf0e700e225768f23ee08916fc75"
+  }
+}

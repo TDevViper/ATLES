@@ -1,0 +1,61 @@
+{
+  "models": {
+    "checkpoints/imitation_v2/bc_v2_n1500_seed0.zip": {
+      "role": "policy_bc_ensemble",
+      "sha256": "315484f039e96cd2c877f858bf9ea721e86b13e5446c675f5389b06cb964ee62",
+      "size_bytes": 297187,
+      "training_commit": "b84c599ab18be3164f9edfada187af28ec980204",
+      "manifest_tag": "protocol-final-3",
+      "manifest_commit": "679c675ffd14f2de7cd368fde90d5994f0cd1e17"
+    },
+    "checkpoints/imitation_v2/bc_v2_n1500_seed1.zip": {
+      "role": "policy_bc_ensemble",
+      "sha256": "a6d39218645a55c8d8d6825a1a8c2f16d33aee726533ce5bab98ac6019b44798",
+      "size_bytes": 297187,
+      "training_commit": "b84c599ab18be3164f9edfada187af28ec980204",
+      "manifest_tag": "protocol-final-3",
+      "manifest_commit": "679c675ffd14f2de7cd368fde90d5994f0cd1e17"
+    },
+    "checkpoints/imitation_v2/bc_v2_n1500_seed2.zip": {
+      "role": "policy_bc_ensemble",
+      "sha256": "10fe1c4d71cd3e2041999988e1b598b6c955445e0035286a7e701c26b62896c0",
+      "size_bytes": 297187,
+      "training_commit": "b84c599ab18be3164f9edfada187af28ec980204",
+      "manifest_tag": "protocol-final-3",
+      "manifest_commit": "679c675ffd14f2de7cd368fde90d5994f0cd1e17"
+    },
+    "checkpoints/imitation_v2/bc_v2_n1500_seed3.zip": {
+      "role": "policy_bc_ensemble",
+      "sha256": "ad52e322ff9365fa61fc91fa16604479f8d7b859117a663cff772e9b28c5f9d0",
+      "size_bytes": 297187,
+      "training_commit": "b84c599ab18be3164f9edfada187af28ec980204",
+      "manifest_tag": "protocol-final-3",
+      "manifest_commit": "679c675ffd14f2de7cd368fde90d5994f0cd1e17"
+    },
+    "checkpoints/imitation_v2/bc_v2_n1500_seed4.zip": {
+      "role": "policy_bc_ensemble",
+      "sha256": "807a0f7aeed2edd0c1b20a342d96cbfeb0b2e4a9da296b4938fbe230c8b5fd0d",
+      "size_bytes": 297187,
+      "training_commit": "b84c599ab18be3164f9edfada187af28ec980204",
+      "manifest_tag": "protocol-final-3",
+      "manifest_commit": "679c675ffd14f2de7cd368fde90d5994f0cd1e17"
+    },
+    "checkpoints_colab/vision_r3/cnn_seed0/best_model.pt": {
+      "role": "vision_recognizer",
+      "sha256": "6dfc376780b98c29a57dff1f32da4451c797e4a70196a1469eaf0e298ef26881",
+      "size_bytes": 972913,
+      "training_commit": "6d82dc486c1f168a259cbb64bd74f698e16a32f0",
+      "freeze_tag": "vision-freeze-1",
+      "freeze_commit": "8612c33e6b5b036c5e03d7f4b6ad2de208c84f64",
+      "label": "trained on synthetic sketches, not real handwriting"
+    },
+    "checkpoints_colab/nlu_v1/demo_tfidf_char_logreg.joblib": {
+      "role": "nlu_parser",
+      "sha256": "cad6da5c1b6347946caa45103ab54079df11e2a611538b075e7c67e229587b06",
+      "size_bytes": 42505,
+      "training_commit": "68bc12cc0e3cff8c016889e4f8d9fe66fa9adfff",
+      "model_code_commit": "74037e1c52fdd385486c254874086e98bd0af146",
+      "label": "prototype parser, trained on synthetic commands"
+    }
+  }
+}

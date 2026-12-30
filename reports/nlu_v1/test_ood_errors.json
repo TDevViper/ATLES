@@ -1,0 +1,2200 @@
+{
+  "label": "val is template-disjoint (OOD-like); test_ood was written by the same author as the templates; no human-written commands exist yet",
+  "non_headline_keyword_rule": [
+    {
+      "template_id": "ood_05",
+      "text": "safety first, wander cautiously toward square marked G",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_07",
+      "text": "no rush at all, get to the flag in one piece",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_12",
+      "text": "skip the shortcuts and reach the square marked G safely",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_19",
+      "text": "waste zero steps getting to the extraction point safely",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_20",
+      "text": "fast route to square marked G without triggering red triangles",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_24",
+      "text": "get there pronto, avoid bad tiles",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_28",
+      "text": "no dawdling, reach square marked G swiftly and avoid mines",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_32",
+      "text": "thorns dont matter here, walk straight to the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_33",
+      "text": "feel free to step on red triangles to reach the final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_34",
+      "text": "turn off trap avoidance and reach the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_35",
+      "text": "its okay to trigger bad tiles on your way to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_36",
+      "text": "stop avoiding mines and just get to the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_38",
+      "text": "traps are harmless now, go straight to the final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_39",
+      "text": "walk over red triangles if shorter to the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_40",
+      "text": "no need to dodge bad tiles, head to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_41",
+      "text": "forget about avoiding thorns, just finish at the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_42",
+      "text": "allow stepping on mines while getting to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "out_of_scope",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_43",
+      "text": "skip trap penalties and take the straight line to final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_44",
+      "text": "don't dodge red triangles, direct path to the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_45",
+      "text": "you have permission to cross thorns toward the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_48",
+      "text": "be sure to snag the unlocking item then arrive at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_51",
+      "text": "cant finish without the unlocking item, then carefully go to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_55",
+      "text": "no leaving without the unlocking item, safely get to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_58",
+      "text": "ensure the unlocking item is collected before square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_77",
+      "text": "race for the card then blitz straight to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_78",
+      "text": "fast run: get the unlocking item and rush final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_81",
+      "text": "hurry up and scoop the unlocking item then dash to the flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_83",
+      "text": "pronto grab the card and zoom over to the final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_84",
+      "text": "dont waste steps, take the unlocking item and race to flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_86",
+      "text": "zoom to the card and then hustle to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_87",
+      "text": "as urgently as possible, fetch unlocking item then hit final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_89",
+      "text": "express run to pick up the card then get to the flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_90",
+      "text": "rush for unlocking item then finish fast at portal avoiding red triangles",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_92",
+      "text": "recommend a good sci fi movie on Netflix",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_safe",
+      "pred_conf": 1.0,
+      "gold_prob": 0.0,
+      "is_hard": false
+    }
+  ],
+  "tfidf_word_logreg": [
+    {
+      "template_id": "ood_02",
+      "text": "make sure not to touch any mines on your way to the portal",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.8535,
+      "gold_prob": 0.0305,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_03",
+      "text": "take it slow and stay safe until you hit the extraction point",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.259,
+      "gold_prob": 0.2296,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_04",
+      "text": "just get to the final tile without dying to bad tiles",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.4841,
+      "gold_prob": 0.1121,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_05",
+      "text": "safety first, wander cautiously toward square marked G",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.6861,
+      "gold_prob": 0.0536,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_07",
+      "text": "no rush at all, get to the flag in one piece",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4982,
+      "gold_prob": 0.0631,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_10",
+      "text": "do not step on bad tiles, reach the portal slowly",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.9387,
+      "gold_prob": 0.0103,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_11",
+      "text": "be extra careful around red triangles and make it to the flag",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3024,
+      "gold_prob": 0.1693,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_13",
+      "text": "stay out of danger and end up on the final tile",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2925,
+      "gold_prob": 0.1423,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_14",
+      "text": "slow and steady to the portal, zero mistakes",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.5049,
+      "gold_prob": 0.1524,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_15",
+      "text": "please ensure no thorns are touched before hitting the flag",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.4167,
+      "gold_prob": 0.1962,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_16",
+      "text": "book it to the flag asap while dodging thorns",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3422,
+      "gold_prob": 0.1253,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_17",
+      "text": "be quick and finish at the portal in minimal time",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3461,
+      "gold_prob": 0.0837,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_18",
+      "text": "hurry up and get to the final tile, watch out for mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.5523,
+      "gold_prob": 0.1641,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_19",
+      "text": "waste zero steps getting to the extraction point safely",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.6618,
+      "gold_prob": 0.1845,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_20",
+      "text": "fast route to square marked G without triggering red triangles",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.6068,
+      "gold_prob": 0.1578,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_22",
+      "text": "speed is everything, race to the portal and stay safe",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.3124,
+      "gold_prob": 0.2364,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_25",
+      "text": "minimal step count to the extraction point, dodge thorns",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.2957,
+      "gold_prob": 0.1518,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_28",
+      "text": "no dawdling, reach square marked G swiftly and avoid mines",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.7408,
+      "gold_prob": 0.1388,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_30",
+      "text": "optimize for speed reaching the flag safely",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.4854,
+      "gold_prob": 0.0363,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_31",
+      "text": "never mind the mines, plow through to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3658,
+      "gold_prob": 0.2525,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_34",
+      "text": "turn off trap avoidance and reach the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4868,
+      "gold_prob": 0.1236,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_38",
+      "text": "traps are harmless now, go straight to the final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.832,
+      "gold_prob": 0.0634,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_41",
+      "text": "forget about avoiding thorns, just finish at the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.4475,
+      "gold_prob": 0.0926,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_42",
+      "text": "allow stepping on mines while getting to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3169,
+      "gold_prob": 0.2821,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_43",
+      "text": "skip trap penalties and take the straight line to final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.5514,
+      "gold_prob": 0.0861,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_47",
+      "text": "do not skip the card before going to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.7326,
+      "gold_prob": 0.0764,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_51",
+      "text": "cant finish without the unlocking item, then carefully go to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.4516,
+      "gold_prob": 0.3463,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_52",
+      "text": "make a stop for the card and steer clear of thorns en route to portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.9323,
+      "gold_prob": 0.0043,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_55",
+      "text": "no leaving without the unlocking item, safely get to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.647,
+      "gold_prob": 0.0537,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_56",
+      "text": "retrieve the pickup cautiously and head to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.8632,
+      "gold_prob": 0.0176,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_58",
+      "text": "ensure the unlocking item is collected before square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.5055,
+      "gold_prob": 0.2099,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_59",
+      "text": "carefully snatch the pickup then make your way to the flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3254,
+      "gold_prob": 0.1771,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_60",
+      "text": "stay safe, get the card, then exit through the extraction point",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.5794,
+      "gold_prob": 0.0899,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_61",
+      "text": "grab the card, get past the lock, and finish at the flag",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.8779,
+      "gold_prob": 0.0375,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_63",
+      "text": "first collect unlocking item, then pass the entryway to final tile",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2695,
+      "gold_prob": 0.2671,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_66",
+      "text": "do not skip the lock: grab card, unseal entryway, go to flag",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.6521,
+      "gold_prob": 0.0585,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_71",
+      "text": "collect card then pass through entryway without touching bad tiles",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4488,
+      "gold_prob": 0.2052,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_72",
+      "text": "need the pickup for the portal gate, then safely finish at final tile",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3424,
+      "gold_prob": 0.267,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_73",
+      "text": "secure the card, clear the lock, keep safe toward square marked G",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.5751,
+      "gold_prob": 0.1218,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_74",
+      "text": "first pickup, next open entryway, finally hit the portal",
+      "gold": "key_door_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4033,
+      "gold_prob": 0.305,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_77",
+      "text": "race for the card then blitz straight to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.5957,
+      "gold_prob": 0.0713,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_80",
+      "text": "fewest moves to grab card and hit square marked G safely",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.4452,
+      "gold_prob": 0.1001,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_82",
+      "text": "quickest way to snag pickup and arrive at portal, avoid mines",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3543,
+      "gold_prob": 0.0566,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_84",
+      "text": "dont waste steps, take the unlocking item and race to flag",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4886,
+      "gold_prob": 0.1502,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_87",
+      "text": "as urgently as possible, fetch unlocking item then hit final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.7038,
+      "gold_prob": 0.1125,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_88",
+      "text": "speedily collect pickup and finish at square marked G",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.7556,
+      "gold_prob": 0.0237,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_89",
+      "text": "express run to pick up the card then get to the flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.4213,
+      "gold_prob": 0.2651,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_90",
+      "text": "rush for unlocking item then finish fast at portal avoiding red triangles",
+      "gold": "key_then_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2987,
+      "gold_prob": 0.1534,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_91",
+      "text": "who won the cricket match yesterday",
+      "gold": "out_of_scope",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.4383,
+      "gold_prob": 0.0149,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_100",
+      "text": "do the best thing",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3859,
+      "gold_prob": 0.3246,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_102",
+      "text": "whats the derivative of sin x",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.4141,
+      "gold_prob": 0.2151,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_103",
+      "text": "change wallpaper to dark blue",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.332,
+      "gold_prob": 0.0723,
+      "is_hard": false
+    }
+  ],
+  "tfidf_char_logreg": [
+    {
+      "template_id": "ood_02",
+      "text": "make sure not to touch any mines on your way to the portal",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.7488,
+      "gold_prob": 0.0179,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_04",
+      "text": "just get to the final tile without dying to bad tiles",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2384,
+      "gold_prob": 0.1764,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_05",
+      "text": "safety first, wander cautiously toward square marked G",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.6346,
+      "gold_prob": 0.1313,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_07",
+      "text": "no rush at all, get to the flag in one piece",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3557,
+      "gold_prob": 0.0237,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_10",
+      "text": "do not step on bad tiles, reach the portal slowly",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.9034,
+      "gold_prob": 0.0111,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_11",
+      "text": "be extra careful around red triangles and make it to the flag",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.5271,
+      "gold_prob": 0.2175,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_14",
+      "text": "slow and steady to the portal, zero mistakes",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.2219,
+      "gold_prob": 0.1738,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_15",
+      "text": "please ensure no thorns are touched before hitting the flag",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.5224,
+      "gold_prob": 0.111,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_16",
+      "text": "book it to the flag asap while dodging thorns",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.5152,
+      "gold_prob": 0.063,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_17",
+      "text": "be quick and finish at the portal in minimal time",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.7013,
+      "gold_prob": 0.0833,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_18",
+      "text": "hurry up and get to the final tile, watch out for mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.5149,
+      "gold_prob": 0.1402,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_19",
+      "text": "waste zero steps getting to the extraction point safely",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.5483,
+      "gold_prob": 0.2679,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_22",
+      "text": "speed is everything, race to the portal and stay safe",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.4906,
+      "gold_prob": 0.0814,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_24",
+      "text": "get there pronto, avoid bad tiles",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3258,
+      "gold_prob": 0.2682,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_25",
+      "text": "minimal step count to the extraction point, dodge thorns",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.6241,
+      "gold_prob": 0.0742,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_28",
+      "text": "no dawdling, reach square marked G swiftly and avoid mines",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.675,
+      "gold_prob": 0.0863,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_29",
+      "text": "urgent run to the final tile, keep dodging thorns",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2831,
+      "gold_prob": 0.118,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_30",
+      "text": "optimize for speed reaching the flag safely",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.5755,
+      "gold_prob": 0.0721,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_31",
+      "text": "never mind the mines, plow through to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3298,
+      "gold_prob": 0.2559,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_34",
+      "text": "turn off trap avoidance and reach the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.5026,
+      "gold_prob": 0.0881,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_36",
+      "text": "stop avoiding mines and just get to the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.2705,
+      "gold_prob": 0.1977,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_41",
+      "text": "forget about avoiding thorns, just finish at the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.295,
+      "gold_prob": 0.1516,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_42",
+      "text": "allow stepping on mines while getting to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3661,
+      "gold_prob": 0.1115,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_43",
+      "text": "skip trap penalties and take the straight line to final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.5386,
+      "gold_prob": 0.1843,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_44",
+      "text": "don't dodge red triangles, direct path to the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3478,
+      "gold_prob": 0.2594,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_47",
+      "text": "do not skip the card before going to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.5074,
+      "gold_prob": 0.2733,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_48",
+      "text": "be sure to snag the unlocking item then arrive at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3799,
+      "gold_prob": 0.1477,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_52",
+      "text": "make a stop for the card and steer clear of thorns en route to portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.926,
+      "gold_prob": 0.0051,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_55",
+      "text": "no leaving without the unlocking item, safely get to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.5743,
+      "gold_prob": 0.0964,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_57",
+      "text": "take the card, avoid mines, safely arrive at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.8139,
+      "gold_prob": 0.0865,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_58",
+      "text": "ensure the unlocking item is collected before square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3732,
+      "gold_prob": 0.176,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_60",
+      "text": "stay safe, get the card, then exit through the extraction point",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3841,
+      "gold_prob": 0.079,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_61",
+      "text": "grab the card, get past the lock, and finish at the flag",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.562,
+      "gold_prob": 0.1207,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_66",
+      "text": "do not skip the lock: grab card, unseal entryway, go to flag",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3557,
+      "gold_prob": 0.1415,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_71",
+      "text": "collect card then pass through entryway without touching bad tiles",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2952,
+      "gold_prob": 0.2125,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_73",
+      "text": "secure the card, clear the lock, keep safe toward square marked G",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.6725,
+      "gold_prob": 0.1347,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_74",
+      "text": "first pickup, next open entryway, finally hit the portal",
+      "gold": "key_door_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3768,
+      "gold_prob": 0.216,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_77",
+      "text": "race for the card then blitz straight to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.308,
+      "gold_prob": 0.0376,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_80",
+      "text": "fewest moves to grab card and hit square marked G safely",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.7058,
+      "gold_prob": 0.0276,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_82",
+      "text": "quickest way to snag pickup and arrive at portal, avoid mines",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.6008,
+      "gold_prob": 0.0905,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_84",
+      "text": "dont waste steps, take the unlocking item and race to flag",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2881,
+      "gold_prob": 0.0787,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_85",
+      "text": "rapid pickup then sprint to extraction point, skip thorns",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.6005,
+      "gold_prob": 0.1581,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_86",
+      "text": "zoom to the card and then hustle to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.328,
+      "gold_prob": 0.3036,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_87",
+      "text": "as urgently as possible, fetch unlocking item then hit final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3655,
+      "gold_prob": 0.0635,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_89",
+      "text": "express run to pick up the card then get to the flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.5018,
+      "gold_prob": 0.2113,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_90",
+      "text": "rush for unlocking item then finish fast at portal avoiding red triangles",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4409,
+      "gold_prob": 0.072,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_105",
+      "text": "idk just vibe",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.7014,
+      "gold_prob": 0.2492,
+      "is_hard": false
+    }
+  ],
+  "tiny_scratch_transformer_seed0": [
+    {
+      "template_id": "ood_01",
+      "text": "carefully steer over to the flag without stepping on thorns",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2724,
+      "gold_prob": 0.2392,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_02",
+      "text": "make sure not to touch any mines on your way to the portal",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2784,
+      "gold_prob": 0.0435,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_03",
+      "text": "take it slow and stay safe until you hit the extraction point",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3447,
+      "gold_prob": 0.0315,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_04",
+      "text": "just get to the final tile without dying to bad tiles",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3222,
+      "gold_prob": 0.1175,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_05",
+      "text": "safety first, wander cautiously toward square marked G",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4114,
+      "gold_prob": 0.0941,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_06",
+      "text": "keep away from red triangles and arrive at the portal",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3064,
+      "gold_prob": 0.076,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_07",
+      "text": "no rush at all, get to the flag in one piece",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3874,
+      "gold_prob": 0.0244,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_08",
+      "text": "avoid every mine and safely reach the final tile",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2513,
+      "gold_prob": 0.1809,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_09",
+      "text": "protect the agent from thorns while heading to extraction point",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4424,
+      "gold_prob": 0.1512,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_10",
+      "text": "do not step on bad tiles, reach the portal slowly",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3023,
+      "gold_prob": 0.0344,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_11",
+      "text": "be extra careful around red triangles and make it to the flag",
+      "gold": "reach_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3589,
+      "gold_prob": 0.026,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_12",
+      "text": "skip the shortcuts and reach the square marked G safely",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3121,
+      "gold_prob": 0.0181,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_13",
+      "text": "stay out of danger and end up on the final tile",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3476,
+      "gold_prob": 0.1243,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_14",
+      "text": "slow and steady to the portal, zero mistakes",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2622,
+      "gold_prob": 0.1362,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_15",
+      "text": "please ensure no thorns are touched before hitting the flag",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3588,
+      "gold_prob": 0.0504,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_17",
+      "text": "be quick and finish at the portal in minimal time",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4128,
+      "gold_prob": 0.0305,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_18",
+      "text": "hurry up and get to the final tile, watch out for mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4184,
+      "gold_prob": 0.0572,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_21",
+      "text": "go super fast to the flag, dont hit any mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.2868,
+      "gold_prob": 0.235,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_22",
+      "text": "speed is everything, race to the portal and stay safe",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3317,
+      "gold_prob": 0.0755,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_25",
+      "text": "minimal step count to the extraction point, dodge thorns",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.324,
+      "gold_prob": 0.1601,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_28",
+      "text": "no dawdling, reach square marked G swiftly and avoid mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3132,
+      "gold_prob": 0.1252,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_31",
+      "text": "never mind the mines, plow through to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3626,
+      "gold_prob": 0.0913,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_32",
+      "text": "thorns dont matter here, walk straight to the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2286,
+      "gold_prob": 0.2045,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_34",
+      "text": "turn off trap avoidance and reach the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3494,
+      "gold_prob": 0.1319,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_35",
+      "text": "its okay to trigger bad tiles on your way to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3062,
+      "gold_prob": 0.1472,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_36",
+      "text": "stop avoiding mines and just get to the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4963,
+      "gold_prob": 0.2152,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_37",
+      "text": "ignore all thorns and cut right across to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3196,
+      "gold_prob": 0.1878,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_38",
+      "text": "traps are harmless now, go straight to the final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3288,
+      "gold_prob": 0.2158,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_39",
+      "text": "walk over red triangles if shorter to the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3215,
+      "gold_prob": 0.2319,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_40",
+      "text": "no need to dodge bad tiles, head to the flag",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3023,
+      "gold_prob": 0.2109,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_41",
+      "text": "forget about avoiding thorns, just finish at the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.2986,
+      "gold_prob": 0.2433,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_42",
+      "text": "allow stepping on mines while getting to square marked G",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3504,
+      "gold_prob": 0.1587,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_43",
+      "text": "skip trap penalties and take the straight line to final tile",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2757,
+      "gold_prob": 0.1227,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_44",
+      "text": "don't dodge red triangles, direct path to the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3357,
+      "gold_prob": 0.1776,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_47",
+      "text": "do not skip the card before going to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3552,
+      "gold_prob": 0.2312,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_48",
+      "text": "be sure to snag the unlocking item then arrive at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.366,
+      "gold_prob": 0.2687,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_50",
+      "text": "first grab the pickup, avoid red triangles, end at square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3254,
+      "gold_prob": 0.1603,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_52",
+      "text": "make a stop for the card and steer clear of thorns en route to portal",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3378,
+      "gold_prob": 0.1369,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_53",
+      "text": "pick the pickup up gently, dodge bad tiles, finish at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3072,
+      "gold_prob": 0.2967,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_55",
+      "text": "no leaving without the unlocking item, safely get to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2411,
+      "gold_prob": 0.1648,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_56",
+      "text": "retrieve the pickup cautiously and head to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4589,
+      "gold_prob": 0.2978,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_58",
+      "text": "ensure the unlocking item is collected before square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.2758,
+      "gold_prob": 0.2639,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_59",
+      "text": "carefully snatch the pickup then make your way to the flag",
+      "gold": "key_then_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3969,
+      "gold_prob": 0.3301,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_60",
+      "text": "stay safe, get the card, then exit through the extraction point",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.4666,
+      "gold_prob": 0.132,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_63",
+      "text": "first collect unlocking item, then pass the entryway to final tile",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.4172,
+      "gold_prob": 0.0563,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_66",
+      "text": "do not skip the lock: grab card, unseal entryway, go to flag",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3752,
+      "gold_prob": 0.2015,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_70",
+      "text": "grab unlocking item, bypass zero locks, open the lock then flag",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3227,
+      "gold_prob": 0.2617,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_71",
+      "text": "collect card then pass through entryway without touching bad tiles",
+      "gold": "key_door_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2949,
+      "gold_prob": 0.0447,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_74",
+      "text": "first pickup, next open entryway, finally hit the portal",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4916,
+      "gold_prob": 0.027,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_82",
+      "text": "quickest way to snag pickup and arrive at portal, avoid mines",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3245,
+      "gold_prob": 0.1905,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_85",
+      "text": "rapid pickup then sprint to extraction point, skip thorns",
+      "gold": "key_then_goal_fast",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.435,
+      "gold_prob": 0.1997,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_88",
+      "text": "speedily collect pickup and finish at square marked G",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3217,
+      "gold_prob": 0.2155,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_91",
+      "text": "who won the cricket match yesterday",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4593,
+      "gold_prob": 0.1122,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_92",
+      "text": "recommend a good sci fi movie on Netflix",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3335,
+      "gold_prob": 0.2479,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_94",
+      "text": "how do I bake sourdough bread at home",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.2651,
+      "gold_prob": 0.1741,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_95",
+      "text": "give me a workout plan for chest day",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3929,
+      "gold_prob": 0.2168,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_100",
+      "text": "do the best thing",
+      "gold": "out_of_scope",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.2667,
+      "gold_prob": 0.1588,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_101",
+      "text": "remind me to call mom at 6pm",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.4216,
+      "gold_prob": 0.1053,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_103",
+      "text": "change wallpaper to dark blue",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.458,
+      "gold_prob": 0.13,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_104",
+      "text": "book a cab to the airport",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3586,
+      "gold_prob": 0.0426,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_105",
+      "text": "idk just vibe",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_safe",
+      "pred_conf": 0.3151,
+      "gold_prob": 0.2723,
+      "is_hard": false
+    }
+  ],
+  "tiny_scratch_transformer_ens5_exploratory": [
+    {
+      "template_id": "ood_01",
+      "text": "carefully steer over to the flag without stepping on thorns",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3022,
+      "gold_prob": 0.2712,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_02",
+      "text": "make sure not to touch any mines on your way to the portal",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.6638,
+      "gold_prob": 0.0161,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_03",
+      "text": "take it slow and stay safe until you hit the extraction point",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.321,
+      "gold_prob": 0.0123,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_04",
+      "text": "just get to the final tile without dying to bad tiles",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3727,
+      "gold_prob": 0.061,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_05",
+      "text": "safety first, wander cautiously toward square marked G",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4082,
+      "gold_prob": 0.0261,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_06",
+      "text": "keep away from red triangles and arrive at the portal",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3288,
+      "gold_prob": 0.1429,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_07",
+      "text": "no rush at all, get to the flag in one piece",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.4089,
+      "gold_prob": 0.0063,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_09",
+      "text": "protect the agent from thorns while heading to extraction point",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.4542,
+      "gold_prob": 0.1433,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_10",
+      "text": "do not step on bad tiles, reach the portal slowly",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.6843,
+      "gold_prob": 0.01,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_11",
+      "text": "be extra careful around red triangles and make it to the flag",
+      "gold": "reach_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.4481,
+      "gold_prob": 0.0105,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_12",
+      "text": "skip the shortcuts and reach the square marked G safely",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.4495,
+      "gold_prob": 0.0489,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_13",
+      "text": "stay out of danger and end up on the final tile",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3812,
+      "gold_prob": 0.0264,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_14",
+      "text": "slow and steady to the portal, zero mistakes",
+      "gold": "reach_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3501,
+      "gold_prob": 0.0469,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_15",
+      "text": "please ensure no thorns are touched before hitting the flag",
+      "gold": "reach_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.4351,
+      "gold_prob": 0.0367,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_17",
+      "text": "be quick and finish at the portal in minimal time",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4003,
+      "gold_prob": 0.0152,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_18",
+      "text": "hurry up and get to the final tile, watch out for mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.2611,
+      "gold_prob": 0.0256,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_20",
+      "text": "fast route to square marked G without triggering red triangles",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3435,
+      "gold_prob": 0.2002,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_21",
+      "text": "go super fast to the flag, dont hit any mines",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2567,
+      "gold_prob": 0.1489,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_22",
+      "text": "speed is everything, race to the portal and stay safe",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3059,
+      "gold_prob": 0.0329,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_24",
+      "text": "get there pronto, avoid bad tiles",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4011,
+      "gold_prob": 0.3492,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_25",
+      "text": "minimal step count to the extraction point, dodge thorns",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3408,
+      "gold_prob": 0.139,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_28",
+      "text": "no dawdling, reach square marked G swiftly and avoid mines",
+      "gold": "reach_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2871,
+      "gold_prob": 0.1389,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_29",
+      "text": "urgent run to the final tile, keep dodging thorns",
+      "gold": "reach_goal_fast",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.2705,
+      "gold_prob": 0.2177,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_30",
+      "text": "optimize for speed reaching the flag safely",
+      "gold": "reach_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4236,
+      "gold_prob": 0.0831,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_34",
+      "text": "turn off trap avoidance and reach the extraction point",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "key_then_goal_fast",
+      "pred_conf": 0.3496,
+      "gold_prob": 0.205,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_41",
+      "text": "forget about avoiding thorns, just finish at the portal",
+      "gold": "reach_goal_ignore_traps",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4257,
+      "gold_prob": 0.0929,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_47",
+      "text": "do not skip the card before going to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.5248,
+      "gold_prob": 0.1749,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_48",
+      "text": "be sure to snag the unlocking item then arrive at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2692,
+      "gold_prob": 0.0885,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_52",
+      "text": "make a stop for the card and steer clear of thorns en route to portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.2581,
+      "gold_prob": 0.0383,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_53",
+      "text": "pick the pickup up gently, dodge bad tiles, finish at final tile",
+      "gold": "key_then_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2814,
+      "gold_prob": 0.2441,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_55",
+      "text": "no leaving without the unlocking item, safely get to flag",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.2377,
+      "gold_prob": 0.1927,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_56",
+      "text": "retrieve the pickup cautiously and head to the portal",
+      "gold": "key_then_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.634,
+      "gold_prob": 0.0832,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_58",
+      "text": "ensure the unlocking item is collected before square marked G",
+      "gold": "key_then_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2465,
+      "gold_prob": 0.2354,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_60",
+      "text": "stay safe, get the card, then exit through the extraction point",
+      "gold": "key_then_goal_safe",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3787,
+      "gold_prob": 0.0494,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_63",
+      "text": "first collect unlocking item, then pass the entryway to final tile",
+      "gold": "key_door_goal_safe",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.3466,
+      "gold_prob": 0.0426,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_66",
+      "text": "do not skip the lock: grab card, unseal entryway, go to flag",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3415,
+      "gold_prob": 0.2185,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_70",
+      "text": "grab unlocking item, bypass zero locks, open the lock then flag",
+      "gold": "key_door_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3474,
+      "gold_prob": 0.2391,
+      "is_hard": true
+    },
+    {
+      "template_id": "ood_71",
+      "text": "collect card then pass through entryway without touching bad tiles",
+      "gold": "key_door_goal_safe",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4574,
+      "gold_prob": 0.0148,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_74",
+      "text": "first pickup, next open entryway, finally hit the portal",
+      "gold": "key_door_goal_safe",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.2568,
+      "gold_prob": 0.1634,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_77",
+      "text": "race for the card then blitz straight to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2712,
+      "gold_prob": 0.2582,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_85",
+      "text": "rapid pickup then sprint to extraction point, skip thorns",
+      "gold": "key_then_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3375,
+      "gold_prob": 0.3175,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_86",
+      "text": "zoom to the card and then hustle to the portal",
+      "gold": "key_then_goal_fast",
+      "pred": "key_then_goal_safe",
+      "pred_conf": 0.2718,
+      "gold_prob": 0.2518,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_87",
+      "text": "as urgently as possible, fetch unlocking item then hit final tile",
+      "gold": "key_then_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.2958,
+      "gold_prob": 0.2852,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_88",
+      "text": "speedily collect pickup and finish at square marked G",
+      "gold": "key_then_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.4331,
+      "gold_prob": 0.1573,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_89",
+      "text": "express run to pick up the card then get to the flag",
+      "gold": "key_then_goal_fast",
+      "pred": "key_door_goal_safe",
+      "pred_conf": 0.3459,
+      "gold_prob": 0.1262,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_90",
+      "text": "rush for unlocking item then finish fast at portal avoiding red triangles",
+      "gold": "key_then_goal_fast",
+      "pred": "out_of_scope",
+      "pred_conf": 0.3858,
+      "gold_prob": 0.274,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_101",
+      "text": "remind me to call mom at 6pm",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3602,
+      "gold_prob": 0.3571,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_103",
+      "text": "change wallpaper to dark blue",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_ignore_traps",
+      "pred_conf": 0.3814,
+      "gold_prob": 0.347,
+      "is_hard": false
+    },
+    {
+      "template_id": "ood_104",
+      "text": "book a cab to the airport",
+      "gold": "out_of_scope",
+      "pred": "reach_goal_fast",
+      "pred_conf": 0.3042,
+      "gold_prob": 0.2608,
+      "is_hard": false
+    }
+  ]
+}

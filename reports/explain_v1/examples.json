@@ -1,0 +1,718 @@
+[
+  {
+    "map_id": "keys_doors_val_keys_doors_f0050_v00",
+    "seed": 0,
+    "difficulty": "keys_doors",
+    "archetype": "locked_room",
+    "failure_category": "success",
+    "cause_known": true,
+    "ent_steps_used": 10,
+    "would_abstain_by_ent_first10": false,
+    "explanation": {
+      "text": "The agent collected the key, opened the door, and reached the goal in 22 steps. The step log records 7 revisits, 1 immediate reversal, and 0 blocked moves. The A* plan length is 22 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.237, which is at or below the threshold 0.278. No follow-up is suggested for this run.",
+      "outcome": "goal",
+      "failure_category": "success",
+      "cause_known": true,
+      "suggestion": "No follow-up is suggested for this run.",
+      "sentences": [
+        {
+          "text": "The agent collected the key, opened the door, and reached the goal in 22 steps.",
+          "fact_keys": [
+            "outcome",
+            "steps",
+            "collected_key",
+            "opened_door"
+          ],
+          "stated_numbers": {
+            "steps": "22"
+          }
+        },
+        {
+          "text": "The step log records 7 revisits, 1 immediate reversal, and 0 blocked moves.",
+          "fact_keys": [
+            "revisit_count",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "revisit_count": "7",
+            "backtrack_count": "1",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The A* plan length is 22 steps, giving a length ratio of 1.00x.",
+          "fact_keys": [
+            "outcome",
+            "astar_steps",
+            "path_length_ratio"
+          ],
+          "stated_numbers": {
+            "astar_steps": "22",
+            "path_length_ratio": "1.00"
+          }
+        },
+        {
+          "text": "Ensemble entropy over the first 10 visited states was 0.237, which is at or below the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "10",
+            "ent_first10": "0.237",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "No follow-up is suggested for this run.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "keys_doors_val_keys_doors_f0050_v00",
+        "difficulty": "keys_doors",
+        "outcome": "goal",
+        "failure_category": "success",
+        "cause_known": true,
+        "steps": 22,
+        "max_steps": 100,
+        "final_pos": [
+          8,
+          8
+        ],
+        "astar_solvable": true,
+        "astar_steps": 22,
+        "path_length_ratio": 1.0,
+        "max_cell_visits": 2,
+        "most_visited_cell": [
+          5,
+          4
+        ],
+        "cycle_distinct_cells": 7,
+        "revisit_count": 7,
+        "backtrack_count": 1,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": true,
+        "map_has_door": true,
+        "collected_key": true,
+        "opened_door": true,
+        "hit_trap": false,
+        "hit_hazard": false,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.2369496077299118,
+        "ent_steps_used": 10,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 1
+      }
+    }
+  },
+  {
+    "map_id": "static_maze_val_static_maze_f0050_v00",
+    "seed": 0,
+    "difficulty": "static_maze",
+    "archetype": "corridor_h",
+    "failure_category": "success",
+    "cause_known": true,
+    "ent_steps_used": 10,
+    "would_abstain_by_ent_first10": false,
+    "explanation": {
+      "text": "The agent reached the goal in 12 steps. The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves. The A* plan length is 12 steps, giving a length ratio of 1.00x. Ensemble entropy over the first 10 visited states was 0.268, which is at or below the threshold 0.278. No follow-up is suggested for this run.",
+      "outcome": "goal",
+      "failure_category": "success",
+      "cause_known": true,
+      "suggestion": "No follow-up is suggested for this run.",
+      "sentences": [
+        {
+          "text": "The agent reached the goal in 12 steps.",
+          "fact_keys": [
+            "outcome",
+            "steps"
+          ],
+          "stated_numbers": {
+            "steps": "12"
+          }
+        },
+        {
+          "text": "The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves.",
+          "fact_keys": [
+            "revisit_count",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "revisit_count": "0",
+            "backtrack_count": "0",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The A* plan length is 12 steps, giving a length ratio of 1.00x.",
+          "fact_keys": [
+            "outcome",
+            "astar_steps",
+            "path_length_ratio"
+          ],
+          "stated_numbers": {
+            "astar_steps": "12",
+            "path_length_ratio": "1.00"
+          }
+        },
+        {
+          "text": "Ensemble entropy over the first 10 visited states was 0.268, which is at or below the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "10",
+            "ent_first10": "0.268",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "No follow-up is suggested for this run.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "static_maze_val_static_maze_f0050_v00",
+        "difficulty": "static_maze",
+        "outcome": "goal",
+        "failure_category": "success",
+        "cause_known": true,
+        "steps": 12,
+        "max_steps": 100,
+        "final_pos": [
+          5,
+          7
+        ],
+        "astar_solvable": true,
+        "astar_steps": 12,
+        "path_length_ratio": 1.0,
+        "max_cell_visits": 1,
+        "most_visited_cell": [
+          1,
+          1
+        ],
+        "cycle_distinct_cells": 0,
+        "revisit_count": 0,
+        "backtrack_count": 0,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": false,
+        "map_has_door": false,
+        "collected_key": false,
+        "opened_door": false,
+        "hit_trap": false,
+        "hit_hazard": false,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.2682885229587555,
+        "ent_steps_used": 10,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 0
+      }
+    }
+  },
+  {
+    "map_id": "static_maze_val_static_maze_f0051_v02",
+    "seed": 0,
+    "difficulty": "static_maze",
+    "archetype": "pillars",
+    "failure_category": "timeout_loop",
+    "cause_known": true,
+    "ent_steps_used": 10,
+    "would_abstain_by_ent_first10": true,
+    "explanation": {
+      "text": "The episode ended at the step limit of 100 steps without reaching the goal. The agent visited cell (7, 7) 26 times, cycled through 4 distinct cells, and recorded 0 immediate reversals and 0 blocked moves. The run took 100 steps, and the A* plan length is 8 steps. Ensemble entropy over the first 10 visited states was 0.498, which is above the threshold 0.278. One option is to collect a demonstration starting from the repeated cell.",
+      "outcome": "timeout",
+      "failure_category": "timeout_loop",
+      "cause_known": true,
+      "suggestion": "One option is to collect a demonstration starting from the repeated cell.",
+      "sentences": [
+        {
+          "text": "The episode ended at the step limit of 100 steps without reaching the goal.",
+          "fact_keys": [
+            "outcome",
+            "steps",
+            "max_steps"
+          ],
+          "stated_numbers": {
+            "steps": "100",
+            "max_steps": "100"
+          }
+        },
+        {
+          "text": "The agent visited cell (7, 7) 26 times, cycled through 4 distinct cells, and recorded 0 immediate reversals and 0 blocked moves.",
+          "fact_keys": [
+            "max_cell_visits",
+            "most_visited_cell",
+            "cycle_distinct_cells",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "max_cell_visits": "26",
+            "most_visited_cell": "(7, 7)",
+            "cycle_distinct_cells": "4",
+            "backtrack_count": "0",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The run took 100 steps, and the A* plan length is 8 steps.",
+          "fact_keys": [
+            "steps",
+            "astar_steps"
+          ],
+          "stated_numbers": {
+            "steps": "100",
+            "astar_steps": "8"
+          }
+        },
+        {
+          "text": "Ensemble entropy over the first 10 visited states was 0.498, which is above the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "10",
+            "ent_first10": "0.498",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "One option is to collect a demonstration starting from the repeated cell.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "static_maze_val_static_maze_f0051_v02",
+        "difficulty": "static_maze",
+        "outcome": "timeout",
+        "failure_category": "timeout_loop",
+        "cause_known": true,
+        "steps": 100,
+        "max_steps": 100,
+        "final_pos": [
+          7,
+          7
+        ],
+        "astar_solvable": true,
+        "astar_steps": 8,
+        "path_length_ratio": null,
+        "max_cell_visits": 26,
+        "most_visited_cell": [
+          7,
+          7
+        ],
+        "cycle_distinct_cells": 4,
+        "revisit_count": 97,
+        "backtrack_count": 0,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": false,
+        "map_has_door": false,
+        "collected_key": false,
+        "opened_door": false,
+        "hit_trap": false,
+        "hit_hazard": false,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.497772216796875,
+        "ent_steps_used": 10,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 0
+      }
+    }
+  },
+  {
+    "map_id": "moving_hazards_val_moving_hazards_f0050_v00",
+    "seed": 0,
+    "difficulty": "moving_hazards",
+    "archetype": "pillars",
+    "failure_category": "hazard_hit",
+    "cause_known": true,
+    "ent_steps_used": 4,
+    "would_abstain_by_ent_first10": true,
+    "explanation": {
+      "text": "The agent collided with a moving hazard at (5, 5) after 4 steps. The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves. The run took 4 steps, and the A* plan length is 10 steps. Ensemble entropy over 4 visited states (fewer than 10 steps) was 0.636, which is above the threshold 0.278. One option is to add demonstrations showing waiting or routing around moving hazard steps.",
+      "outcome": "hazard",
+      "failure_category": "hazard_hit",
+      "cause_known": true,
+      "suggestion": "One option is to add demonstrations showing waiting or routing around moving hazard steps.",
+      "sentences": [
+        {
+          "text": "The agent collided with a moving hazard at (5, 5) after 4 steps.",
+          "fact_keys": [
+            "outcome",
+            "steps",
+            "final_pos"
+          ],
+          "stated_numbers": {
+            "steps": "4",
+            "final_pos": "(5, 5)"
+          }
+        },
+        {
+          "text": "The step log records 0 revisits, 0 immediate reversals, and 0 blocked moves.",
+          "fact_keys": [
+            "revisit_count",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "revisit_count": "0",
+            "backtrack_count": "0",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The run took 4 steps, and the A* plan length is 10 steps.",
+          "fact_keys": [
+            "steps",
+            "astar_steps"
+          ],
+          "stated_numbers": {
+            "steps": "4",
+            "astar_steps": "10"
+          }
+        },
+        {
+          "text": "Ensemble entropy over 4 visited states (fewer than 10 steps) was 0.636, which is above the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "4",
+            "ent_first10": "0.636",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "One option is to add demonstrations showing waiting or routing around moving hazard steps.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "moving_hazards_val_moving_hazards_f0050_v00",
+        "difficulty": "moving_hazards",
+        "outcome": "hazard",
+        "failure_category": "hazard_hit",
+        "cause_known": true,
+        "steps": 4,
+        "max_steps": 100,
+        "final_pos": [
+          5,
+          5
+        ],
+        "astar_solvable": true,
+        "astar_steps": 10,
+        "path_length_ratio": null,
+        "max_cell_visits": 1,
+        "most_visited_cell": [
+          3,
+          7
+        ],
+        "cycle_distinct_cells": 0,
+        "revisit_count": 0,
+        "backtrack_count": 0,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": false,
+        "map_has_door": false,
+        "collected_key": false,
+        "opened_door": false,
+        "hit_trap": false,
+        "hit_hazard": true,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.6356112360954285,
+        "ent_steps_used": 4,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 0
+      }
+    }
+  },
+  {
+    "map_id": "traps_val_traps_f0050_v00",
+    "seed": 2,
+    "difficulty": "traps",
+    "archetype": "random_obstacles",
+    "failure_category": "trap_hit",
+    "cause_known": true,
+    "ent_steps_used": 10,
+    "would_abstain_by_ent_first10": true,
+    "explanation": {
+      "text": "The agent stepped on a trap at (6, 3) after 20 steps. The step log records 9 revisits, 1 immediate reversal, and 0 blocked moves. The run took 20 steps, and the A* plan length is 10 steps. Ensemble entropy over the first 10 visited states was 0.498, which is above the threshold 0.278. One option is to add demonstrations on similar layouts that route around trap cells.",
+      "outcome": "trap",
+      "failure_category": "trap_hit",
+      "cause_known": true,
+      "suggestion": "One option is to add demonstrations on similar layouts that route around trap cells.",
+      "sentences": [
+        {
+          "text": "The agent stepped on a trap at (6, 3) after 20 steps.",
+          "fact_keys": [
+            "outcome",
+            "steps",
+            "final_pos"
+          ],
+          "stated_numbers": {
+            "steps": "20",
+            "final_pos": "(6, 3)"
+          }
+        },
+        {
+          "text": "The step log records 9 revisits, 1 immediate reversal, and 0 blocked moves.",
+          "fact_keys": [
+            "revisit_count",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "revisit_count": "9",
+            "backtrack_count": "1",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The run took 20 steps, and the A* plan length is 10 steps.",
+          "fact_keys": [
+            "steps",
+            "astar_steps"
+          ],
+          "stated_numbers": {
+            "steps": "20",
+            "astar_steps": "10"
+          }
+        },
+        {
+          "text": "Ensemble entropy over the first 10 visited states was 0.498, which is above the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "10",
+            "ent_first10": "0.498",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "One option is to add demonstrations on similar layouts that route around trap cells.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "traps_val_traps_f0050_v00",
+        "difficulty": "traps",
+        "outcome": "trap",
+        "failure_category": "trap_hit",
+        "cause_known": true,
+        "steps": 20,
+        "max_steps": 100,
+        "final_pos": [
+          6,
+          3
+        ],
+        "astar_solvable": true,
+        "astar_steps": 10,
+        "path_length_ratio": null,
+        "max_cell_visits": 2,
+        "most_visited_cell": [
+          7,
+          2
+        ],
+        "cycle_distinct_cells": 10,
+        "revisit_count": 9,
+        "backtrack_count": 1,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": false,
+        "map_has_door": false,
+        "collected_key": false,
+        "opened_door": false,
+        "hit_trap": true,
+        "hit_hazard": false,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.4978678226470947,
+        "ent_steps_used": 10,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 0
+      }
+    }
+  },
+  {
+    "map_id": "static_maze_val_static_maze_f0054_v01",
+    "seed": 0,
+    "difficulty": "static_maze",
+    "archetype": "corridor_v",
+    "failure_category": "timeout_loop",
+    "cause_known": true,
+    "ent_steps_used": 10,
+    "would_abstain_by_ent_first10": true,
+    "explanation": {
+      "text": "The episode ended at the step limit of 100 steps without reaching the goal. The agent visited cell (7, 4) 26 times, cycled through 4 distinct cells, and recorded 0 immediate reversals and 0 blocked moves. The run took 100 steps, and the A* plan length is 17 steps. Ensemble entropy over the first 10 visited states was 0.604, which is above the threshold 0.278. One option is to collect a demonstration starting from the repeated cell.",
+      "outcome": "timeout",
+      "failure_category": "timeout_loop",
+      "cause_known": true,
+      "suggestion": "One option is to collect a demonstration starting from the repeated cell.",
+      "sentences": [
+        {
+          "text": "The episode ended at the step limit of 100 steps without reaching the goal.",
+          "fact_keys": [
+            "outcome",
+            "steps",
+            "max_steps"
+          ],
+          "stated_numbers": {
+            "steps": "100",
+            "max_steps": "100"
+          }
+        },
+        {
+          "text": "The agent visited cell (7, 4) 26 times, cycled through 4 distinct cells, and recorded 0 immediate reversals and 0 blocked moves.",
+          "fact_keys": [
+            "max_cell_visits",
+            "most_visited_cell",
+            "cycle_distinct_cells",
+            "backtrack_count",
+            "bump_count"
+          ],
+          "stated_numbers": {
+            "max_cell_visits": "26",
+            "most_visited_cell": "(7, 4)",
+            "cycle_distinct_cells": "4",
+            "backtrack_count": "0",
+            "bump_count": "0"
+          }
+        },
+        {
+          "text": "The run took 100 steps, and the A* plan length is 17 steps.",
+          "fact_keys": [
+            "steps",
+            "astar_steps"
+          ],
+          "stated_numbers": {
+            "steps": "100",
+            "astar_steps": "17"
+          }
+        },
+        {
+          "text": "Ensemble entropy over the first 10 visited states was 0.604, which is above the threshold 0.278.",
+          "fact_keys": [
+            "ent_steps_used",
+            "ent_first10",
+            "ent_first10_threshold"
+          ],
+          "stated_numbers": {
+            "ent_steps_used": "10",
+            "ent_first10": "0.604",
+            "ent_first10_threshold": "0.278"
+          }
+        },
+        {
+          "text": "One option is to collect a demonstration starting from the repeated cell.",
+          "fact_keys": [
+            "failure_category"
+          ],
+          "stated_numbers": {}
+        }
+      ],
+      "facts": {
+        "map_id": "static_maze_val_static_maze_f0054_v01",
+        "difficulty": "static_maze",
+        "outcome": "timeout",
+        "failure_category": "timeout_loop",
+        "cause_known": true,
+        "steps": 100,
+        "max_steps": 100,
+        "final_pos": [
+          7,
+          4
+        ],
+        "astar_solvable": true,
+        "astar_steps": 17,
+        "path_length_ratio": null,
+        "max_cell_visits": 26,
+        "most_visited_cell": [
+          7,
+          4
+        ],
+        "cycle_distinct_cells": 4,
+        "revisit_count": 97,
+        "backtrack_count": 0,
+        "bump_count": 0,
+        "near_door_backtracks": 0,
+        "invalid_action_count": 0,
+        "map_has_key": false,
+        "map_has_door": false,
+        "collected_key": false,
+        "opened_door": false,
+        "hit_trap": false,
+        "hit_hazard": false,
+        "flagged_cells_count": 0,
+        "ent_first10": 0.6037489771842957,
+        "ent_steps_used": 10,
+        "ent_first10_threshold": 0.2782882208004594,
+        "abstained": false,
+        "task_ordered_goals": [
+          "reach_goal"
+        ],
+        "avoid_traps": true,
+        "interact_count": 0
+      }
+    }
+  }
+]

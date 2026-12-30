@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-12-25T07:47:19.406319+00:00",
+  "git_commit": "95ac6ff2676a091f6c6e64c82a4e39140f5611f5",
+  "config_path": "/content/atlas_vision/configs/vision_v1.yaml",
+  "config_sha256": "81e7f6d41ff84e7b705535dc11b65579c9e8f4d1239a43aef5f740b5f129bf39",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "total_vram_mb": 14912.6875,
+  "torch_version": "2.14.1+cu130",
+  "cuda_version": "13.0",
+  "cudnn_deterministic": true,
+  "cudnn_benchmark": false,
+  "seed": 0,
+  "symbol_legend": {
+    "empty": "Blank cell (may include paper texture, shadow, light stray speck).",
+    "wall": "Filled dark block, dense cross-hatching, or heavy X-filled square.",
+    "start": "Hand-drawn letter 'S' (or circled start dot variant).",
+    "goal": "Hand-drawn letter 'G' or 5-point star.",
+    "key": "Key glyph (ring + stem + teeth) or letter 'K'.",
+    "door": "Rectangle with vertical bar / keyhole or letter 'D'.",
+    "trap": "Triangle / spike ('^' or triangle) or letter 'T'.",
+    "hazard": "Lightning / diamond hazard mark or letter 'H'.",
+    "unknown": "Rejection class: smudges, partial/clipped symbols, double-drawn overlaps, out-of-legend marks (e.g. A,B,C,E,F,?,0-9), and heavy scribbles."
+  },
+  "epochs": 1,
+  "samples_per_epoch": 12000,
+  "epoch_times_sec": [
+    11.380258008000055
+  ],
+  "total_wall_sec": 31.175178763000076,
+  "gpu_peak_mem_mb": 248.0126953125,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.7309632552067439,
+      "train_acc": 0.8325,
+      "time_sec": 11.380258008000055,
+      "gpu_peak_mem_mb": 248.0126953125
+    }
+  ],
+  "real_drawings_status": {
+    "n_finetune_drawings": 0,
+    "n_test_drawings": 0,
+    "finetuned": false
+  }
+}

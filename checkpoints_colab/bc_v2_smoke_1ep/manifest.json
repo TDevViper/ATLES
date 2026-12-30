@@ -1,0 +1,18 @@
+{
+  "bc_v2_n1500_seed0_model.zip": {
+    "size_bytes": 298667,
+    "sha256": "f923ecaeb940cbae697eb45d161f35349d3be0e9e1d653137a28079bc63b035b"
+  },
+  "epoch_0001.pt": {
+    "size_bytes": 1028535,
+    "sha256": "b60d46f3e40cad0b9376e5164213647e9d8b117b6f008c7255a2b58a2a335034"
+  },
+  "latest.pt": {
+    "size_bytes": 1028107,
+    "sha256": "1424e7195d9041764267c504951b4be54ce95c674a517e25a4e440acb7d7b0e6"
+  },
+  "run_metadata.json": {
+    "size_bytes": 845,
+    "sha256": "7689340d11c1a43096d85c9a6da60f8aa888576490068334c93f6cf230ed5c53"
+  }
+}

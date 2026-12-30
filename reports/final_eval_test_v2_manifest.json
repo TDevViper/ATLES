@@ -1,0 +1,88 @@
+{
+  "files": {
+    "reports/final_eval_test_v2/all_episodes.csv": {
+      "sha256": "1cc4d130706c869af632fe776303abbaeba8c7cf024cde5fbddef4a84ca0b307",
+      "bytes": 2596362
+    },
+    "reports/final_eval_test_v2/baselines/episodes.csv": {
+      "sha256": "aa7a0ff3e15fc04c3e11dbcc534fafb961cfbe5eccca08be6ade9c8c96188dbf",
+      "bytes": 849696
+    },
+    "reports/final_eval_test_v2/baselines/per_seed.csv": {
+      "sha256": "a782ec73dd55a53d55412116df16c1f78426b384a9413cb0705ea7e5be7944d6",
+      "bytes": 5483
+    },
+    "reports/final_eval_test_v2/baselines/summary.csv": {
+      "sha256": "a0a3e862a0002923552870c8efd7d5bc073f48cd12babd25516170b65abd4411",
+      "bytes": 2436
+    },
+    "reports/final_eval_test_v2/baselines/summary.md": {
+      "sha256": "39499ad550df15efe18d488003c58422e6640e6c1cd9cc63b4b84964ba8a39c8",
+      "bytes": 1670
+    },
+    "reports/final_eval_test_v2/ensemble_episodes.csv": {
+      "sha256": "c65f1182413a6a7a4238583f08a2fa197105ed6cb78a6c4a5dc351534d54790f",
+      "bytes": 70900
+    },
+    "reports/final_eval_test_v2/final_eval.lock": {
+      "sha256": "50f4bcf9a79172e42357646eb47d9df2f83cb38756de567202e9c022278bde58",
+      "bytes": 162
+    },
+    "reports/final_eval_test_v2/final_eval.started": {
+      "sha256": "ee8fcbe195e9da549e17d7b1a20270dbbf701e4f7edb237cbb78d1083be3d025",
+      "bytes": 191
+    },
+    "reports/final_eval_test_v2/online_abstention_auroc.csv": {
+      "sha256": "41fb6b6bbdb1ca092bc9b199da56edd82c8b2d1494f5ee04cbaa721f91f1924a",
+      "bytes": 1796
+    },
+    "reports/final_eval_test_v2/online_abstention_auroc_diffs.csv": {
+      "sha256": "4d597ab96378a9cf9faf5612ae6603c3cc3e041c914de8546c4a60b0c7b2894b",
+      "bytes": 1293
+    },
+    "reports/final_eval_test_v2/online_abstention_curve_bumps_backtracks_first10.csv": {
+      "sha256": "5531803cc8d42e5d3b7dbf768d9573f5548f1f268a17074bbaef999f5207df47",
+      "bytes": 801
+    },
+    "reports/final_eval_test_v2/online_abstention_curve_ent_first10.csv": {
+      "sha256": "669d1eafb702fa54517566a6e909222761bacd75761085765e88708fae3f02bb",
+      "bytes": 1042
+    },
+    "reports/final_eval_test_v2/online_abstention_curve_revisits_first10.csv": {
+      "sha256": "d056ddb7ffb6487073ee6a8fc34cdbbbed6e64fd6a1a40970f25449984221096",
+      "bytes": 835
+    },
+    "reports/final_eval_test_v2/overall_summary.csv": {
+      "sha256": "0ea302bedccd2cb2e75710cf74151acc855c6b5f4a2df9059ea79542de9f371b",
+      "bytes": 1739
+    },
+    "reports/final_eval_test_v2/paired_comparisons.csv": {
+      "sha256": "9fac77f1615b7c1b8684baa7a17ebe55380779020d557e1eb5453f38f3661648",
+      "bytes": 956
+    },
+    "reports/final_eval_test_v2/per_archetype_summary.csv": {
+      "sha256": "9ef6443cc24fc3dbab977df19437ec1655b8aef57eaee4bf08163a9f8ccf9d71",
+      "bytes": 9645
+    },
+    "reports/final_eval_test_v2/per_difficulty_summary.csv": {
+      "sha256": "8edea2221cf7563733621dc14b4ac54dbcf836dbfd09e70388ed69013d6ab91b",
+      "bytes": 4742
+    },
+    "reports/final_eval_test_v2/provenance.json": {
+      "sha256": "e16906cbbeaa4fa543b46ab75c3d3f174399f2b201adf06fac32d0bb1cbedb4c",
+      "bytes": 3678
+    },
+    "reports/final_eval_test_v2/selective_prediction.json": {
+      "sha256": "166a5332ba2925a96cecb7424fafda3ade014efeb903eb5296d0172326d956fc",
+      "bytes": 596
+    },
+    "reports/final_eval_test_v2/test_v2_distance_to_train.csv": {
+      "sha256": "8da8f9a8ed5f49a88250039047674cce29d58feee53078cfcf9bbfee109075b2",
+      "bytes": 113
+    },
+    "reports/final_eval_test_v2/val_b_vs_test_v2_overlap.json": {
+      "sha256": "2bc2f541cc7cd539fbce44722b821dfdf2685795b5509a2a7702f84909cedd3e",
+      "bytes": 74
+    }
+  }
+}

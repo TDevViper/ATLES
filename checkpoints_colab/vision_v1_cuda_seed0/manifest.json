@@ -1,0 +1,110 @@
+{
+  "note": "CUDA reference runs recovered from Google Drive (Colab T4, commit b880822, crop_jitter=False, Linux apt fonts). Reference only \u2014 NOT part of local M4 MPS 3-seed mean.",
+  "drive_folder_id": "1GQUj-6CoxJBeFPL7D2VZ3Ize6utW9mL3",
+  "files": {
+    "cnn_seed0/best_model.pt": {
+      "size_bytes": 973041,
+      "sha256": "d9b762f0fc46f3bb929f8523b19aa70bdb288ece5b0bf7fd4b44b038aef9d859",
+      "best_epoch": 14,
+      "best_val_acc": 0.9942708333333333
+    },
+    "cnn_seed0/confusion_matrix_10x10_unk.csv": {
+      "size_bytes": 372,
+      "sha256": "fe919eab482be97449d58a08ef54a41ce1eb5ddb302f03f435adaff3b95fe3cc"
+    },
+    "cnn_seed0/latest.pt": {
+      "size_bytes": 3907879,
+      "sha256": "7a26c20756ea7f0e71c31ff178cb90baf7fba46519440f74a9674dbd2939628a",
+      "epoch": 19,
+      "gpu_peak_mb": 473.0908203125,
+      "best_epoch": 14,
+      "best_val_acc": 0.9942708333333333,
+      "unknown_acc_curve": [
+        0.268,
+        0.6326,
+        0.7238,
+        0.6657,
+        0.8232,
+        0.8287,
+        0.8204,
+        0.8398,
+        0.8923,
+        0.8287,
+        0.8674,
+        0.7762,
+        0.8481,
+        0.8757,
+        0.8425,
+        0.8867,
+        0.8619,
+        0.9116,
+        0.8895
+      ]
+    },
+    "cnn_seed1/best_model.pt": {
+      "size_bytes": 973041,
+      "sha256": "56f9e3110082303f25e374eee82feeae1df3162e1490512f771c2c83863a012f",
+      "best_epoch": 4,
+      "best_val_acc": 0.9864583333333333
+    },
+    "cnn_seed1/confusion_matrix_10x10_unk.csv": {
+      "size_bytes": 375,
+      "sha256": "83741141ec8a2c7e28382177678b6e0f512751e8037259233499796049642677"
+    },
+    "cnn_seed1/latest.pt": {
+      "size_bytes": 3906407,
+      "sha256": "1be30ccc83fbd1beaad790c9bfed50641cb44041711d43d1f3606b5078d75dc2",
+      "epoch": 9,
+      "gpu_peak_mb": 474.939453125,
+      "best_epoch": 4,
+      "best_val_acc": 0.9864583333333333,
+      "unknown_acc_curve": [
+        0.384,
+        0.5608,
+        0.6906,
+        0.7348,
+        0.7541,
+        0.7569,
+        0.7127,
+        0.7127,
+        0.8122
+      ]
+    },
+    "cnn_seed2/best_model.pt": {
+      "size_bytes": 973041,
+      "sha256": "ee3570b34964020f70ab2bcff4b1b5deea17a83a8c3b80f445feca27544b297b",
+      "best_epoch": 11,
+      "best_val_acc": 0.993125
+    },
+    "cnn_seed2/confusion_matrix_10x10_unk.csv": {
+      "size_bytes": 372,
+      "sha256": "bbc2d198ebcd1cb32e6e81586a87f43045d0adec9b8367b576f064e392edab19"
+    },
+    "cnn_seed2/latest.pt": {
+      "size_bytes": 3907495,
+      "sha256": "9b2d2407b12b6ecc36dc92222529366fa0da471e642761c2b14ec85c21c73011",
+      "epoch": 16,
+      "gpu_peak_mb": 476.7880859375,
+      "best_epoch": 11,
+      "best_val_acc": 0.993125,
+      "unknown_acc_curve": [
+        0.4337,
+        0.7956,
+        0.7541,
+        0.732,
+        0.6243,
+        0.8343,
+        0.8149,
+        0.7569,
+        0.8287,
+        0.8343,
+        0.8481,
+        0.8508,
+        0.8149,
+        0.8177,
+        0.826,
+        0.8453
+      ]
+    }
+  }
+}

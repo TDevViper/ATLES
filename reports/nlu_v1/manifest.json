@@ -1,0 +1,52 @@
+{
+  "files": {
+    "reports/nlu_v1/README.md": {
+      "sha256": "0813fae2ebff66087b07f7dfe06ef5283accda0a18428a1592216948a2fda2d2",
+      "bytes": 2405
+    },
+    "reports/nlu_v1/results.json": {
+      "sha256": "4c6af833001a3a346e6b9f8bfa452a48fa435a10c2f3083db4872d99bf89c0c0",
+      "bytes": 26610
+    },
+    "reports/nlu_v1/summary.csv": {
+      "sha256": "21b56a3ec5c6531c8133c600eca00c806d5f7e043a004d704d84f94f8293cd9f",
+      "bytes": 2058
+    },
+    "reports/nlu_v1/test_ood_confusion_tfidf_char.csv": {
+      "sha256": "fb8f53027963f9419a711804bd6af4ebeffdc1c69a992771e5c509b244e9414e",
+      "bytes": 370
+    },
+    "reports/nlu_v1/test_ood_confusion_tiny_scratch_transformer_s0.csv": {
+      "sha256": "2c91159c85ca4aa87d5efe6952dfcfb02dd063a5483f1e06b87147dfe7e6d88e",
+      "bytes": 370
+    },
+    "reports/nlu_v1/test_ood_errors.json": {
+      "sha256": "99fe06fd335838b1d01582dc1bc97a6d11fcace3ccf92266b5e9a1cf8686a7ae",
+      "bytes": 63826
+    },
+    "reports/nlu_v1/typo_stress.csv": {
+      "sha256": "27637105f23aa6ca27616e94097dcc99b1d426438e9d97a223ad0a057c562ab8",
+      "bytes": 763
+    },
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed0.pt": {
+      "sha256": "53ffee5669dabc929993c5af7d48362791fc1e7323756f535b880ff39083e9a6",
+      "bytes": 331589
+    },
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed1.pt": {
+      "sha256": "e5b840c3a79d7edfbf286d144f79c0bf20a60a12b4bc7d542c9e3334a3d20166",
+      "bytes": 331589
+    },
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed2.pt": {
+      "sha256": "50e5b31eebc24645c2cec67e650b6708e7471b490e2bebcd809f08278c754f33",
+      "bytes": 331589
+    },
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed3.pt": {
+      "sha256": "cfa556418c89d44aff186c464d85016ec9a319628b564ce3401dc0650daa240e",
+      "bytes": 331589
+    },
+    "checkpoints_colab/nlu_v1/tiny_scratch_transformer_seed4.pt": {
+      "sha256": "8426490d963f71f29ec3ac312aee5cbd5847a11dba5e0d1a38d40a9718c28bdf",
+      "bytes": 331589
+    }
+  }
+}

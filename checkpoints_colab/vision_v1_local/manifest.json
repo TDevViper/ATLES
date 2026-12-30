@@ -1,0 +1,110 @@
+{
+  "cnn_seed0/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "fbd1390cf9ce13a7467c182cb6bf602be82311abb4aaa8900dfc03fcce9effa9"
+  },
+  "cnn_seed0/confusion_matrix_10x10_unk.csv": {
+    "size_bytes": 371,
+    "sha256": "19ff6ce8e43e57ed5ec17b76f1984faa96ca1df7bb709f4155b95cce6e97b8d9"
+  },
+  "cnn_seed0/latest.pt": {
+    "size_bytes": 3907432,
+    "sha256": "dbfd01e36d17761221c819f47e6eb2ac13728784bf7c3a122ba5f15f22ac635e"
+  },
+  "cnn_seed0_nojitter/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "641e92d88b7130045294e54065f0021115743ae80de5d031c76907eb9161f4ef"
+  },
+  "cnn_seed0_nojitter/confusion_matrix_10x10_unk.csv": {
+    "size_bytes": 374,
+    "sha256": "2c9e4ebbb8af311f79b1f0b3ce40365cff395ae52bb30f8d92ae22b9470dd8f6"
+  },
+  "cnn_seed0_nojitter/latest.pt": {
+    "size_bytes": 3905576,
+    "sha256": "f6781b1879123b7ddb38c10a769b78b0591837ef12a386cb61bd77b2e39a3a0b"
+  },
+  "cnn_seed1/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "b90966dcc1f0bee32e52195e7ba1fa9bc10ea9b961804397fd303e737d927232"
+  },
+  "cnn_seed1/confusion_matrix_10x10_unk.csv": {
+    "size_bytes": 372,
+    "sha256": "ebc4056cfb597f75889c1760678cb9222849658d0ee6c19bc36f7a6086a349d3"
+  },
+  "cnn_seed1/latest.pt": {
+    "size_bytes": 3906728,
+    "sha256": "87e12bff2ddf0890ab1f3a2c435bf7b829609de031742308c4de0a77cbfb2640"
+  },
+  "cnn_seed2/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "ce2018c99b8341d82bc98bc8f082a5e9176ff3ca8eb6997f9cb08d322c1d10df"
+  },
+  "cnn_seed2/confusion_matrix_10x10_unk.csv": {
+    "size_bytes": 373,
+    "sha256": "a46c2593c7846218cddecf7dea1de3885fc4b67c6482a771cc471290abe8c776"
+  },
+  "cnn_seed2/latest.pt": {
+    "size_bytes": 3905832,
+    "sha256": "c59e5c773a0108d73101809faffd31e741ba1bdbdecd716ac8c94fda1a372bf0"
+  },
+  "full_metrics.json": {
+    "size_bytes": 118304,
+    "sha256": "1f0a46dec47092f1eedce2f1705dbef3b7561ca5892e996a4d025261dfbad1a1"
+  },
+  "loo_exclude_double_drawn/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "540fd119db6c76719c393cfea4951c0f9fd0b42b1849bc2db88c7ddc0e56bb29"
+  },
+  "loo_exclude_double_drawn/latest.pt": {
+    "size_bytes": 3906664,
+    "sha256": "c210650a5d7d73017f69714e8ca5234a6ff49fe3fa0392036480d67906c7a5c2"
+  },
+  "loo_exclude_heavy_blotch/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "e51e4ab23791030fbfbfd048510cd20131156eeede3419e994b275c91dcb6f65"
+  },
+  "loo_exclude_heavy_blotch/latest.pt": {
+    "size_bytes": 3905128,
+    "sha256": "f7add3de63aa94397638c89485fc6d729b401c90eaee9cb3de63babebc2ba69a"
+  },
+  "loo_exclude_out_of_legend/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "2fcb1da1b271f7998d99bd09d6861dd823a3111d0077f6a9a127c767a723b829"
+  },
+  "loo_exclude_out_of_legend/latest.pt": {
+    "size_bytes": 3906344,
+    "sha256": "b15908541891880f7837298d8ef290324a2a787afe42131b57705b011f3d3ead"
+  },
+  "loo_exclude_partial_symbol/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "40b9ba905393f3818e468469eb5e9d260808442c08ec0daee11598b89fcdc417"
+  },
+  "loo_exclude_partial_symbol/latest.pt": {
+    "size_bytes": 3905128,
+    "sha256": "5d5257357f44fa63a14b5e4fec915185a865f883f872b55fb37d8de46f4772ca"
+  },
+  "loo_exclude_smudge/best_model.pt": {
+    "size_bytes": 972913,
+    "sha256": "195f12425d5a9d00fdc096d5948775a8f89996b4b599d17620749ddb00c82c03"
+  },
+  "loo_exclude_smudge/latest.pt": {
+    "size_bytes": 3906344,
+    "sha256": "9fbbc5bed882cb66c9defaada6fa5776fa35a3355642c5761e845bb0f828f649"
+  },
+  "per_subtype_rejection.csv": {
+    "size_bytes": 4637,
+    "sha256": "aceb2d233f06bce458ad8738f166fc7062306778c1124335b0fa66a6edab81d0"
+  },
+  "run_metadata.json": {
+    "size_bytes": 1690,
+    "sha256": "96fb7d5222d502497124a902cf1f6d4b27f9e35ef6900aa632252d4302cc208e"
+  },
+  "stress_tests.csv": {
+    "size_bytes": 4664,
+    "sha256": "ac8b25a7b9b0b2b461ba28a1046d85c90bc2671600bce623b4f7887a37e97fac"
+  },
+  "unknown_acc_curves.csv": {
+    "size_bytes": 11194,
+    "sha256": "5b14800906b924fb067a77ee24bbaa1753d3eb5ee3a8f8bbd0b82bd5fc8104f4"
+  }
+}

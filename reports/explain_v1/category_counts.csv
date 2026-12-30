@@ -1,0 +1,5 @@
+failure_category,count,fraction
+hazard_hit,37,0.0771
+success,386,0.8042
+timeout_loop,54,0.1125
+trap_hit,3,0.0063

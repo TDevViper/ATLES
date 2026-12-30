@@ -1,0 +1,8 @@
+id,comparison,a_mean,b_mean,diff_a_minus_b,ci_low,ci_high,excl_zero
+H1_primary,wrapped BC - raw BC,0.855625,0.68875,0.16687499999999997,0.14187500000000003,0.19187500000000002,True
+H2_primary_raw,warmstart PPO (100k) - raw BC,0.67125,0.68875,-0.0175,-0.03937500000000001,0.0043749999999999995,False
+H2_primary_wrapped,warmstart PPO (100k) - wrapped BC,0.84875,0.855625,-0.006874999999999999,-0.0225,0.008124999999999999,False
+H3_primary_raw,curriculum scratch PPO (160k) - raw BC,0.29875,0.68875,-0.39,-0.430640625,-0.349375,True
+H3_primary_wrapped,curriculum scratch PPO (160k) - wrapped BC,0.52625,0.855625,-0.32937500000000003,-0.37,-0.28875,True
+exploratory_ensemble,"5-seed ensemble (exploratory, 5x params) - raw BC",0.75625,0.68875,0.06749999999999999,0.041874999999999996,0.094375,True
+H4_primary,selective prediction (ent_first10 accepted - full coverage),0.9578313253012049,0.75625,0.20158132530120487,0.15814474934663816,0.2487201433121019,True

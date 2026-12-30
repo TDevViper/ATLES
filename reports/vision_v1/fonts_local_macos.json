@@ -1,0 +1,30 @@
+{
+  "platform": "macOS (Apple M4, 10 cores, 16 GB RAM)",
+  "note": "Local macOS built-in font split used for Module 1 local training (separate from Colab Linux apt font manifest fonts.json). Train and val font sets are strictly disjoint.",
+  "train_fonts_count": 14,
+  "train_handwriting_style_count": 7,
+  "val_fonts_count": 4,
+  "train_fonts": [
+    {"name": "Bradley Hand Bold", "path": "/System/Library/Fonts/Supplemental/Bradley Hand Bold.ttf", "style": "handwriting"},
+    {"name": "Brush Script MT", "path": "/System/Library/Fonts/Supplemental/Brush Script.ttf", "style": "handwriting/script"},
+    {"name": "Noteworthy Light", "path": "/System/Library/Fonts/Noteworthy.ttc", "style": "handwriting"},
+    {"name": "Marker Felt Thin", "path": "/System/Library/Fonts/MarkerFelt.ttc", "style": "handwriting/marker"},
+    {"name": "Chalkduster", "path": "/System/Library/Fonts/Supplemental/Chalkduster.ttf", "style": "handwriting/chalk"},
+    {"name": "Snell Roundhand", "path": "/System/Library/Fonts/Supplemental/SnellRoundhand.ttc", "style": "handwriting/script"},
+    {"name": "Comic Sans MS", "path": "/System/Library/Fonts/Supplemental/Comic Sans MS.ttf", "style": "casual/handwriting-like"},
+    {"name": "Arial", "path": "/System/Library/Fonts/Supplemental/Arial.ttf", "style": "sans"},
+    {"name": "Arial Rounded MT Bold", "path": "/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf", "style": "sans-rounded"},
+    {"name": "Courier New", "path": "/System/Library/Fonts/Supplemental/Courier New.ttf", "style": "mono"},
+    {"name": "Georgia", "path": "/System/Library/Fonts/Supplemental/Georgia.ttf", "style": "serif"},
+    {"name": "Times New Roman", "path": "/System/Library/Fonts/Supplemental/Times New Roman.ttf", "style": "serif"},
+    {"name": "Trebuchet MS", "path": "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf", "style": "sans"},
+    {"name": "Verdana", "path": "/System/Library/Fonts/Supplemental/Verdana.ttf", "style": "sans"}
+  ],
+  "val_fonts": [
+    {"name": "Chalkboard SE Light", "path": "/System/Library/Fonts/Supplemental/ChalkboardSE.ttc", "style": "handwriting/casual"},
+    {"name": "Helvetica Neue", "path": "/System/Library/Fonts/HelveticaNeue.ttc", "style": "sans"},
+    {"name": "Gill Sans", "path": "/System/Library/Fonts/Supplemental/GillSans.ttc", "style": "sans"},
+    {"name": "Palatino", "path": "/System/Library/Fonts/Palatino.ttc", "style": "serif"}
+  ],
+  "reproducibility_note": "All 18 fonts are built into macOS System/Supplemental Fonts."
+}

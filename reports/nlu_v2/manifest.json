@@ -1,0 +1,28 @@
+{
+  "files": {
+    "reports/nlu_v2/README.md": {
+      "sha256": "40a04f70e8bd5b39856d3a4b9f100c773e0c591663426ebbcce8fe950736c7f9",
+      "bytes": 14557
+    },
+    "reports/nlu_v2/followup.json": {
+      "sha256": "75ebb1cbc6116dfb9db8dc32fee076f13caabe31496b16d53a758887be20cee3",
+      "bytes": 80212
+    },
+    "reports/nlu_v2/followup_summary.csv": {
+      "sha256": "42f4bd0dc27dbb3557680faf5a68140a0d90655b44804fa8b5ff3b73c0d9432b",
+      "bytes": 2205
+    },
+    "reports/nlu_v2/results.json": {
+      "sha256": "52068924868b30bd34df4718fd985c461f03e3cd1e0e510f74fe990303b544be",
+      "bytes": 55473
+    },
+    "reports/nlu_v2/summary.csv": {
+      "sha256": "2812515ca416b074d704a173313178395a334e2409e1f2d2154eba12357a522e",
+      "bytes": 2591
+    },
+    "reports/nlu_v2/typo_stress.csv": {
+      "sha256": "0c4ae702530ab9f3440ce2ebe23c7598a8a9a54958110f69a4ec2925492e306d",
+      "bytes": 606
+    }
+  }
+}

@@ -1,0 +1,13 @@
+model,n_typos,n_draws,exact_mean,exact_min,exact_max
+tfidf_word_logreg,0,5,0.6952,0.6952,0.6952
+tfidf_word_logreg,1,5,0.6657,0.5714,0.7333
+tfidf_word_logreg,2,5,0.6638,0.5571,0.7429
+tfidf_char_logreg,0,5,0.7333,0.7333,0.7333
+tfidf_char_logreg,1,5,0.7371,0.7,0.7762
+tfidf_char_logreg,2,5,0.7238,0.6381,0.7524
+minilm_emb_logreg,0,5,0.8762,0.8762,0.8762
+minilm_emb_logreg,1,5,0.8029,0.7095,0.8905
+minilm_emb_logreg,2,5,0.7714,0.6143,0.8857
+finetuned_minilm_mps_mean5,0,5,0.8324,0.7714,0.8857
+finetuned_minilm_mps_mean5,1,5,0.8051,0.7695,0.8352
+finetuned_minilm_mps_mean5,2,5,0.7971,0.7305,0.8314

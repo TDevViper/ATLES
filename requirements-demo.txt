@@ -1,0 +1,4 @@
+# Pinned dependencies for ATLAS Module 3 local web demo (127.0.0.1 only)
+fastapi==0.170.1
+uvicorn==0.58.0
+httpx==0.29.0

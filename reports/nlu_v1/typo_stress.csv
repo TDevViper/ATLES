@@ -1,0 +1,13 @@
+model,is_headline,n_typos,n_draws,acc_mean,acc_min,acc_max,macro_f1_mean
+tfidf_word_logreg,true,0,5,0.5048,0.5048,0.5048,0.5052
+tfidf_char_logreg,true,0,5,0.5524,0.5524,0.5524,0.5451
+keyword_rule,false,0,5,0.6762,0.6762,0.6762,0.6456
+tiny_scratch_transformer_mean5,true,0,5,0.4133,0.3714,0.4476,0.3659
+tfidf_word_logreg,true,1,5,0.499,0.4667,0.5238,0.4992
+tfidf_char_logreg,true,1,5,0.539,0.5238,0.5524,0.5337
+keyword_rule,false,1,5,0.6076,0.5714,0.6381,0.5775
+tiny_scratch_transformer_mean5,true,1,5,0.3874,0.339,0.4362,0.336
+tfidf_word_logreg,true,2,5,0.461,0.4,0.5238,0.4574
+tfidf_char_logreg,true,2,5,0.5029,0.4857,0.5143,0.4954
+keyword_rule,false,2,5,0.5295,0.4952,0.5619,0.4875
+tiny_scratch_transformer_mean5,true,2,5,0.3539,0.28,0.4171,0.3002
